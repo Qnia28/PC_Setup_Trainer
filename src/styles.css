@@ -96,6 +96,22 @@ input { min-width: 0; color: #e9eef7; background: #0e131a; border: 1px solid #39
 .seed-panel label { display: grid; gap: 4px; color: #8d9aac; font-size: 11px; }
 .seed-panel button { align-self: end; }
 .seed-panel p { grid-column: 1 / -1; margin: 0; color: #ff858b; font-size: 11px; }
+.seed-panel.practice-seed { grid-template-columns: 1fr auto; }
+
+.practice-panel { display: grid; gap: 7px; margin: -4px 0 16px; padding: 0 0 14px; border-bottom: 1px solid #303a47; }
+.practice-basic { display: grid; grid-template-columns: 58px minmax(0, 1fr) 108px auto; gap: 6px; align-items: end; }
+.practice-panel label { display: grid; gap: 4px; color: #8d9aac; font-size: 11px; }
+.practice-panel input { text-transform: uppercase; letter-spacing: .08em; }
+.practice-panel select { min-width: 0; color: #e9eef7; background: #0e131a; border: 1px solid #394555; border-radius: 5px; padding: 7px 6px; font: inherit; }
+.practice-panel select:focus-visible { outline: 2px solid #55c7ef; outline-offset: 2px; }
+.practice-panel input[aria-invalid="true"] { border-color: #b85a63; }
+.practice-panel p { min-height: 16px; margin: 0; color: #718094; font-size: 11px; }
+.practice-panel p.error { color: #ff858b; }
+.practice-advanced summary { width: max-content; color: #8d9aac; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.practice-advanced[open] { display: grid; gap: 6px; }
+.practice-advanced[open] summary { margin-bottom: 2px; }
+.practice-advanced input { width: 100%; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.practice-options { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
 .solve-tab-content { min-height: 450px; }
 .solve-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }

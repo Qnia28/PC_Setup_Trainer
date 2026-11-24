@@ -1,10 +1,11 @@
 import "./siteHeader.css";
 import { SFINDER_MENU_COMMANDS, sfinderCommandPath, type SfinderCommandId } from "../sfinderPages/commands";
 
-type SitePage = "game" | "replay" | "licence" | "sfinder" | "dictionary";
+type SitePage = "game" | "practice" | "replay" | "licence" | "sfinder" | "dictionary";
 
 const NAV_ITEMS: ReadonlyArray<{ page: SitePage; href: string; label: string }> = [
   { page: "game", href: "/game", label: "Game" },
+  { page: "practice", href: "/practice", label: "Practice" },
   { page: "replay", href: "/replay", label: "Replay" },
   { page: "dictionary", href: "/dictionary", label: "Setups" },
 ];

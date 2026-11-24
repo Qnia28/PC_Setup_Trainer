@@ -43,7 +43,7 @@ export const ACTION_LABELS: Record<InputAction, string> = {
   rotate180: "180°",
   hold: "Hold",
   undo: "Undo",
-  restart: "Restart (New Seed)",
+  restart: "Restart",
   randomSeed: "Restart (Same Seed)",
   exitSnapshot: "Exit Snapshot",
   seeSolve: "See Solve",

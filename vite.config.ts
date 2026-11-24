@@ -10,6 +10,7 @@ function sfinderRoutePlugin() {
       const pathname = request.url?.split("?", 1)[0];
       if (pathname === "/sfinder" || pathname?.startsWith("/sfinder/")) request.url = "/sfinder.html";
       if (pathname === "/dictionary") request.url = "/dictionary.html";
+      if (pathname === "/practice") request.url = `/practice.html${request.url?.slice(pathname.length) ?? ""}`;
       next();
     });
   };
@@ -33,7 +34,7 @@ export default defineConfig({
   plugins: [sfinderHighsEsmPlugin(), sfinderNoticesPlugin(), sfinderRoutePlugin(), setupTestVitePlugin(), react()],
   // Limit dependency discovery to the declared HTML entry points.
   optimizeDeps: {
-    entries: ["index.html", "replay.html", "licence.html", "solver.html", "sfinder.html", "setup_test.html", "dictionary.html"],
+    entries: ["index.html", "replay.html", "licence.html", "solver.html", "sfinder.html", "setup_test.html", "dictionary.html", "practice.html"],
   },
   build: {
     rollupOptions: {
@@ -45,6 +46,7 @@ export default defineConfig({
         sfinder: "sfinder.html",
         setupTest: "setup_test.html",
         dictionary: "dictionary.html",
+        practice: "practice.html",
       },
     },
   },

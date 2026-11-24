@@ -10,6 +10,26 @@ import { releaseGameplayButtonFocus } from "./input/buttonFocus";
 import { createBinding, loadInputSettings, saveInputSettings } from "./input/settings";
 import { SettingsPanel } from "./input/SettingsPanel";
 import { drawBoard, drawPiecePreview, drawSetupPreview, drawSolutionPreview } from "./render/canvas";
+import {
+  PracticeExpressionError,
+  basicQueuePlaceholder,
+  parsePracticeExpression,
+  practiceBasicFromExpression,
+  summarizePracticeExpression,
+  validatePracticeBasic,
+  type PracticeBasicInput,
+  type PracticeExpression,
+  type PracticeOrder,
+} from "./practice/expression";
+import { drawPracticeFailureOverlay } from "./practice/overlay";
+import {
+  canRestartFromFailure,
+  createPracticeStart,
+  practiceLinkSearch,
+  practiceLockOutcome,
+  randomPracticeSeed,
+  readPracticeLink,
+} from "./practice/session";
 import { ReplayExportDialog } from "./replay/ReplayExportDialog";
 import { ReplayRecorder } from "./replay/recorder";
 import type { ReplayData } from "./replay/format";
@@ -120,9 +140,66 @@ function targetCompleted(state: GameState, setup: SetupVariant): boolean {
   return setup.placements.every((placement) => placement.cells.every(({ x, y }) => state.board[y]?.[x] === placement.piece));
 }
 
-export default function App() {
-  const session = useLazyRef(() => new GameSession(undefined,
-    window.matchMedia("(max-width: 1039px)").matches ? MOBILE_BOARD_HEIGHT : BOARD_HEIGHT));
+const PRACTICE_NEW_QUEUE_STORAGE_KEY = "guided-pc-practice-new-queue-v1";
+const PRACTICE_CYCLES = [1, 2, 3, 4, 5, 6, 7] as const;
+const DEFAULT_PRACTICE_EXPRESSION = "*p7";
+
+interface PracticeConfig {
+  expression: PracticeExpression;
+  /** Expression text as entered; shared links keep the user's notation. */
+  text: string;
+  seed: string;
+}
+
+function initialPracticeConfig(): PracticeConfig {
+  const link = readPracticeLink(window.location.search);
+  let text = link.expression?.trim() || DEFAULT_PRACTICE_EXPRESSION;
+  let expression: PracticeExpression;
+  try {
+    expression = parsePracticeExpression(text);
+  } catch {
+    text = DEFAULT_PRACTICE_EXPRESSION;
+    expression = parsePracticeExpression(text);
+  }
+  const linkSeed = link.seed?.trim();
+  const seed = linkSeed && seedValidationError(linkSeed) === null ? linkSeed : randomPracticeSeed();
+  return { expression, text, seed };
+}
+
+function loadPracticeNewQueuePreference(): boolean {
+  try { return localStorage.getItem(PRACTICE_NEW_QUEUE_STORAGE_KEY) !== "off"; }
+  catch { return true; }
+}
+
+type PracticeExpressionCheck =
+  | { ok: true; expression: PracticeExpression; summary: string }
+  | { ok: false; error: string };
+
+function checkPracticeExpression(text: string): PracticeExpressionCheck {
+  try {
+    const expression = parsePracticeExpression(text);
+    const { cycle, hold, notice } = summarizePracticeExpression(expression);
+    const parts = [`PC# ${cycle}`];
+    if (hold) parts.push(`HOLD ${hold}`);
+    if (expression.next) parts.push("next bag set");
+    if (notice) parts.push(notice);
+    return { ok: true, expression, summary: parts.join(" · ") };
+  } catch (reason) {
+    return { ok: false, error: reason instanceof PracticeExpressionError ? reason.message : "Could not read that expression." };
+  }
+}
+
+export default function App({ mode = "game" }: { mode?: "game" | "practice" } = {}) {
+  const practiceMode = mode === "practice";
+  const initialPractice = useLazyRef(() => practiceMode ? initialPracticeConfig() : null);
+  const practiceConfig = useRef<PracticeConfig | null>(initialPractice.current);
+  const session = useLazyRef(() => {
+    const boardHeight = window.matchMedia("(max-width: 1039px)").matches ? MOBILE_BOARD_HEIGHT : BOARD_HEIGHT;
+    const created = new GameSession(undefined, boardHeight);
+    const practice = initialPractice.current;
+    if (practice) created.loadState(createPracticeStart(practice.expression, practice.seed, boardHeight).state);
+    return created;
+  });
   const inputController = useRef<InputController | null>(null);
   const replayRecorder = useLazyRef(() => new ReplayRecorder(session.current.placementHistory));
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -132,6 +209,16 @@ export default function App() {
   const seedInputError = seedValidationError(seedInput.trim());
   const [queueJumpInput, setQueueJumpInput] = useState("");
   const [queueJumpStatus, setQueueJumpStatus] = useState({ text: "", error: false });
+  const [practiceBasic, setPracticeBasic] = useState<PracticeBasicInput>(() =>
+    practiceBasicFromExpression(initialPractice.current?.text ?? "") ?? { cycle: 1, queue: "", order: "random" });
+  const [practiceAdvancedText, setPracticeAdvancedText] = useState(() => initialPractice.current?.text ?? DEFAULT_PRACTICE_EXPRESSION);
+  const [practiceLastEdited, setPracticeLastEdited] = useState<"basic" | "advanced">("advanced");
+  const [practiceSuccessCount, setPracticeSuccessCount] = useState(0);
+  const [practiceNewQueueOnSuccess, setPracticeNewQueueOnSuccess] = useState(loadPracticeNewQueuePreference);
+  const [practiceLinkCopied, setPracticeLinkCopied] = useState(false);
+  const practiceNewQueueRef = useRef(practiceNewQueueOnSuccess);
+  const practiceFailedAt = useRef<number | null>(null);
+  const recommendationLoadingRef = useRef(true);
   const [settings, setSettings] = useState(loadInputSettings);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [replayExport, setReplayExport] = useState<ReplayData | null>(null);
@@ -176,10 +263,83 @@ export default function App() {
   useEffect(() => {
     guideState.current = { candidates, selectedId, guideDone, stagedInstruction };
   }, [candidates, selectedId, guideDone, stagedInstruction]);
+  useEffect(() => { recommendationLoadingRef.current = recommendationLoading; }, [recommendationLoading]);
+  useEffect(() => {
+    practiceNewQueueRef.current = practiceNewQueueOnSuccess;
+    if (!practiceMode) return;
+    try { localStorage.setItem(PRACTICE_NEW_QUEUE_STORAGE_KEY, practiceNewQueueOnSuccess ? "on" : "off"); }
+    catch { /* Keep the in-memory preference when storage is unavailable. */ }
+  }, [practiceMode, practiceNewQueueOnSuccess]);
+
+  /** The guide shown at the attempt's start, reused when the same queue restarts. */
+  const practiceStartGuide = useCallback((): GuideSnapshot | null => {
+    let earliest: GuideSnapshot | null = null;
+    for (let snapshot = guideHistory.current.pop(); snapshot; snapshot = guideHistory.current.pop()) earliest = snapshot;
+    const guide = earliest ?? (recommendationLoadingRef.current ? null : guideState.current);
+    return guide && guide.candidates.length > 0 ? guide : null;
+  }, []);
+
+  const applyPracticeStart = useCallback((config: PracticeConfig, reuseGuide: GuideSnapshot | null) => {
+    practiceConfig.current = config;
+    practiceFailedAt.current = null;
+    session.current.loadState(createPracticeStart(config.expression, config.seed, session.current.state.board.length).state);
+    guideHistory.current.clear();
+    if (reuseGuide) {
+      setCandidates(reuseGuide.candidates);
+      setSelectedId(reuseGuide.selectedId);
+      setGuideDone(reuseGuide.guideDone);
+      setStagedInstruction(reuseGuide.stagedInstruction);
+      restoredGuideSegment.current = guideSegmentIdentity(session.current.state);
+    } else {
+      restoredGuideSegment.current = null;
+    }
+    setSeedInput(config.seed);
+    setResetNonce((value) => value + 1);
+    setRevision((value) => value + 1);
+    try {
+      window.history.replaceState(null, "", `${window.location.pathname}${practiceLinkSearch({ expression: config.text, seed: config.seed })}`);
+    } catch { /* The address bar link is optional. */ }
+  }, []);
+
+  /** Restart the same queue; an unsolved or failed queue is never skipped. */
+  const retryPractice = useCallback(() => {
+    const config = practiceConfig.current;
+    if (config) applyPracticeStart(config, practiceStartGuide());
+  }, [applyPracticeStart, practiceStartGuide]);
+
+  const nextPracticeQueue = useCallback(() => {
+    const config = practiceConfig.current;
+    if (config) applyPracticeStart({ ...config, seed: randomPracticeSeed() }, null);
+  }, [applyPracticeStart]);
 
   const dispatch = useCallback((action: GameAction) => {
+    if (practiceConfig.current) {
+      if (action === "restart" || action === "randomSeed") {
+        retryPractice();
+        return true;
+      }
+      if (action === "hardDrop" && session.current.state.run.status === "failed") {
+        if (!canRestartFromFailure(practiceFailedAt.current, performance.now())) return false;
+        retryPractice();
+        return true;
+      }
+    }
     const guideBeforeAction = action === "hardDrop" ? guideState.current : null;
+    const stateBeforeAction = session.current.state;
     const changed = session.current.dispatch(action);
+    if (changed && action === "hardDrop" && practiceConfig.current) {
+      const outcome = practiceLockOutcome(stateBeforeAction, session.current.state);
+      if (outcome === "success") {
+        setPracticeSuccessCount((count) => count + 1);
+        if (practiceNewQueueRef.current) nextPracticeQueue();
+        else {
+          if (guideBeforeAction) guideHistory.current.push(guideBeforeAction);
+          retryPractice();
+        }
+        return true;
+      }
+      if (outcome === "failed") practiceFailedAt.current = performance.now();
+    }
     if (changed) {
       if (action === "hardDrop" && guideBeforeAction) guideHistory.current.push(guideBeforeAction);
       if (action === "undo") {
@@ -201,7 +361,7 @@ export default function App() {
       setRevision((value) => value + 1);
     }
     return changed;
-  }, []);
+  }, [nextPracticeQueue, retryPractice]);
 
   useEffect(() => {
     if (settingsOpen || replayExport) return;
@@ -459,11 +619,57 @@ export default function App() {
     || showSetupShadow && !guideDone && !effectiveSetupShadowAutoHidden;
 
   useEffect(() => {
-    if (canvas.current) drawBoard(canvas.current, state, boardShadow, setupShadowVisible);
-  }, [boardShadow, revision, setupShadowVisible, state]);
+    if (!canvas.current) return;
+    drawBoard(canvas.current, state, boardShadow, setupShadowVisible);
+    if (practiceMode && state.run.status === "failed") drawPracticeFailureOverlay(canvas.current, state.run.message);
+  }, [boardShadow, practiceMode, revision, setupShadowVisible, state]);
+
+  const practiceBasicCheck = validatePracticeBasic(practiceBasic);
+  const practiceAdvancedCheck = checkPracticeExpression(practiceAdvancedText);
+  const practiceBasicMapped = practiceBasicFromExpression(practiceAdvancedText) !== null;
+  const practiceCanRun = practiceAdvancedCheck.ok && (practiceLastEdited === "advanced" || practiceBasicCheck.ok);
+  const practiceBasicStatus = practiceLastEdited === "advanced" && !practiceBasicMapped
+    ? { text: "Using the advanced expression.", error: false }
+    : practiceBasicCheck.ok
+      ? { text: practiceBasicCheck.hint, error: false }
+      : { text: practiceBasicCheck.error, error: true };
+
+  function changePracticeBasic(next: PracticeBasicInput) {
+    setPracticeBasic(next);
+    setPracticeLastEdited("basic");
+    const check = validatePracticeBasic(next);
+    if (check.ok) setPracticeAdvancedText(check.expression);
+  }
+
+  function changePracticeAdvanced(text: string) {
+    setPracticeAdvancedText(text);
+    setPracticeLastEdited("advanced");
+    const mapped = practiceBasicFromExpression(text);
+    if (mapped) setPracticeBasic(mapped);
+  }
+
+  function runPractice(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!practiceCanRun || !practiceAdvancedCheck.ok) return;
+    setPracticeSuccessCount(0);
+    applyPracticeStart({ expression: practiceAdvancedCheck.expression, text: practiceAdvancedText.trim(), seed: randomPracticeSeed() }, null);
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  }
+
+  function copyPracticeLink() {
+    void navigator.clipboard?.writeText(window.location.href).then(() => {
+      setPracticeLinkCopied(true);
+      window.setTimeout(() => setPracticeLinkCopied(false), 1500);
+    }).catch(() => undefined);
+  }
 
   function restartWithSeed() {
     if (seedInputError) return;
+    const practice = practiceConfig.current;
+    if (practice) {
+      applyPracticeStart({ ...practice, seed: seedInput.trim() || randomPracticeSeed() }, null);
+      return;
+    }
     session.current.setSeed(seedInput);
     guideHistory.current.clear();
     restoredGuideSegment.current = null;
@@ -496,9 +702,9 @@ export default function App() {
     }
   }
 
-  return <><SiteHeader active="game" /><main className="app-shell" onPointerUpCapture={releaseGameplayButtonFocus}>
+  return <><SiteHeader active={practiceMode ? "practice" : "game"} /><main className="app-shell" onPointerUpCapture={releaseGameplayButtonFocus}>
     <header className="topbar">
-      <div><h1>GUIDED PC MODE</h1></div>
+      <div><h1>{practiceMode ? "PC PRACTICE" : "GUIDED PC MODE"}</h1></div>
     </header>
 
     <section className="game-layout">
@@ -511,7 +717,9 @@ export default function App() {
         <div className="main-actions field-actions">
           <button type="button" onClick={() => dispatch("undo")}>Undo</button>
           <button type="button" onClick={() => dispatch("restart")}>Restart</button>
-          <button type="button" onClick={() => setReplayExport(replayRecorder.current.export(session.current.state))}>Replay</button>
+          {practiceMode
+            ? <button type="button" title="Skip to a new queue without counting a PC." onClick={nextPracticeQueue}>Skip</button>
+            : <button type="button" onClick={() => setReplayExport(replayRecorder.current.export(session.current.state))}>Replay</button>}
           <button type="button" onClick={() => setSettingsOpen(true)}>Controls</button>
         </div>
       </div>
@@ -520,7 +728,7 @@ export default function App() {
         <div className="next-list"><span>NEXT</span>{state.bag.queue.slice(0, 5).map((piece, index) => <PiecePreview key={`${index}-${piece}`} piece={piece} />)}</div>
         <div className="side-stats" aria-label="Run progress">
           <span><small>PC#</small><b>{displayCycle}</b></span>
-          <span><small>PC</small><b>{state.run.pcCount}</b></span>
+          <span><small>PC</small><b>{practiceMode ? practiceSuccessCount : state.run.pcCount}</b></span>
           <span><small>PIECES</small><b>{state.run.piecesLockedSinceLastPc}/10</b></span>
         </div>
       </aside>
@@ -528,6 +736,51 @@ export default function App() {
       <TouchControls controller={inputController} disabled={settingsOpen || replayExport !== null} />
 
       <aside className="guide-column">
+        {practiceMode && <form className="practice-panel" onSubmit={runPractice} aria-label="Practice queue">
+          <div className="practice-basic">
+            <label>PC#<select value={practiceBasic.cycle} onChange={(event) => changePracticeBasic({ ...practiceBasic, cycle: Number(event.target.value) as PracticeBasicInput["cycle"] })}>
+              {PRACTICE_CYCLES.map((cycle) => <option key={cycle} value={cycle}>{cycle}</option>)}
+            </select></label>
+            <label>START QUEUE<input
+              value={practiceBasic.queue}
+              maxLength={14}
+              placeholder={basicQueuePlaceholder(practiceBasic.cycle)}
+              aria-invalid={practiceLastEdited === "basic" && !practiceBasicCheck.ok}
+              spellCheck={false}
+              onChange={(event) => changePracticeBasic({ ...practiceBasic, queue: event.target.value.toUpperCase() })}
+            /></label>
+            <label>ORDER<select value={practiceBasic.order} onChange={(event) => changePracticeBasic({ ...practiceBasic, order: event.target.value as PracticeOrder })}>
+              <option value="sequential">Sequential</option>
+              <option value="random">Random</option>
+            </select></label>
+            <button type="submit" className="primary-button" disabled={!practiceCanRun}>Go</button>
+          </div>
+          <p className={practiceBasicStatus.error ? "error" : ""} aria-live="polite">{practiceBasicStatus.text}</p>
+          <details className="practice-advanced">
+            <summary>Advanced</summary>
+            <label>EXPRESSION<input
+              value={practiceAdvancedText}
+              placeholder="[TOLJZ]!  T,[OLJZ]!  [ILLJS]!  … / IJ"
+              aria-invalid={!practiceAdvancedCheck.ok}
+              spellCheck={false}
+              onChange={(event) => changePracticeAdvanced(event.target.value)}
+            /></label>
+            <p className={practiceAdvancedCheck.ok ? "" : "error"} aria-live="polite">{practiceAdvancedCheck.ok ? practiceAdvancedCheck.summary : practiceAdvancedCheck.error}</p>
+          </details>
+          <div className="practice-options">
+            <button
+              type="button"
+              className={`setup-shadow-toggle ${practiceNewQueueOnSuccess ? "enabled" : ""}`}
+              aria-pressed={practiceNewQueueOnSuccess}
+              aria-label={`${practiceNewQueueOnSuccess ? "Keep" : "Change"} the queue after a successful PC`}
+              onClick={() => setPracticeNewQueueOnSuccess((enabled) => !enabled)}
+            >
+              <span className="setup-shadow-toggle-label">NEW QUEUE ON PC</span>
+              <strong className="setup-shadow-toggle-state">{practiceNewQueueOnSuccess ? "ON" : "OFF"}</strong>
+            </button>
+            <button type="button" onClick={copyPracticeLink}>{practiceLinkCopied ? "Copied" : "Copy Link"}</button>
+          </div>
+        </form>}
         <div className="guide-tabs" role="tablist" aria-label="Guide panel">
           <button type="button" role="tab" aria-selected={guideTab === "setup"} className={guideTab === "setup" ? "selected" : ""} onClick={() => setGuideTab("setup")}>Setup</button>
           <button type="button" role="tab" aria-selected={guideTab === "solve"} className={guideTab === "solve" ? "selected" : ""} onClick={() => setGuideTab("solve")}>Solve</button>
@@ -579,12 +832,12 @@ export default function App() {
             </section>)}</div>
           : candidates.length > 1 && <div className="candidate-list"><h3>{candidates.length} Candidates</h3>{candidates.map((candidate) =>
               <button key={candidate.setup.id} type="button" className={selectedId === candidate.setup.id ? "selected" : ""} onClick={() => { setSelectedId(candidate.setup.id); setGuideDone(false); setStagedInstruction(undefined); }}>{setupOptionLabel(candidate)}</button>)}</div>}
-        <form className="queue-jump-panel" onSubmit={jumpToQueue}>
+        {!practiceMode && <form className="queue-jump-panel" onSubmit={jumpToQueue}>
           <label>QUEUE JUMP<input value={queueJumpInput} maxLength={20} placeholder="TS or TOSIZ" onChange={(event) => setQueueJumpInput(event.target.value.toUpperCase())} /></label>
           <button type="submit">Go</button>
           {queueJumpStatus.text && <p className={queueJumpStatus.error ? "error" : ""} aria-live="polite">{queueJumpStatus.text}</p>}
-        </form>
-        <div className="seed-panel"><label>SEED <input value={seedInput} aria-invalid={seedInputError !== null} aria-describedby={seedInputError ? "seed-input-error" : undefined} onChange={(e) => setSeedInput(e.target.value)} /></label><button type="button" disabled={seedInputError !== null} onClick={restartWithSeed}>Apply</button><button type="button" onClick={() => dispatch("restart")}>Random</button>{seedInputError && <p id="seed-input-error" role="alert">{seedInputError}</p>}</div>
+        </form>}
+        <div className={`seed-panel ${practiceMode ? "practice-seed" : ""}`}><label>SEED <input value={seedInput} aria-invalid={seedInputError !== null} aria-describedby={seedInputError ? "seed-input-error" : undefined} onChange={(e) => setSeedInput(e.target.value)} /></label><button type="button" disabled={seedInputError !== null} onClick={restartWithSeed}>Apply</button>{!practiceMode && <button type="button" onClick={() => dispatch("restart")}>Random</button>}{seedInputError && <p id="seed-input-error" role="alert">{seedInputError}</p>}</div>
         </div> : <div className="guide-tab-content solve-tab-content" role="tabpanel" aria-label="Live solve">
           <div className="solve-heading">
             <h2>Minimal PC Solutions</h2>

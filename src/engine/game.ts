@@ -104,6 +104,12 @@ export class GameSession {
     this.restart(normalized || initialSeed());
   }
 
+  /** Replaces the live state with an externally constructed start (practice mode). */
+  loadState(state: GameState): void {
+    this.state = copyGameState(state);
+    this.placementHistory.reset(this.state);
+  }
+
   jumpToQueue(input: string): QueueJumpTarget {
     const target = parseQueueJumpInput(input);
     const generated = ensureQueue(createBagState(`${this.state.seed}:queue-jump:${target.normalized}`), 14);

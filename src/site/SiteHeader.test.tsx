@@ -19,3 +19,11 @@ describe("SFinder navigation", () => {
     expect(html).not.toContain('href="/sfinder/congruent_cover"');
   });
 });
+
+describe("Practice navigation", () => {
+  it("links the practice page beside the game and marks it current", () => {
+    const html = renderToStaticMarkup(<SiteHeader active="practice" />);
+    expect(html.indexOf('href="/practice"')).toBeGreaterThan(html.indexOf('href="/game"'));
+    expect(html).toContain('href="/practice" class="active" aria-current="page"');
+  });
+});

@@ -31,6 +31,7 @@
   },
   "redirects": [
     { "source": "/dictionary.html", "destination": "/dictionary", "permanent": true },
+    { "source": "/practice.html", "destination": "/practice", "permanent": true },
     {
       "source": "/",
       "destination": "/game",
@@ -74,6 +75,7 @@
   ],
   "rewrites": [
     { "source": "/dictionary", "destination": "/dictionary.html" },
+    { "source": "/practice", "destination": "/practice.html" },
     {
       "source": "/game",
       "destination": "/index.html"
