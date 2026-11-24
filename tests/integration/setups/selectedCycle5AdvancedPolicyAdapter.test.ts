@@ -245,43 +245,44 @@ describe("promoted Cycle 5 advanced policy integration", () => {
     });
     expect(toz.observation).toEqual({
       kind: "hidden-bag-piece",
-      knownRemainingBagPieces: ["I", "L", "J", "S"],
+      knownRemainingBagPieces: ["I", "L", "J", "Z"],
       visibleCountFromThatSet: 3,
     });
+    expect(toz.preconditionTransform).toBe("mirror-x");
     expect(toz.branches).toMatchObject([
       {
-        observedPieces: ["I", "J"],
+        observedPieces: ["I", "L"],
         continuationSetupRefs: [{
           setupId: "cycle5-advanced-oi-009-f000",
-          transform: "mirror-x",
+          transform: "identity",
         }],
       },
       {
-        observedPieces: ["L"],
+        observedPieces: ["J"],
         continuationSetupRefs: [{
           setupId: "cycle5-advanced-oi-010-f000",
-          transform: "mirror-x",
+          transform: "identity",
         }],
       },
       {
-        observedPieces: ["S"],
+        observedPieces: ["Z"],
         continuationSetupRefs: [{
           setupId: "cycle5-advanced-oi-011-f000",
-          transform: "mirror-x",
+          transform: "identity",
         }],
       },
     ]);
     expect(observeCycle5AdvancedOqb(toz, {
       hold: "O",
-      active: "L",
-      next: ["J", "S", "T", "O"],
+      active: "J",
+      next: ["L", "Z", "T", "O"],
     })).toMatchObject({
       status: "matched",
       observation: { piece: "I", source: "hidden-bag-piece" },
       decision: {
         continuationSetupRefs: [{
           setupId: "cycle5-advanced-oi-009-f000",
-          transform: "mirror-x",
+          transform: "identity",
         }],
       },
     });

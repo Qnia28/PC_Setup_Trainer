@@ -39,6 +39,7 @@ import { conditionMatches, evaluateSelectionPolicy, type PolicyEvaluation, type 
 import { findBuildPlan, findBuildPlanCooperative, type BuildPlan, type CooperativeSearchControl, type ReachabilityCache } from "./reachability";
 import { canonicalLabeledMirrorGeometryKey } from "./logicalGrouping";
 import { mirrorPiece, mirrorSetup } from "./mirror";
+import { expandEquivalentPlacementVariants } from "./placementVariants";
 import { isSolutionShadowSetup, type SetupVariant } from "./schema";
 import { setupGeometryProgress } from "./setupGeometryProgress";
 import {
@@ -937,12 +938,13 @@ function cycle5AdvancedSelectedSearchPlan(
       ? [{ setupId: match.entry.preconditionSetupId, transform: match.entry.preconditionTransform,
         placedCount: match.entry.checkpoint.placedCount }]
       : []);
-  const defaultRuntimeCatalog = bundle.runtimeMirror ? bundle.catalog.map(mirrorSetup) : bundle.catalog;
+  const expandedCatalog = expandEquivalentPlacementVariants(bundle.catalog);
+  const defaultRuntimeCatalog = bundle.runtimeMirror ? expandedCatalog.map(mirrorSetup) : expandedCatalog;
   // A self-mirroring Cycle 5 class (for example T/O) can bind one queue
   // alternative to source geometry and another to its horizontal mirror.
   // Materialize only the direct/precondition variants selected by matched refs;
   // the promoted setup file remains the single source-basis geometry authority.
-  const referencedDirectCatalog = [...directRefs, ...oqbRefs].flatMap((ref) => bundle.catalog
+  const referencedDirectCatalog = [...directRefs, ...oqbRefs].flatMap((ref) => expandedCatalog
     .filter((setup) => canonicalSourceSetupId(setup) === ref.setupId)
     .map((setup) => bundle.runtimeMirror !== ((ref.transform ?? "identity") === "mirror-x")
       ? mirrorSetup(setup)

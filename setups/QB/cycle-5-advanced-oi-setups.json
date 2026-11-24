@@ -568,6 +568,7 @@
     "family": "pcinfokorea-cycle-5-advanced-oi-006",
     "displayName": "Cycle 5 OI advanced 006",
     "formLabel": "Cycle 5 OI advanced 006",
+    "recommendationGroup": "placement:cycle5-advanced-oi-006-f000",
     "pieceSignature": [
       "I",
       "O",
@@ -665,6 +666,33 @@
       }
     ],
     "fumen": "v115@9gwhIewhEeQ4CewhCeBtR4RpwhDeBtQ4RpJeAgH",
+    "equivalentPlacementVariants": [
+      {
+        "id": "right-wall",
+        "translations": [
+          {
+            "placementId": "cycle5-advanced-oi-006-f000-i-1",
+            "dx": 9,
+            "dy": 0
+          },
+          {
+            "placementId": "cycle5-advanced-oi-006-f000-o-2",
+            "dx": -1,
+            "dy": 0
+          },
+          {
+            "placementId": "cycle5-advanced-oi-006-f000-s-3",
+            "dx": -1,
+            "dy": 0
+          },
+          {
+            "placementId": "cycle5-advanced-oi-006-f000-z-4",
+            "dx": -1,
+            "dy": 0
+          }
+        ]
+      }
+    ],
     "runtimeEligible": true,
     "priority": 0,
     "difficulty": 5,
@@ -3562,6 +3590,7 @@
     "family": "pcinfokorea-cycle-5-advanced-oi-035",
     "displayName": "Cycle 5 OI advanced 035",
     "formLabel": "Cycle 5 OI advanced 035",
+    "recommendationGroup": "placement:cycle5-advanced-oi-035-f000",
     "pieceSignature": [
       "I",
       "O",
@@ -3659,6 +3688,33 @@
       }
     ],
     "fumen": "v115@AhBtDewhDeBtCewhEeR4RpwhDeR4AeRpwhJeAgH",
+    "equivalentPlacementVariants": [
+      {
+        "id": "left-wall",
+        "translations": [
+          {
+            "placementId": "cycle5-advanced-oi-035-f000-i-1",
+            "dx": -9,
+            "dy": 0
+          },
+          {
+            "placementId": "cycle5-advanced-oi-035-f000-o-2",
+            "dx": 1,
+            "dy": 0
+          },
+          {
+            "placementId": "cycle5-advanced-oi-035-f000-s-3",
+            "dx": 1,
+            "dy": 0
+          },
+          {
+            "placementId": "cycle5-advanced-oi-035-f000-z-4",
+            "dx": 1,
+            "dy": 0
+          }
+        ]
+      }
+    ],
     "runtimeEligible": true,
     "priority": 0,
     "difficulty": 5,
@@ -3670,6 +3726,7 @@
     "family": "pcinfokorea-cycle-5-advanced-oi-036",
     "displayName": "Cycle 5 OI advanced 036",
     "formLabel": "Cycle 5 OI advanced 036",
+    "recommendationGroup": "placement:cycle5-advanced-oi-036-f000",
     "pieceSignature": [
       "I",
       "O",
@@ -3767,6 +3824,33 @@
       }
     ],
     "fumen": "v115@9gwhDeR4CewhCeR4DewhRpBtEewhRpAeBtNeAgH",
+    "equivalentPlacementVariants": [
+      {
+        "id": "right-wall",
+        "translations": [
+          {
+            "placementId": "cycle5-advanced-oi-036-f000-i-1",
+            "dx": 9,
+            "dy": 0
+          },
+          {
+            "placementId": "cycle5-advanced-oi-036-f000-o-2",
+            "dx": -1,
+            "dy": 0
+          },
+          {
+            "placementId": "cycle5-advanced-oi-036-f000-s-3",
+            "dx": -1,
+            "dy": 0
+          },
+          {
+            "placementId": "cycle5-advanced-oi-036-f000-z-4",
+            "dx": -1,
+            "dy": 0
+          }
+        ]
+      }
+    ],
     "runtimeEligible": true,
     "priority": 0,
     "difficulty": 5,

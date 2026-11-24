@@ -10,6 +10,7 @@ import {
   type Cycle5AdvancedSetupRef,
 } from "./cycle5AdvancedPolicy";
 import { mirrorCell, mirrorPiece, mirrorSetup } from "./mirror";
+import { expandEquivalentPlacementVariants } from "./placementVariants";
 import {
   candidateScore,
   cycle3StagedPreconditionRule,
@@ -257,45 +258,39 @@ function actionContinuation(
   };
 }
 
-function transformedContinuation(
+function transformedContinuations(
   catalog: readonly SetupVariant[],
   ref: Cycle5AdvancedSetupRef,
   mirrorFromPrecondition: boolean,
   board: SetupQuery["board"],
   bestsave?: boolean | null,
-): OqbContinuationCandidate | "complete" | null {
+): Array<OqbContinuationCandidate | "complete" | null> {
   const source = catalog.find(({ id }) => id === ref.setupId);
-  if (!source) return null;
+  if (!source) return [null];
   const mirror = mirrorFromPrecondition !== (ref.transform === "mirror-x");
-  const transformedBase = mirror ? mirrorSetup(source) : source;
-  const transformed = typeof bestsave === "boolean"
-    ? { ...transformedBase, bestsave }
-    : transformedBase;
-  if (isSolutionShadowSetup(transformed)) {
-    const displayRef = ref.displayHoldPiece === undefined ? ref : {
-      ...ref,
-      displayHoldPiece: mirror ? mirrorPiece(ref.displayHoldPiece) : ref.displayHoldPiece,
-    };
-    return {
-      sourceSetupId: ref.setupId,
-      transform: mirror ? "mirror-x" : "identity",
-      displayName: cycle5AdvancedSetupDisplayName(transformed.displayName, displayRef),
-      setup: transformed,
-    };
-  }
-  const progress = setupGeometryProgress(transformed, board);
-  if (progress.status === "invalid" || progress.status === "not-started") return null;
-  if (progress.status === "complete") return "complete";
   const displayRef = ref.displayHoldPiece === undefined ? ref : {
     ...ref,
     displayHoldPiece: mirror ? mirrorPiece(ref.displayHoldPiece) : ref.displayHoldPiece,
   };
-  return {
-    sourceSetupId: ref.setupId,
-    transform: mirror ? "mirror-x" : "identity",
-    displayName: cycle5AdvancedSetupDisplayName(transformed.displayName, displayRef),
-    setup: transformed,
-  };
+  const candidates = expandEquivalentPlacementVariants([source]).flatMap((variant):
+    Array<OqbContinuationCandidate | "complete"> => {
+    const transformedBase = mirror ? mirrorSetup(variant) : variant;
+    const transformed = typeof bestsave === "boolean"
+      ? { ...transformedBase, bestsave }
+      : transformedBase;
+    if (!isSolutionShadowSetup(transformed)) {
+      const progress = setupGeometryProgress(transformed, board);
+      if (progress.status === "invalid" || progress.status === "not-started") return [];
+      if (progress.status === "complete") return ["complete"];
+    }
+    return [{
+      sourceSetupId: ref.setupId,
+      transform: mirror ? "mirror-x" : "identity",
+      displayName: cycle5AdvancedSetupDisplayName(transformed.displayName, displayRef),
+      setup: transformed,
+    }];
+  });
+  return candidates.length ? candidates : [null];
 }
 
 function resolveCycle5Progress(
@@ -443,7 +438,7 @@ function resolveCycle5Progress(
     }
     const projected = nested.branch.action
       ? [actionContinuation(selectedCandidate.setup, nested.branch.action, mirrored)]
-      : (nested.branch.continuationSetupRefs ?? []).map((ref) => transformedContinuation(
+      : (nested.branch.continuationSetupRefs ?? []).flatMap((ref) => transformedContinuations(
         source.catalog,
         ref,
         mirrored,
@@ -534,7 +529,7 @@ function resolveCycle5Progress(
     };
   }
 
-  const projected = refs.map((ref) => transformedContinuation(
+  const projected = refs.flatMap((ref) => transformedContinuations(
     source.catalog,
     ref,
     mirrored,

@@ -250,6 +250,75 @@ describe("shared OQB progress projection", () => {
     });
   });
 
+  it.each([false, true])("retains every compatible explicit placement before applying mirror=%s", (mirrored) => {
+    const precondition = setup("pre", [oPlacement()]);
+    const continuation: SetupVariant = {
+      ...setup("continuation", [oPlacement(), iPlacement()]),
+      equivalentPlacementVariants: [{
+        id: "shift-i",
+        translations: [{ placementId: "i", dx: 1, dy: 0 }],
+      }],
+    };
+    const selected = mirrored ? mirrorSetup(precondition) : precondition;
+    const result = resolveOqbProgress({
+      selectedCandidate: candidate(selected, "reveal-plan"),
+      query: query(boardForSetup(selected), ["S", "Z", "T", "O", mirrored ? "J" : "L"]),
+      policyOverride: source(revealPlan(), [precondition, continuation]),
+    });
+    expect(result.status).toBe("continuation");
+    if (result.status !== "continuation") throw new Error("Expected compatible physical continuations");
+    expect(result.continuations).toHaveLength(2);
+    expect(result.continuations.map(({ sourceSetupId }) => sourceSetupId))
+      .toEqual(["continuation", "continuation"]);
+    expect(result.continuations.map(({ transform }) => transform))
+      .toEqual([mirrored ? "mirror-x" : "identity", mirrored ? "mirror-x" : "identity"]);
+    expect(result.continuations.map(({ setup: value }) =>
+      value.placements.find(({ piece }) => piece === "I")!.cells.map(({ x }) => x).sort()))
+      .toEqual(mirrored ? [[4, 5, 6, 7], [3, 4, 5, 6]] : [[2, 3, 4, 5], [3, 4, 5, 6]]);
+    expect(result.continuations[1]!.setup.policySourceId).toBe("continuation");
+  });
+
+  it.each(["missing", "incompatible"] as const)(
+    "does not hide a %s reference behind a compatible sibling",
+    (failure) => {
+      const precondition = setup("pre", [oPlacement()]);
+      const continuation = setup("continuation", [oPlacement(), iPlacement()]);
+      const invalid = setup("invalid", [oPlacement("other-o", 7), iPlacement()]);
+      const plan = revealPlan();
+      plan.branches[0]!.continuationSetupRefs.push({
+        setupId: failure === "missing" ? "absent" : invalid.id,
+      });
+      const result = resolveOqbProgress({
+        selectedCandidate: candidate(precondition, plan.id),
+        query: query(boardForSetup(precondition)),
+        policyOverride: source(plan, [precondition, continuation, invalid]),
+      });
+      expect(result).toMatchObject({
+        status: "unresolved",
+        reason: "continuation-geometry-missing-or-incompatible",
+      });
+    },
+  );
+
+  it("rejects a reference when none of its explicit physical variants fits", () => {
+    const precondition = setup("pre", [oPlacement()]);
+    const continuation: SetupVariant = {
+      ...setup("continuation", [oPlacement("other-o", 6), iPlacement()]),
+      equivalentPlacementVariants: [{
+        id: "shift-o",
+        translations: [{ placementId: "other-o", dx: 2, dy: 0 }],
+      }],
+    };
+    expect(resolveOqbProgress({
+      selectedCandidate: candidate(precondition, "reveal-plan"),
+      query: query(boardForSetup(precondition)),
+      policyOverride: source(revealPlan(), [precondition, continuation]),
+    })).toMatchObject({
+      status: "unresolved",
+      reason: "continuation-geometry-missing-or-incompatible",
+    });
+  });
+
   it("composes the selected precondition mirror with continuation transforms", () => {
     const sourcePrecondition = setup("pre", [oPlacement()]);
     const selectedPrecondition = mirrorSetup(sourcePrecondition);

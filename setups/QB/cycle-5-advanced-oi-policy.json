@@ -3911,6 +3911,7 @@
         }
       ],
       "preconditionSetupId": "cycle5-advanced-oi-008-f000",
+      "preconditionTransform": "mirror-x",
       "checkpoint": {
         "placedCount": 1,
         "placedPieces": [
@@ -3923,7 +3924,7 @@
           "I",
           "L",
           "J",
-          "S"
+          "Z"
         ],
         "visibleCountFromThatSet": 3
       },
@@ -3932,12 +3933,12 @@
           "id": "oi5-advanced-oqb-toz-hidden-last-branch-1",
           "observedPieces": [
             "I",
-            "J"
+            "L"
           ],
           "continuationSetupRefs": [
             {
               "setupId": "cycle5-advanced-oi-009-f000",
-              "transform": "mirror-x"
+              "transform": "identity"
             }
           ],
           "bestsave": null
@@ -3945,12 +3946,12 @@
         {
           "id": "oi5-advanced-oqb-toz-hidden-last-branch-2",
           "observedPieces": [
-            "L"
+            "J"
           ],
           "continuationSetupRefs": [
             {
               "setupId": "cycle5-advanced-oi-010-f000",
-              "transform": "mirror-x"
+              "transform": "identity"
             }
           ],
           "bestsave": null
@@ -3958,12 +3959,12 @@
         {
           "id": "oi5-advanced-oqb-toz-hidden-last-branch-3",
           "observedPieces": [
-            "S"
+            "Z"
           ],
           "continuationSetupRefs": [
             {
               "setupId": "cycle5-advanced-oi-011-f000",
-              "transform": "mirror-x"
+              "transform": "identity"
             }
           ],
           "bestsave": null
