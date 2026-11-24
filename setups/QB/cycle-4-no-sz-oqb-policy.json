@@ -1,0 +1,42 @@
+{
+  "id": "cycle4-no-sz-oqb-v1",
+  "schemaVersion": 2,
+  "cycle": 4,
+  "classId": "no-sz",
+  "reviewStatus": "reviewed",
+  "metrics": [],
+  "selectionRules": [],
+  "runtimePolicy": {
+    "schemaVersion": 1,
+    "catalogKind": "cycle4-no-sz-oqb",
+    "executable": true
+  },
+  "entries": [
+    {
+      "id": "cycle4-no-sz-oqb-oi",
+      "boxFamily": "pcinfokorea-cycle-4-no-sz-001",
+      "preconditionSetupId": "cycle4-no-sz-oqb-precondition-oi-f000",
+      "checkpoint": {
+        "placedCount": 2,
+        "observation": "visible-following-bag-prefix",
+        "preference": "first-visible"
+      },
+      "branches": [
+        {
+          "id": "s-visible",
+          "piece": "S",
+          "continuationSetupId": "cycle4-no-sz-oqb-continuation-s-f000"
+        },
+        {
+          "id": "z-visible",
+          "piece": "Z",
+          "continuationSetupId": "cycle4-no-sz-oqb-continuation-z-f000"
+        }
+      ],
+      "fallback": {
+        "id": "neither-visible",
+        "continuationSetupId": "cycle4-no-sz-oqb-continuation-neither-f000"
+      }
+    }
+  ]
+}

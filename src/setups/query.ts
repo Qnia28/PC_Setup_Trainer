@@ -1,4 +1,5 @@
 import type { Board, Cycle, Piece } from "../engine/types";
+import { isBoardEmpty } from "../engine/board";
 import { formatPieceSetForDisplay } from "../engine/pieceDisplay";
 import { setupPolicyForCycle, setupsForCycle, setupsForCycle2Advanced3P, setupsForCycle2General, setupsForCycle3Class, setupsForCycle4Class, setupsForCycle5Class, setupsForCycle6Class } from "./catalog";
 import { cycle1QueueContext, isNormalCycle1Context } from "./cycle1Context";
@@ -15,8 +16,9 @@ import { cycle2AdvancedQbConditionLabel, cycle2AdvancedQbSaveTargets, selectCycl
 import { cycle2AdvancedQbRuntimeBundle } from "./cycle2AdvancedQbCatalog";
 import { cycle2QueueContext, fitsCycle2BuildPool } from "./cycle2Context";
 import { cycle3QueueContext, fitsCycle3BuildPool } from "./cycle3Context";
-import { cycle4ClassLabel } from "./cycle4Catalog";
+import { cycle4ClassLabel, cycle4PiecePairKey } from "./cycle4Catalog";
 import { cycle4QueueContext, fitsCycle4BuildPool } from "./cycle4Context";
+import { promotedCycle4NoSzOqbPlan } from "./cycle4NoSzOqbCatalog";
 import { cycle5PiecePairKey, cycle5QueueContext, fitsCycle5BuildPool } from "./cycle5Context";
 import {
   cycle5AdvancedInitialBfsSetupIds,
@@ -1444,6 +1446,49 @@ export function* recommendationProgram(
       const standard = standardPlan?.finalize(standardBatches) ?? [];
       const candidates = limitSetupCandidatesForCycle(
         [...advanced, ...standard].sort(compareScores), 1, query.maxCandidates);
+      yield {
+        type: "stage",
+        result: {
+          stage: "primary",
+          candidates,
+          preferredCandidateId: candidates[0]?.setup.id ?? null,
+          complete: true,
+        },
+      };
+      return candidates;
+    }
+  }
+  if (query.cycle === 4 && isBoardEmpty(query.board)) {
+    const selectedOqb = scope && selectedBundlesForCycle(scope, 4)
+      .find((bundle) => bundle.kind === "cycle4-no-sz-oqb");
+    const oqb = scope ? selectedOqb?.plan : promotedCycle4NoSzOqbPlan;
+    const context = oqb ? cycle4QueueContext(query) : null;
+    if (oqb && context && cycle4PiecePairKey(context.missingPieces) === cycle4PiecePairKey(["S", "Z"])) {
+      const standardPlan = singleStageRecommendationPlan(query, scope)!;
+      const batches: SetupCandidate[][] = [];
+      for (const search of standardPlan.searches) {
+        batches.push(yield { type: "search", search });
+      }
+      const standard = standardPlan.finalize(batches);
+      const isBox = (setup: SetupVariant) => setup.family === oqb.boxFamily;
+      const oqbCandidates = standardPlan.searches.some(({ catalog }) => catalog.some(isBox))
+        && !batches.some((batch) => batch.some(({ setup }) => isBox(setup)))
+        ? yield {
+            type: "search",
+            search: {
+              catalog: [oqb.precondition],
+              query: { ...query, next: context.searchNext },
+              placeableNextCount: context.placeableNextCount,
+              source: selectedOqb && recommendationSourceForBundle(selectedOqb),
+            },
+          }
+        : [];
+      const candidates = [...standard, ...oqbCandidates.map((candidate) => ({
+        ...candidate,
+        reasons: ["The Cycle 4 No SZ Box is not buildable.", ...candidate.reasons],
+        policy: { ruleId: oqb.id, branchId: "precondition", preferred: true },
+        qbCondition: "No SZ OQB",
+      }))].slice(0, query.maxCandidates ?? 8);
       yield {
         type: "stage",
         result: {

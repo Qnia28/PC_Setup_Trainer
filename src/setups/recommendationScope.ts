@@ -1,5 +1,6 @@
 import type { Cycle, Piece } from "../engine/types";
 import type { Cycle2AdvancedQbPolicy } from "./cycle2AdvancedQb";
+import type { Cycle4NoSzOqbPlan } from "./cycle4NoSzOqbPolicy";
 import type { Cycle5AdvancedPolicyBundle } from "./cycle5AdvancedPolicy";
 import type { Cycle7Advanced4pRuntimeBundle } from "./cycle7Advanced4pCatalog";
 import type { Cycle7QbRuntimeBundle } from "./cycle7QbCatalog";
@@ -10,6 +11,7 @@ import type { SetupVariant } from "./schema";
 export type RecommendationBundleKind =
   | "structured"
   | "cycle2-qb"
+  | "cycle4-no-sz-oqb"
   | "cycle5-advanced"
   | "cycle7-qb"
   | "cycle7-2plus2-qb"
@@ -47,6 +49,11 @@ export type SelectedRecommendationBundle =
       kind: "cycle2-qb";
       cycle: 2;
       policy: Cycle2AdvancedQbPolicy;
+    })
+  | (SelectedRecommendationBundleBase & {
+      kind: "cycle4-no-sz-oqb";
+      cycle: 4;
+      plan: Cycle4NoSzOqbPlan;
     })
   | (SelectedRecommendationBundleBase & {
       kind: "cycle5-advanced";

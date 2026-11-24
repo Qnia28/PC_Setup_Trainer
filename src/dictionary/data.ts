@@ -1,4 +1,5 @@
 import manifest from "../../setups/catalog-manifest.json";
+import { CYCLE4_NO_SZ_OQB_SETUP_PATH, compileCycle4NoSzOqb } from "../setups/cycle4NoSzOqbPolicy";
 import { applyStructuredPolicyMetrics, type PolicyCondition, type StructuredSetupPolicy } from "../setups/policy";
 import { mirrorSetup } from "../setups/mirror";
 import { normalizeSelectedCycle5AdvancedPolicy } from "../setups/selectedCycle5AdvancedPolicyAdapter";
@@ -85,6 +86,21 @@ export function projectDictionarySource(source: DictionarySource, rawSetups: unk
       source: source.setups.replace(/^QB\//, "").replace(/-setups\.json$/, ""), dataCycle: source.cycle,
       kind: source.qb ? "QB" : "General", forms, conditions: [], branches: [], ...extra });
   };
+
+  if (source.setups === CYCLE4_NO_SZ_OQB_SETUP_PATH) {
+    const plan = compileCycle4NoSzOqb(rawPolicy, setups);
+    add(plan.id, [plan.precondition], {
+      kind: "OQB",
+      planId: plan.id,
+      conditions: ["No SZ · Box unbuildable"],
+      observation: "After 2P: visible next-bag pieces",
+      branches: [
+        ...plan.branches.map(({ piece, setup }) => ({ condition: `${piece} visible`, forms: [setup] })),
+        { condition: "Neither visible", forms: [plan.fallback.setup] },
+      ],
+    });
+    return result;
+  }
 
   if (source.cycle === 5 && source.qb) {
     const bundle = normalizeSelectedCycle5AdvancedPolicy(rawPolicy, source.setups);

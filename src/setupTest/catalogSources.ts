@@ -1,5 +1,6 @@
 import rawManifest from "../../setups/catalog-manifest.json";
 import { PIECES, type Cycle, type Piece } from "../engine/types";
+import { CYCLE4_NO_SZ_OQB_SETUP_PATH, compileCycle4NoSzOqb } from "../setups/cycle4NoSzOqbPolicy";
 import { expandMirroredSetups } from "../setups/mirror";
 import { expandEquivalentPlacementVariants } from "../setups/placementVariants";
 import { applyStructuredPolicyMetrics, type StructuredSetupPolicy } from "../setups/policy";
@@ -56,6 +57,13 @@ export function setupTestRecommendationBundle(
   };
   if (descriptor.cycle === 2 && descriptor.variant === "qb") {
     return { ...base, kind: "cycle2-qb", cycle: 2, policy: requiredPolicy(bundle, descriptor) };
+  }
+  if (descriptor.setupPath === CYCLE4_NO_SZ_OQB_SETUP_PATH) {
+    return { ...base, kind: "cycle4-no-sz-oqb", cycle: 4,
+      plan: compileCycle4NoSzOqb(bundle.policy, bundle.catalog) };
+  }
+  if ((bundle.policy as { draftKind?: string } | null)?.draftKind === "cycle4-no-sz-staged-oqb-policy") {
+    throw new Error("Select the promoted Cycle 4 No SZ OQB policy for staged recommendations.");
   }
   if (descriptor.cycle === 5 && descriptor.variant === "qb") {
     return { ...base, kind: "cycle5-advanced", cycle: 5, policy: requiredPolicy(bundle, descriptor) };
@@ -283,7 +291,8 @@ export async function loadSetupTestCatalog(
     ? await loadPromoted(descriptor)
     : await loadDraft(descriptor);
   const normalized = normalizeSetupTestCatalog(loaded.catalog, descriptor);
-  if (descriptor.cycle === 7 && descriptor.setupPath.includes("2plus2")) {
+  if (descriptor.setupPath === CYCLE4_NO_SZ_OQB_SETUP_PATH
+    || (descriptor.cycle === 7 && descriptor.setupPath.includes("2plus2"))) {
     // This family already stores its approved mirror/congruent physical forms.
     return { catalog: normalized, policy: loaded.policy };
   }

@@ -7,7 +7,7 @@ import { InputController } from "../input/controller";
 import { SettingsPanel } from "../input/SettingsPanel";
 import { loadInputSettings, saveInputSettings } from "../input/settings";
 import { drawBoardViewport, drawPiecePreview, drawSetupPreview } from "../render/canvas";
-import { oqbContinuationCandidates, resolveOqbProgress, type Cycle5AdvancedOqbPolicySource, type OqbProgressResult } from "../setups/oqbProgress";
+import { oqbContinuationCandidates, resolveOqbProgress, type OqbPolicyOverride, type OqbProgressResult } from "../setups/oqbProgress";
 import { promotedOqbProgressProvider } from "../setups/promotedOqbProgressProvider";
 import type { SetupCandidate, SetupQuery } from "../setups/query";
 import type { SelectedRecommendationScope } from "../setups/recommendationScope";
@@ -70,7 +70,7 @@ interface PracticeRecommendationContext {
   initialCandidate: SetupCandidate;
   initialQuery: SetupQuery;
   planId?: string;
-  policyOverride?: Cycle5AdvancedOqbPolicySource;
+  policyOverride?: OqbPolicyOverride;
 }
 
 const INITIAL_CATALOG_ID = promotedSetupTestCatalogs.find(({ setupPath }) =>

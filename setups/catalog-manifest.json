@@ -250,7 +250,22 @@
       "logicalSetupCount": 47,
       "runtimeEnabled": true,
       "complete": false,
-      "note": "All 21 normal distinct missing-piece pairs are active; duplicate-piece and QB/OQB classes are unavailable."
+      "note": "All 21 normal distinct missing-piece pairs are active; the reviewed No SZ OQB class is active under cycles.4.oqb. Duplicate-piece and other QB/OQB classes remain unavailable.",
+      "oqb": {
+        "runtimeEnabled": true,
+        "classFiles": {
+          "no-sz": {
+            "setups": "QB/cycle-4-no-sz-oqb-setups.json",
+            "policy": "QB/cycle-4-no-sz-oqb-policy.json",
+            "setupCount": 4,
+            "logicalSetupCount": 4,
+            "runtimeEnabled": true,
+            "conditionCompilerReady": true,
+            "setupsSha256": "5286457de8d80d4fbc89f04101fb936fd0eaf5fdb3487145e8ebae5b0735cd9e",
+            "policySha256": "09c7bf855db859b8cb89e45cf1eade3c2dd2ffbe36e8e4f1022d2caa7102855b"
+          }
+        }
+      }
     },
     "5": {
       "classIndex": "cycle-5-class-index.json",
@@ -718,8 +733,8 @@
     "colored": true,
     "comments": false,
     "operations": false,
-    "fileCount": 63,
-    "setupCount": 2757,
+    "fileCount": 64,
+    "setupCount": 2761,
     "allRoundTripExact": true
   }
 }

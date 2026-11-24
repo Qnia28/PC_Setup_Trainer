@@ -1,4 +1,6 @@
 import type { Piece } from "../engine/types";
+import { promotedCycle4NoSzOqbPlan } from "./cycle4NoSzOqbCatalog";
+import { cycle4NoSzOqbObservation, type Cycle4NoSzOqbPlan } from "./cycle4NoSzOqbPolicy";
 import {
   cycle5AdvancedSetupDisplayName,
   observeCycle5AdvancedOqb,
@@ -34,6 +36,8 @@ export interface Cycle5AdvancedOqbPolicySource {
   sourceId?: string;
 }
 
+export type OqbPolicyOverride = Cycle5AdvancedOqbPolicySource | Cycle4NoSzOqbPlan;
+
 export type OqbProgressProviderMatch =
   | {
       status: "ready";
@@ -57,7 +61,7 @@ export interface OqbProgressInput {
   /** Required when one precondition geometry is shared by multiple plans. */
   planId?: string;
   /** Direct selected-catalog mode. When supplied, provider fallback is forbidden. */
-  policyOverride?: Cycle5AdvancedOqbPolicySource;
+  policyOverride?: OqbPolicyOverride;
   /** Operational mode. Main should pass the manifest-aware promoted provider. */
   policyProvider?: OqbProgressPolicyProvider;
 }
@@ -65,13 +69,15 @@ export interface OqbProgressInput {
 export type OqbProgressObservation = Cycle5AdvancedObservedQueue | {
   kind: "sequence";
   pieces: Piece[];
-  source: "cycle3-visible-next-tail" | "cycle8-post-build-seven";
+  source: "cycle3-visible-next-tail" | "cycle4-visible-following-bag" | "cycle8-post-build-seven";
 };
 
 export interface OqbContinuationCandidate {
   sourceSetupId: string;
   transform: "identity" | "mirror-x";
   displayName: string;
+  branchId?: string;
+  preferred?: boolean;
   /** Authoritative full solution geometry; occupied cells are suppressed only by rendering. */
   setup: SetupVariant;
 }
@@ -83,7 +89,7 @@ export interface OqbProgressValue {
 
 interface OqbProgressBase {
   cycle: number;
-  policyKind: "cycle3-staged" | "cycle5-advanced" | "cycle8-tx";
+  policyKind: "cycle3-staged" | "cycle4-no-sz-oqb" | "cycle5-advanced" | "cycle8-tx";
   planId: string;
   stage: "precondition" | "checkpoint" | "continuation" | "terminal";
   progress: OqbProgressValue;
@@ -149,8 +155,8 @@ export function oqbContinuationCandidates(progress: OqbProgressResult): SetupCan
       reasons: [progress.instruction],
       policy: {
         ruleId: progress.planId,
-        branchId: progress.branchId ?? "continuation",
-        preferred: true,
+        branchId: continuation.branchId ?? progress.branchId ?? "continuation",
+        preferred: continuation.preferred ?? true,
       },
       qbCondition: observationLabel(progress),
     };
@@ -678,6 +684,87 @@ function resolveCycle3Progress(input: OqbProgressInput): OqbProgressResult {
   };
 }
 
+function resolveCycle4Progress(input: OqbProgressInput): OqbProgressResult {
+  const { selectedCandidate, query, policyOverride } = input;
+  const plan = policyOverride
+    ? "kind" in policyOverride ? policyOverride : null
+    : promotedCycle4NoSzOqbPlan;
+  const planId = input.planId ?? selectedCandidate.policy?.ruleId;
+  if (!plan || plan.id !== planId) {
+    return { status: "no-follow-up", cycle: 4, instruction: "" };
+  }
+
+  const setup = selectedCandidate.setup;
+  const initial = setup.id === plan.precondition.id;
+  const continuation = initial ? undefined : [...plan.branches, plan.fallback].find(({ id, setup: target }) =>
+    id === selectedCandidate.policy?.branchId && target.id === setup.id);
+  if (!initial && !continuation) {
+    return {
+      status: "unresolved",
+      cycle: 4,
+      planId: plan.id,
+      reason: "continuation-cursor-does-not-match-plan",
+      instruction: "The selected continuation no longer matches its parent OQB branch.",
+    };
+  }
+
+  const geometry = setupGeometryProgress(setup, query.board);
+  if (geometry.status === "invalid") {
+    return unresolvedGeometry(query, plan.id, geometry, geometry.reason ?? "invalid-precondition-board");
+  }
+  const base = {
+    cycle: 4,
+    policyKind: plan.kind,
+    planId: plan.id,
+    progress: progressValue(geometry, setup.placements.length),
+  };
+  if (geometry.status !== "complete") {
+    return {
+      ...base,
+      status: "precondition",
+      stage: "precondition",
+      instruction: `Complete the OQB target (${geometry.completedCount}/${setup.placements.length}).`,
+      remainingPrecondition: geometry.remainingSetup,
+    };
+  }
+  if (continuation) {
+    return {
+      ...base,
+      status: "terminal",
+      stage: "terminal",
+      branchId: continuation.id,
+      instruction: "The OQB continuation is complete.",
+    };
+  }
+
+  const observed = cycle4NoSzOqbObservation(query, plan);
+  if (!observed) {
+    return {
+      ...base,
+      status: "unresolved",
+      stage: "checkpoint",
+      reason: "cycle4-oqb-preview-incomplete",
+      instruction: "The live NEXT preview does not resolve the OQB checkpoint.",
+    };
+  }
+  return {
+    ...base,
+    status: "continuation",
+    stage: "continuation",
+    branchId: observed.outcomes[0]!.id,
+    observation: { kind: "sequence", source: "cycle4-visible-following-bag", pieces: observed.pieces },
+    instruction: "Continue with a shown OQB setup.",
+    continuations: observed.outcomes.map(({ id, setup }, index) => ({
+      sourceSetupId: setup.id,
+      transform: "identity",
+      displayName: setup.displayName,
+      branchId: id,
+      preferred: index === 0,
+      setup,
+    })),
+  };
+}
+
 function resolveCycle8Progress(input: OqbProgressInput): OqbProgressResult {
   const { selectedCandidate, query } = input;
   const planId = input.planId ?? selectedCandidate.policy?.ruleId;
@@ -833,8 +920,13 @@ export function resolveOqbProgress(input: OqbProgressInput): OqbProgressResult {
   }
   if (cycle8Replacement) return resolveCycle8Progress(input);
   if (input.query.cycle === 3) return resolveCycle3Progress(input);
+  if (input.query.cycle === 4) return resolveCycle4Progress(input);
   if (input.query.cycle === 5) {
-    if (input.policyOverride) return resolveCycle5Progress(input, input.policyOverride);
+    if (input.policyOverride) {
+      return "kind" in input.policyOverride
+        ? { status: "no-follow-up", cycle: 5, instruction: "" }
+        : resolveCycle5Progress(input, input.policyOverride);
+    }
     const providerMatch = input.policyProvider?.cycle5AdvancedForSetup(
       input.selectedCandidate.setup,
       input.planId ?? input.selectedCandidate.policy?.ruleId,

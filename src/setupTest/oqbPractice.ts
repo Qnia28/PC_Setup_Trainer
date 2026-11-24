@@ -1,10 +1,11 @@
+import { CYCLE4_NO_SZ_OQB_SETUP_PATH, compileCycle4NoSzOqb } from "../setups/cycle4NoSzOqbPolicy";
 import {
   matchingCycle5AdvancedEntries,
   type Cycle5AdvancedOqbPlan,
 } from "../setups/cycle5AdvancedPolicy";
 import {
   oqbContinuationCandidates,
-  type Cycle5AdvancedOqbPolicySource,
+  type OqbPolicyOverride,
   type OqbProgressResult,
 } from "../setups/oqbProgress";
 import type { SetupCandidate, SetupQuery } from "../setups/query";
@@ -24,7 +25,10 @@ export function selectedCatalogOqbSource(
   policy: unknown,
   catalog: readonly SetupVariant[],
   sourceId: string,
-): Cycle5AdvancedOqbPolicySource | undefined {
+): OqbPolicyOverride | undefined {
+  if (sourceId === `promoted:${CYCLE4_NO_SZ_OQB_SETUP_PATH}`) {
+    return compileCycle4NoSzOqb(policy, catalog);
+  }
   if (!isCycle5AdvancedPolicySource(policy)) return undefined;
   return {
     bundle: normalizeSelectedCycle5AdvancedPolicy(policy, sourceId),
@@ -35,11 +39,12 @@ export function selectedCatalogOqbSource(
 
 /** Resolves a shared precondition to the one plan selected by the original 0P queue. */
 export function selectedCatalogOqbPlanId(
-  source: Cycle5AdvancedOqbPolicySource,
+  source: OqbPolicyOverride,
   candidate: SetupCandidate,
   initialQuery: SetupQuery,
 ): string | undefined {
   const policyRuleId = candidate.policy?.ruleId;
+  if ("kind" in source) return policyRuleId === source.id ? policyRuleId : undefined;
   if (policyRuleId && source.bundle.entries.some((entry) =>
     entry.kind === "oqb" && entry.id === policyRuleId)) return policyRuleId;
 
