@@ -1,4 +1,5 @@
 import type { Piece } from "../engine/types";
+import { fitsPieceMultiset, sortedSignature } from "./core/pieces";
 import { mirrorPiece } from "./mirror";
 import type { StructuredSetupPolicy } from "./policy";
 import type { SetupQuery } from "./query";
@@ -36,25 +37,13 @@ export function cycle7QueueContext(query: SetupQuery): Cycle7QueueContext | null
   };
 }
 
-function pieceCounts(pieces: Piece[]): Map<Piece, number> {
-  const counts = new Map<Piece, number>();
-  for (const piece of pieces) counts.set(piece, (counts.get(piece) ?? 0) + 1);
-  return counts;
-}
-
-function sortedSignature(pieces: Piece[]): string {
-  return [...pieces].sort().join("");
-}
-
 export function fitsCycle7BuildPool(
   setup: SetupVariant,
   buildPieces: Piece[],
   policy?: StructuredSetupPolicy,
 ): boolean {
   if (setup.placements.length !== 2 && setup.placements.length !== 3) return false;
-  const available = pieceCounts(buildPieces);
-  const required = pieceCounts(setup.pieceSignature);
-  if (![...required].every(([piece, count]) => (available.get(piece) ?? 0) >= count)) return false;
+  if (!fitsPieceMultiset(setup.pieceSignature, buildPieces)) return false;
   if (setup.placements.length === 3) {
     return sortedSignature(buildPieces) === sortedSignature(setup.pieceSignature);
   }

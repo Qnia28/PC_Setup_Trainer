@@ -2,6 +2,8 @@ import rawManifest from "../../setups/catalog-manifest.json";
 import rawCatalog from "../../setups/cycle-7-4p-setups.json";
 import rawPolicy from "../../setups/cycle-7-4p-policy.json";
 import type { Piece } from "../engine/types";
+import { sortedSignature } from "./core/pieces";
+import { canonicalSourceSetupId, isMirroredRuntimeVariant } from "./core/setupIdentity";
 import { expandMirroredSetups, mirrorPiece } from "./mirror";
 import { expandEquivalentPlacementVariants } from "./placementVariants";
 import { applyStructuredPolicyMetrics, type StructuredSetupPolicy } from "./policy";
@@ -80,18 +82,6 @@ const conditionalSetupIds = new Set(policy.runtimePolicy.conditionalVariants
   .filter(({ requiresOqb }) => requiresOqb)
   .flatMap(({ branches }) => branches.map(({ setupId }) => setupId)));
 
-function canonicalSourceId(setup: SetupVariant): string {
-  return setup.policySourceId ?? setup.id.split("--box-")[0].replace(/--mirror$/, "");
-}
-
-function isMirroredRuntimeVariant(setup: SetupVariant): boolean {
-  return setup.id.split("--box-")[0].endsWith("--mirror");
-}
-
-function sortedSignature(pieces: Piece[]): string {
-  return [...pieces].sort().join("");
-}
-
 function hasExactCoverage(ids: string[], expectedIds: string[]): boolean {
   return ids.length === expectedIds.length
     && new Set(ids).size === ids.length
@@ -135,7 +125,7 @@ export function cycle7Advanced4pRuntimeBundle(): Cycle7Advanced4pRuntimeBundle |
 }
 
 export function cycle7Advanced4pEntryForSetup(setup: SetupVariant): Cycle7Advanced4pEntry | undefined {
-  const sourceEntry = sourceEntriesById.get(canonicalSourceId(setup));
+  const sourceEntry = sourceEntriesById.get(canonicalSourceSetupId(setup));
   if (!sourceEntry) return undefined;
   if (!isMirroredRuntimeVariant(setup)) return sourceEntry;
   return {
@@ -149,7 +139,7 @@ export function cycle7Advanced4pEntryForSetup(setup: SetupVariant): Cycle7Advanc
 }
 
 export function cycle7Advanced4pGoodCycle8Rate(setup: SetupVariant): number | undefined {
-  return goodCycle8Rates.get(canonicalSourceId(setup));
+  return goodCycle8Rates.get(canonicalSourceSetupId(setup));
 }
 
 function isFallbackClass(buildPieces: Piece[]): boolean {
@@ -175,7 +165,7 @@ export function cycle7Advanced4pMatches(
   const previousSignature = sortedSignature(buildPieces);
 
   return bundle.setups.flatMap((setup) => {
-    const sourceId = canonicalSourceId(setup);
+    const sourceId = canonicalSourceSetupId(setup);
     if (conditionalSetupIds.has(sourceId)) return [];
     const entry = cycle7Advanced4pEntryForSetup(setup);
     if (!entry || sortedSignature(entry.previousBagPieces) !== previousSignature) return [];

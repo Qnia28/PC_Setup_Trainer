@@ -1,4 +1,5 @@
 import manifest from "../../setups/catalog-manifest.json";
+import { canonicalSourceSetupId } from "../setups/core/setupIdentity";
 import { CYCLE4_NO_SZ_OQB_SETUP_PATH, compileCycle4NoSzOqb } from "../setups/cycle4NoSzOqbPolicy";
 import { applyStructuredPolicyMetrics, type PolicyCondition, type StructuredSetupPolicy } from "../setups/policy";
 import { mirrorSetup } from "../setups/mirror";
@@ -6,7 +7,6 @@ import { normalizeSelectedCycle5AdvancedPolicy } from "../setups/selectedCycle5A
 import type { Cycle5AdvancedOqbObservation, Cycle5AdvancedQueuePattern, Cycle5AdvancedPostCheckpoint } from "../setups/cycle5AdvancedPolicy";
 import type { SetupVariant } from "../setups/schema";
 import type { DictionaryBranch, DictionaryEntry } from "./model";
-import { canonicalId } from "./model";
 
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): RecordValue => value && typeof value === "object" && !Array.isArray(value) ? value as RecordValue : {};
@@ -81,7 +81,7 @@ export function projectDictionarySource(source: DictionarySource, rawSetups: unk
   const covered = new Set<string>();
   const add = (id: string, forms: SetupVariant[], extra: Partial<DictionaryEntry> = {}) => {
     if (!forms.length) return;
-    forms.forEach(setup => covered.add(setup.policySourceId ?? setup.id.replace(/--mirror$/, "")));
+    forms.forEach(setup => covered.add(canonicalSourceSetupId(setup)));
     result.push({ key: `${source.setups}:${id}`, title: forms[0]!.displayName,
       source: source.setups.replace(/^QB\//, "").replace(/-setups\.json$/, ""), dataCycle: source.cycle,
       kind: source.qb ? "QB" : "General", forms, conditions: [], branches: [], ...extra });
@@ -226,7 +226,7 @@ export function loadDictionary(cycle: number): Promise<DictionaryEntry[]> {
     const { setupCatalog } = await import("../setups/catalog");
     const physical = new Map<string, SetupVariant[]>();
     for (const form of setupCatalog) {
-      const id = canonicalId(form), forms = physical.get(id) ?? [];
+      const id = canonicalSourceSetupId(form), forms = physical.get(id) ?? [];
       forms.push(form); physical.set(id, forms);
     }
     return groups.flat().map(entry => {

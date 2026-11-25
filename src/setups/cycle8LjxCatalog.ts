@@ -2,6 +2,7 @@ import rawManifest from "../../setups/catalog-manifest.json";
 import rawCatalog from "../../setups/cycle-8-ljx-setups.json";
 import rawPolicy from "../../setups/cycle-8-ljx-policy.json";
 import type { Piece } from "../engine/types";
+import { canonicalSourceSetupId as canonicalCycle8LjxSetupId, isMirroredRuntimeVariant } from "./core/setupIdentity";
 import { mirrorSetup } from "./mirror";
 import { expandBoxSetups } from "./rotation";
 import type { SetupVariant } from "./schema";
@@ -58,13 +59,7 @@ const metricBySetupAndClass = new Map(policy.metrics.map((metric) => [
   metric.values.solveRate,
 ]));
 
-export function canonicalCycle8LjxSetupId(setup: SetupVariant): string {
-  return (setup.policySourceId ?? setup.id).split("--box-")[0]!.replace(/--mirror$/, "");
-}
-
-function isMirroredRuntimeSetup(setup: SetupVariant): boolean {
-  return setup.id.split("--box-")[0]!.endsWith("--mirror") || setup.derivedVariant === "mirror";
-}
+export { canonicalCycle8LjxSetupId };
 
 function exactClassForEntryVariant(
   entry: Cycle8LjxRuntimeEntry,
@@ -77,7 +72,7 @@ function runtimeVariantsForEntry(entry: Cycle8LjxRuntimeEntry): SetupVariant[] {
   const setup = sourceById.get(entry.setupId);
   if (!setup) return [];
   return expandBoxSetups([setup, mirrorSetup(setup)]).map((variant) => {
-    const exactClass = exactClassForEntryVariant(entry, isMirroredRuntimeSetup(variant));
+    const exactClass = exactClassForEntryVariant(entry, isMirroredRuntimeVariant(variant));
     return {
       ...variant,
       displayName: variant.displayName.replace(entry.sourceClass, exactClass),
@@ -158,7 +153,7 @@ export function cycle8LjxRuntimeEntryForSetup(setup: SetupVariant): Cycle8LjxRun
 
 export function cycle8LjxExactClassForSetup(setup: SetupVariant): Cycle8LjxExactClass | null {
   const entry = cycle8LjxRuntimeEntryForSetup(setup);
-  return entry ? exactClassForEntryVariant(entry, isMirroredRuntimeSetup(setup)) : null;
+  return entry ? exactClassForEntryVariant(entry, isMirroredRuntimeVariant(setup)) : null;
 }
 
 export function cycle8LjxExactClass(

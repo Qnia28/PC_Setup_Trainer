@@ -10,15 +10,12 @@ import {
 } from "../setups/oqbProgress";
 import type { SetupCandidate, SetupQuery } from "../setups/query";
 import type { SetupVariant } from "../setups/schema";
+import { canonicalSourceSetupId } from "../setups/core/setupIdentity";
 import { normalizeSelectedCycle5AdvancedPolicy } from "../setups/selectedCycle5AdvancedPolicyAdapter";
 
 function isCycle5AdvancedPolicySource(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
   return (value as { cycle?: unknown }).cycle === 5;
-}
-
-function canonicalSetupId(setup: SetupVariant): string {
-  return (setup.policySourceId ?? setup.id).split("--box-")[0]!.replace(/--mirror$/, "");
 }
 
 export function selectedCatalogOqbSource(
@@ -48,7 +45,7 @@ export function selectedCatalogOqbPlanId(
   if (policyRuleId && source.bundle.entries.some((entry) =>
     entry.kind === "oqb" && entry.id === policyRuleId)) return policyRuleId;
 
-  const sourceSetupId = canonicalSetupId(candidate.setup);
+  const sourceSetupId = canonicalSourceSetupId(candidate.setup);
   const state = {
     hold: initialQuery.hold ?? initialQuery.active,
     active: initialQuery.active,

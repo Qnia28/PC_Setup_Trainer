@@ -2,6 +2,8 @@ import rawManifest from "../../setups/catalog-manifest.json";
 import rawCatalog from "../../setups/QB/cycle-7-qb-setups.json";
 import rawPolicy from "../../setups/QB/cycle-7-qb-policy.json";
 import type { Piece } from "../engine/types";
+import { sortedSignature } from "./core/pieces";
+import { canonicalSetupGeometryId, canonicalSourceSetupId, isMirroredRuntimeVariant } from "./core/setupIdentity";
 import { expandBoxSetups } from "./rotation";
 import { expandEquivalentPlacementVariants } from "./placementVariants";
 import { mirrorPiece, mirrorSetup } from "./mirror";
@@ -80,7 +82,7 @@ export function cycle7QbRuntimeBundle(): Cycle7QbRuntimeBundle | null {
 
 export function cycle7QbClass(pieces: Piece[]): "LSZ" | "JSZ" | "ISZ" | "OSZ" | null {
   if (pieces.length !== 3 || new Set(pieces).size !== 3) return null;
-  const signature = [...pieces].sort().join("");
+  const signature = sortedSignature(pieces);
   if (signature === "LSZ" || signature === "JSZ" || signature === "ISZ" || signature === "OSZ") return signature;
   return null;
 }
@@ -103,12 +105,8 @@ export function cycle7QbCatalogForClass(classId: "LSZ" | "JSZ" | "ISZ" | "OSZ"):
   return expandBoxSetups(policy.entries.flatMap((entry) => sourceEntryVariants(entry, classId)));
 }
 
-function canonicalId(id: string): string {
-  return id.split("--box-")[0].replace(/--mirror$/, "");
-}
-
 export function cycle7QbPolicyEntryForSetup(setup: SetupVariant): Cycle7QbPolicyEntry | undefined {
-  const id = setup.policySourceId ?? canonicalId(setup.id);
+  const id = canonicalSourceSetupId(setup);
   return policy.entries.find((entry) => entry.setupId === id);
 }
 
@@ -122,7 +120,7 @@ export function cycle7QbDisplayName(
   entry: Cycle7QbPolicyEntry,
   setup: SetupVariant,
 ): string {
-  const mirrored = setup.id.split("--box-")[0].endsWith("--mirror");
+  const mirrored = isMirroredRuntimeVariant(setup);
   const form = entry.setupId.endsWith("-a") ? " (Form A)"
     : entry.setupId.endsWith("-b") ? " (Form B)"
       : "";
@@ -189,7 +187,8 @@ export function cycle7QbRecommendationRank(
   const matches = pivotIndex >= 0
     && beforeIndexes.every((index) => index >= 0 && index < pivotIndex);
   const selectedSetupId = matches ? rule.selectSetupId : rule.otherwiseSetupId;
-  return canonicalId(setup.id) === selectedSetupId ? conditionRank : Number.POSITIVE_INFINITY;
+  // Form selection compares geometry IDs; inherited policy identity is used for entry lookup.
+  return canonicalSetupGeometryId(setup.id) === selectedSetupId ? conditionRank : Number.POSITIVE_INFINITY;
 }
 
 /** SEE7 at Cycle 7 start is the previous-bag 3 plus the visible following-bag 4. */
@@ -215,7 +214,7 @@ export function cycle7QbConditionRank(
     const value = index(piece);
     return value < 0 ? sequence.length : value;
   };
-  const mirrored = setup?.id.split("--box-")[0].endsWith("--mirror") ?? false;
+  const mirrored = setup !== undefined && isMirroredRuntimeVariant(setup);
   switch (entry.conditionId) {
     case "oz-or-iz-early": return Math.min(readyIndex(sequence, ["O", "Z"]), readyIndex(sequence, ["I", "Z"]));
     case "oj-early": return readyIndex(sequence, ["O", "J"]);

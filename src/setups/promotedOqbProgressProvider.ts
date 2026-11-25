@@ -1,3 +1,4 @@
+import { canonicalSourceSetupId } from "./core/setupIdentity";
 import type { Cycle5AdvancedOqbPlan } from "./cycle5AdvancedPolicy";
 import { promotedCycle5AdvancedSources } from "./cycle5AdvancedCatalog";
 import type {
@@ -5,14 +6,10 @@ import type {
   OqbProgressPolicyProvider,
 } from "./oqbProgress";
 
-function canonicalSetupId(id: string): string {
-  return id.split("--box-")[0]!.replace(/--mirror$/, "");
-}
-
 /** Manifest-aware provider for operational/main-plan recommendations. */
 export const promotedOqbProgressProvider: OqbProgressPolicyProvider = {
   cycle5AdvancedForSetup(setup, planId) {
-    const setupId = canonicalSetupId(setup.policySourceId ?? setup.id);
+    const setupId = canonicalSourceSetupId(setup);
     const matches = promotedCycle5AdvancedSources().filter(({ bundle }) => bundle.entries.some((entry): entry is Cycle5AdvancedOqbPlan =>
       entry.kind === "oqb"
         && (planId === undefined ? entry.preconditionSetupId === setupId : entry.id === planId)));

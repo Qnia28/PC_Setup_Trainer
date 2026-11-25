@@ -1,6 +1,20 @@
 import type { Board, Cycle, Piece } from "../engine/types";
 import { isBoardEmpty } from "../engine/board";
 import { formatPieceSetForDisplay } from "../engine/pieceDisplay";
+import {
+  candidateScore,
+  compareScores,
+  compareScoreValues,
+  createStageOperation,
+  deduplicateCandidates,
+  isHighestBuildableStageRecommendationGroup,
+  limitSetupCandidatesForCycle,
+  rankAndLimitCandidates,
+  retainHighestBuildableRecommendationStages,
+  THREE_P_CANDIDATE_LIMIT,
+} from "./core/candidates";
+import { fitsPieceMultiset, sortedSignature } from "./core/pieces";
+import { canonicalSourceSetupId, isMirroredRuntimeVariant } from "./core/setupIdentity";
 import { setupPolicyForCycle, setupsForCycle, setupsForCycle2Advanced3P, setupsForCycle2General, setupsForCycle3Class, setupsForCycle4Class, setupsForCycle5Class, setupsForCycle6Class } from "./catalog";
 import { cycle1QueueContext, isNormalCycle1Context } from "./cycle1Context";
 import {
@@ -82,6 +96,17 @@ import {
   cycle8IoxTwoLinePcPlanForSetup,
 } from "./cycle8IoxCatalog";
 
+export {
+  candidateScore,
+  compareScores,
+  HIGHEST_BUILDABLE_STAGE_GROUP_PREFIX,
+  isHighestBuildableStageRecommendationGroup,
+  limitSetupCandidatesForCycle,
+  retainHighestBuildableRecommendationStages,
+  splitsSetupCandidatesByPieceCount,
+  THREE_P_CANDIDATE_LIMIT,
+} from "./core/candidates";
+
 export interface SetupQuery {
   cycle: Cycle;
   board: Board;
@@ -135,70 +160,6 @@ export interface StagedSetupResolution {
   continuation?: SetupVariant;
 }
 
-export function candidateScore(setup: SetupVariant): readonly number[] {
-  return [
-    setup.solveRate === undefined ? Number.MAX_SAFE_INTEGER : -setup.solveRate,
-    -(setup.priority ?? 0),
-    setup.nextPcGPercent === undefined ? Number.MAX_SAFE_INTEGER : -setup.nextPcGPercent,
-    setup.nextPcTPercent === undefined ? Number.MAX_SAFE_INTEGER : -setup.nextPcTPercent,
-    setup.difficulty,
-  ];
-}
-
-export function compareScores(a: SetupCandidate, b: SetupCandidate): number {
-  // Source/family/condition score prefixes remain diagnostic; after eligibility
-  // and buildability, the canonical metric order determines recommendations.
-  const difference = compareScoreValues(candidateScore(a.setup), candidateScore(b.setup));
-  return difference || a.setup.id.localeCompare(b.setup.id);
-}
-
-/**
- * Groups with this prefix describe one source hierarchy whose members are
- * alternative completion stages. Unlike ordinary recommendation groups, all
- * members must reach BFS before the highest buildable stage can be selected.
- */
-export const HIGHEST_BUILDABLE_STAGE_GROUP_PREFIX = "stage:";
-
-export function isHighestBuildableStageRecommendationGroup(group: string | undefined): boolean {
-  return group?.startsWith(HIGHEST_BUILDABLE_STAGE_GROUP_PREFIX) ?? false;
-}
-
-export function retainHighestBuildableRecommendationStages(
-  candidates: SetupCandidate[],
-): SetupCandidate[] {
-  const maximumStageByGroup = new Map<string, number>();
-  for (const { setup } of candidates) {
-    const group = setup.recommendationGroup;
-    if (!isHighestBuildableStageRecommendationGroup(group)) continue;
-    maximumStageByGroup.set(group!, Math.max(
-      maximumStageByGroup.get(group!) ?? 0,
-      setup.placements.length,
-    ));
-  }
-  const seenPhysicalFormsByChild = new Set<string>();
-  return candidates.filter(({ setup }) => {
-    const group = setup.recommendationGroup;
-    if (!isHighestBuildableStageRecommendationGroup(group)) return true;
-    if (setup.placements.length !== maximumStageByGroup.get(group!)) return false;
-    const childKey = `${group}|${canonicalSourceSetupId(setup)}`;
-    if (seenPhysicalFormsByChild.has(childKey)) return false;
-    seenPhysicalFormsByChild.add(childKey);
-    return true;
-  });
-}
-
-function compareScoreValues(a: readonly number[], b: readonly number[]): number {
-  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
-    const difference = (a[index] ?? 0) - (b[index] ?? 0);
-    if (difference !== 0) return difference;
-  }
-  return 0;
-}
-
-function canonicalSourceSetupId(setup: SetupVariant): string {
-  return setup.policySourceId ?? setup.id.split("--box-")[0].replace(/--mirror$/, "");
-}
-
 /**
  * 같은 원본에서 파생된 좌우 미러가 동일한 확률로 추천될 때는 위치만 다른
  * 선택지이므로 UI에 하나만 노출한다. 확률이 없거나 서로 다르면 별도 후보로
@@ -218,10 +179,6 @@ function equalRateMirrorRecommendationKey(
     ? `${policyEvaluation.ruleId}|${policyEvaluation.branchId}`
     : "unconditional";
   return `${setup.cycle}|${setup.family}|${canonicalLabeledMirrorGeometryKey(setup)}|${setup.solveRate}|${policyScope}`;
-}
-
-function isMirroredRuntimeVariant(setup: SetupVariant): boolean {
-  return setup.id.split("--box-")[0].endsWith("--mirror");
 }
 
 function stagedRules(policy?: StructuredSetupPolicy): SetupSelectionRule[] {
@@ -356,53 +313,6 @@ export function resolveCycle3StagedSetup(
   return { ...base, continuation };
 }
 
-const PIECE_COUNT_SECTION_CYCLES = new Set<Cycle>([1, 2, 3, 5, 6, 7]);
-const FOUR_PLUS_CANDIDATE_LIMIT = 8;
-export const THREE_P_CANDIDATE_LIMIT = 4;
-const OTHER_P_CANDIDATE_LIMIT = 8;
-const QB_CANDIDATE_LIMIT = 8;
-export function splitsSetupCandidatesByPieceCount(cycle: Cycle): boolean {
-  return PIECE_COUNT_SECTION_CYCLES.has(cycle);
-}
-
-/**
- * UI 대상 회차는 전역 정렬 순서를 유지하면서 P 수별 한도를 독립 적용한다.
- * 따라서 높은 순위의 4P+ 후보가 많아도 3P 후보 최대 4개가 잘리지 않는다.
- */
-export function limitSetupCandidatesForCycle(
-  candidates: SetupCandidate[],
-  cycle: Cycle,
-  maxCandidates?: number,
-): SetupCandidate[] {
-  const ranked = [...candidates].sort(compareScores);
-  if (maxCandidates !== undefined) return ranked.slice(0, maxCandidates);
-  if (!splitsSetupCandidatesByPieceCount(cycle)) return ranked;
-
-  let fourPlusCount = 0;
-  let threePCount = 0;
-  let otherCount = 0;
-  let qbCount = 0;
-  return ranked.filter(({ setup, qbCondition }) => {
-    // QB is rendered in its own section and must not consume the ordinary 3P
-    // quota before the UI projection separates the sections.
-    if (qbCondition !== undefined) {
-      qbCount += 1;
-      return qbCount <= QB_CANDIDATE_LIMIT;
-    }
-    const pieceCount = setup.placements.length;
-    if (pieceCount >= 4) {
-      fourPlusCount += 1;
-      return fourPlusCount <= FOUR_PLUS_CANDIDATE_LIMIT;
-    }
-    if (pieceCount === 3) {
-      threePCount += 1;
-      return threePCount <= THREE_P_CANDIDATE_LIMIT;
-    }
-    otherCount += 1;
-    return otherCount <= OTHER_P_CANDIDATE_LIMIT;
-  });
-}
-
 export interface RecommendationCatalogSearch {
   catalog: readonly SetupVariant[];
   query: SetupQuery;
@@ -433,7 +343,7 @@ export interface StagedRecommendationResult {
 
 export type RecommendationProgramOperation =
   | { type: "search"; search: RecommendationCatalogSearch }
-  | { type: "stage"; result: StagedRecommendationResult };
+  | ReturnType<typeof createStageOperation>;
 
 export type RecommendationProgram = Generator<
   RecommendationProgramOperation,
@@ -546,20 +456,11 @@ function selectedStructuredPlan(
           ...candidate,
           reasons: [`Classified as Cycle 5 ${classLabel} from HOLD + ACTIVE.`, ...candidate.reasons],
         })).sort(compareScores);
-        const seenIds = new Set<string>();
-        const seenGroups = new Set<string>();
-        return limitSetupCandidatesForCycle(candidates.filter(({ setup }) => {
-          if (seenIds.has(setup.id)) return false;
-          if (setup.recommendationGroup
-            && !isHighestBuildableStageRecommendationGroup(setup.recommendationGroup)
-            && !query.includeAllForms && seenGroups.has(setup.recommendationGroup)) return false;
-          seenIds.add(setup.id);
-          if (setup.recommendationGroup
-            && !isHighestBuildableStageRecommendationGroup(setup.recommendationGroup)) {
-            seenGroups.add(setup.recommendationGroup);
-          }
-          return true;
-        }), 5, query.maxCandidates);
+        const uniqueCandidates = deduplicateCandidates(candidates, {
+          includeAllForms: query.includeAllForms,
+          preserveHighestBuildableStages: true,
+        });
+        return limitSetupCandidatesForCycle(uniqueCandidates, 5, query.maxCandidates);
       },
     };
   }
@@ -579,15 +480,10 @@ function selectedStructuredPlan(
         source: recommendationSourceForBundle(bundle),
       })),
       finalize: (batches) => {
-        const seenIds = new Set<string>();
-        const seenGroups = new Set<string>();
-        return limitSetupCandidatesForCycle(batches.flat().sort(compareScores).filter(({ setup }) => {
-          if (seenIds.has(setup.id)) return false;
-          if (setup.recommendationGroup && !query.includeAllForms && seenGroups.has(setup.recommendationGroup)) return false;
-          seenIds.add(setup.id);
-          if (setup.recommendationGroup) seenGroups.add(setup.recommendationGroup);
-          return true;
-        }), 6, query.maxCandidates);
+        const candidates = deduplicateCandidates(batches.flat().sort(compareScores), {
+          includeAllForms: query.includeAllForms,
+        });
+        return limitSetupCandidatesForCycle(candidates, 6, query.maxCandidates);
       },
     };
   }
@@ -699,20 +595,11 @@ export function singleStageRecommendationPlan(
             ...candidate.reasons,
           ],
         })).sort(compareScores);
-        const seenIds = new Set<string>();
-        const seenGroups = new Set<string>();
-        return limitSetupCandidatesForCycle(candidates.filter(({ setup }) => {
-          if (seenIds.has(setup.id)) return false;
-          if (setup.recommendationGroup
-            && !isHighestBuildableStageRecommendationGroup(setup.recommendationGroup)
-            && !query.includeAllForms && seenGroups.has(setup.recommendationGroup)) return false;
-          seenIds.add(setup.id);
-          if (setup.recommendationGroup
-            && !isHighestBuildableStageRecommendationGroup(setup.recommendationGroup)) {
-            seenGroups.add(setup.recommendationGroup);
-          }
-          return true;
-        }), 5, query.maxCandidates);
+        const uniqueCandidates = deduplicateCandidates(candidates, {
+          includeAllForms: query.includeAllForms,
+          preserveHighestBuildableStages: true,
+        });
+        return limitSetupCandidatesForCycle(uniqueCandidates, 5, query.maxCandidates);
       },
     };
   }
@@ -747,15 +634,11 @@ export function singleStageRecommendationPlan(
             ],
           }));
         }).sort(compareScores);
-        const seenIds = new Set<string>();
-        const seenGroups = new Set<string>();
-        return limitSetupCandidatesForCycle(candidates.filter(({ setup }) => {
-          if (seenIds.has(setup.id)) return false;
-          if (setup.recommendationGroup && !query.includeAllForms && seenGroups.has(setup.recommendationGroup)) return false;
-          seenIds.add(setup.id);
-          if (setup.recommendationGroup) seenGroups.add(setup.recommendationGroup);
-          return true;
-        }), 6, query.maxCandidates);
+        return limitSetupCandidatesForCycle(
+          deduplicateCandidates(candidates, { includeAllForms: query.includeAllForms }),
+          6,
+          query.maxCandidates,
+        );
       },
     };
   }
@@ -778,11 +661,6 @@ function executeRecommendationSearchSync(search: RecommendationCatalogSearch): S
   return search.source
     ? candidates.map((candidate) => ({ ...candidate, recommendationSource: search.source }))
     : candidates;
-}
-
-function limitCombined(candidates: SetupCandidate[], query: SetupQuery): SetupCandidate[] {
-  const ranked = [...candidates].sort(compareScores);
-  return query.maxCandidates === undefined ? ranked : ranked.slice(0, query.maxCandidates);
 }
 
 function cycle2QbSearchPlan(
@@ -846,31 +724,13 @@ function cycle2QbSearchPlan(
   };
 }
 
-function isMirroredSetupVariant(setup: SetupVariant): boolean {
-  return setup.id.split("--box-")[0].endsWith("--mirror")
-    || setup.derivedVariant === "mirror";
-}
-
 function setupMatchesCycle5AdvancedRef(
   setup: SetupVariant,
   ref: Cycle5AdvancedSetupRef,
   runtimeMirror = false,
 ): boolean {
   return canonicalSourceSetupId(setup) === ref.setupId
-    && isMirroredSetupVariant(setup) === (runtimeMirror !== ((ref.transform ?? "identity") === "mirror-x"));
-}
-
-function setupPieceSignatureFitsPool(
-  setup: SetupVariant,
-  buildPieces: readonly Piece[],
-): boolean {
-  const available = [...buildPieces];
-  return setup.pieceSignature.every((piece) => {
-    const index = available.indexOf(piece);
-    if (index < 0) return false;
-    available.splice(index, 1);
-    return true;
-  });
+    && isMirroredRuntimeVariant(setup) === (runtimeMirror !== ((ref.transform ?? "identity") === "mirror-x"));
 }
 
 function cycle5AdvancedSelectedSearchPlan(
@@ -964,7 +824,7 @@ function cycle5AdvancedSelectedSearchPlan(
       && (setup.reviewStatus !== "reviewed" || setup.runtimeEligible !== true)) return false;
     if (oqbRefs.some((ref) => setupMatchesCycle5AdvancedRef(setup, ref, bundle.runtimeMirror)
       && ref.placedCount === setup.placements.length)
-      && setupPieceSignatureFitsPool(setup, context.buildPieces)) return true;
+      && fitsPieceMultiset(setup.pieceSignature, context.buildPieces)) return true;
     if (!fitsCycle5BuildPool(setup, context.buildPieces)) return false;
     return directRefs.some((ref) => setupMatchesCycle5AdvancedRef(setup, ref, bundle.runtimeMirror));
   });
@@ -1061,7 +921,7 @@ function selectedCycle7QbRank(
   nextBag: Piece[],
   setup: SetupVariant,
 ): number {
-  const mirrored = isMirroredSetupVariant(setup);
+  const mirrored = isMirroredRuntimeVariant(setup);
   if (classId === "JSZ") {
     if (entry.mirror.kind !== "class-mirror" || !mirrored) return Number.POSITIVE_INFINITY;
   } else {
@@ -1096,10 +956,9 @@ function selectedCycle7Advanced4pMatches(
   searchNext: Piece[],
   basePlaceableNextCount: number,
 ) {
-  const signature = (pieces: readonly Piece[]) => [...pieces].sort().join("");
-  const previousSignature = signature(buildPieces);
+  const previousSignature = sortedSignature(buildPieces);
   if (buildPieces.length !== 3 || bundle.policy.runtimePolicy.fallbackClasses.some(({ classes }) =>
-    classes.some((classId) => signature([...classId] as Piece[]) === previousSignature))) return [];
+    classes.some((classId) => sortedSignature([...classId] as Piece[]) === previousSignature))) return [];
   const entries = new Map(bundle.policy.runtimePolicy.entries.map((entry) => [entry.setupId, entry]));
   const conditionalIds = new Set(bundle.policy.runtimePolicy.conditionalVariants
     .filter(({ requiresOqb }) => requiresOqb)
@@ -1109,7 +968,7 @@ function selectedCycle7Advanced4pMatches(
     if (conditionalIds.has(sourceId)) return [];
     const sourceEntry = entries.get(sourceId);
     if (!sourceEntry) return [];
-    const entry = isMirroredSetupVariant(setup) ? {
+    const entry = isMirroredRuntimeVariant(setup) ? {
       ...sourceEntry,
       previousBagPieces: sourceEntry.previousBagPieces.map(mirrorPiece),
       fourthPieceFromNextBag: mirrorPiece(sourceEntry.fourthPieceFromNextBag),
@@ -1117,7 +976,7 @@ function selectedCycle7Advanced4pMatches(
         ? null
         : mirrorPiece(sourceEntry.requiredHeldPieceAfterBuild),
     } : sourceEntry;
-    if (signature(entry.previousBagPieces) !== previousSignature || entry.nextBagSourcePosition !== 0) return [];
+    if (sortedSignature(entry.previousBagPieces) !== previousSignature || entry.nextBagSourcePosition !== 0) return [];
     const nextBagFirst = searchNext[basePlaceableNextCount];
     const nextBagSecond = searchNext[basePlaceableNextCount + 1];
     const usesFirst = entry.requiredHeldPieceAfterBuild === null
@@ -1125,7 +984,7 @@ function selectedCycle7Advanced4pMatches(
     const usesSecond = nextBagSecond === entry.fourthPieceFromNextBag
       && (entry.requiredHeldPieceAfterBuild === null || nextBagFirst === entry.requiredHeldPieceAfterBuild);
     if (!usesFirst && !usesSecond) return [];
-    if (signature(setup.pieceSignature) !== signature([
+    if (sortedSignature(setup.pieceSignature) !== sortedSignature([
       ...entry.previousBagPieces,
       entry.fourthPieceFromNextBag,
     ])) return [];
@@ -1183,8 +1042,7 @@ export function* recommendationProgram(
       if (ioxExactClass) {
         const bundle = cycle8IoxRuntimeBundle(ioxExactClass.startsWith("I>") ? "I" : "O");
         if (!bundle) {
-          const result = { stage: "primary" as const, candidates: [], preferredCandidateId: null, complete: true };
-          yield { type: "stage", result };
+          yield createStageOperation("primary", [], true);
           return [];
         }
         const raw = yield {
@@ -1224,15 +1082,7 @@ export function* recommendationProgram(
             ],
           };
         }), 1, query.maxCandidates);
-        yield {
-          type: "stage",
-          result: {
-            stage: "primary",
-            candidates,
-            preferredCandidateId: candidates[0]?.setup.id ?? null,
-            complete: true,
-          },
-        };
+        yield createStageOperation("primary", candidates, true);
         return candidates;
       }
       const ljxExactClass = cycle8LjxExactClass(
@@ -1282,15 +1132,7 @@ export function* recommendationProgram(
           search: search(cycle8LjxCatalogForClass(ljxExactClass, "general-3p"), "general-3p"),
         }, "general-3p");
         const candidates = limitSetupCandidatesForCycle([...general4, ...general3], 1, query.maxCandidates);
-        yield {
-          type: "stage",
-          result: {
-            stage: "primary",
-            candidates,
-            preferredCandidateId: candidates[0]?.setup.id ?? null,
-            complete: true,
-          },
-        };
+        yield createStageOperation("primary", candidates, true);
         return candidates;
       }
       const exactClass = cycle8TxExactClass(
@@ -1299,8 +1141,7 @@ export function* recommendationProgram(
       );
       const bundle = cycle8TxRuntimeBundle();
       if (!exactClass || !bundle) {
-        const result = { stage: "primary" as const, candidates: [], preferredCandidateId: null, complete: true };
-        yield { type: "stage", result };
+        yield createStageOperation("primary", [], true);
         return [];
       }
 
@@ -1396,15 +1237,7 @@ export function* recommendationProgram(
       });
       const ordered = [...general4, ...general3, ...direct, ...oqb];
       const candidates = limitSetupCandidatesForCycle(ordered, 1, query.maxCandidates);
-      yield {
-        type: "stage",
-        result: {
-          stage: "primary",
-          candidates,
-          preferredCandidateId: candidates[0]?.setup.id ?? null,
-          complete: true,
-        },
-      };
+      yield createStageOperation("primary", candidates, true);
       return candidates;
     }
     const advancedBundle = cycle1AdvancedQbRuntimeBundle();
@@ -1449,15 +1282,7 @@ export function* recommendationProgram(
       const standard = standardPlan?.finalize(standardBatches) ?? [];
       const candidates = limitSetupCandidatesForCycle(
         [...advanced, ...standard].sort(compareScores), 1, query.maxCandidates);
-      yield {
-        type: "stage",
-        result: {
-          stage: "primary",
-          candidates,
-          preferredCandidateId: candidates[0]?.setup.id ?? null,
-          complete: true,
-        },
-      };
+      yield createStageOperation("primary", candidates, true);
       return candidates;
     }
   }
@@ -1492,15 +1317,7 @@ export function* recommendationProgram(
         policy: { ruleId: oqb.id, branchId: "precondition", preferred: true },
         qbCondition: "No SZ OQB",
       }))].slice(0, query.maxCandidates ?? 8);
-      yield {
-        type: "stage",
-        result: {
-          stage: "primary",
-          candidates,
-          preferredCandidateId: candidates[0]?.setup.id ?? null,
-          complete: true,
-        },
-      };
+      yield createStageOperation("primary", candidates, true);
       return candidates;
     }
   }
@@ -1523,15 +1340,7 @@ export function* recommendationProgram(
     }
     const candidates = limitSetupCandidatesForCycle(
       [...advanced, ...standard].sort(compareScores), 5, query.maxCandidates);
-    yield {
-      type: "stage",
-      result: {
-        stage: "primary",
-        candidates,
-        preferredCandidateId: candidates[0]?.setup.id ?? null,
-        complete: true,
-      },
-    };
+    yield createStageOperation("primary", candidates, true);
     return candidates;
   }
   if (!scope && query.cycle === 5) {
@@ -1552,15 +1361,7 @@ export function* recommendationProgram(
       const standard = normalPlan?.finalize(batches) ?? [];
       const candidates = limitSetupCandidatesForCycle(
         [...advanced, ...standard].sort(compareScores), 5, query.maxCandidates);
-      yield {
-        type: "stage",
-        result: {
-          stage: "primary",
-          candidates,
-          preferredCandidateId: candidates[0]?.setup.id ?? null,
-          complete: true,
-        },
-      };
+      yield createStageOperation("primary", candidates, true);
       return candidates;
     }
   }
@@ -1571,23 +1372,14 @@ export function* recommendationProgram(
       batches.push(yield { type: "search", search });
     }
     const candidates = singleStagePlan.finalize(batches);
-    yield {
-      type: "stage",
-      result: {
-        stage: "primary",
-        candidates,
-        preferredCandidateId: candidates[0]?.setup.id ?? null,
-        complete: true,
-      },
-    };
+    yield createStageOperation("primary", candidates, true);
     return candidates;
   }
 
   if (scope && query.cycle === 2) {
     const context = cycle2QueueContext(query);
     if (!context) {
-      const result = { stage: "primary" as const, candidates: [], preferredCandidateId: null, complete: true };
-      yield { type: "stage", result };
+      yield createStageOperation("primary", [], true);
       return [];
     }
     const structured = selectedBundlesForCycle(scope, 2)
@@ -1632,16 +1424,12 @@ export function* recommendationProgram(
         : []);
     }
     const priorityQb = qbPlans.flatMap((plan, index) => plan.finalize(priorityRawByPlan[index]));
-    const primary = limitCombined([
+    const primary = rankAndLimitCandidates([
       ...limitedGeneral,
       ...limitedAdvanced,
       ...priorityQb,
-    ], query);
-    const preferredCandidateId = primary[0]?.setup.id ?? null;
-    yield {
-      type: "stage",
-      result: { stage: "primary", candidates: primary, preferredCandidateId, complete: false },
-    };
+    ], query.maxCandidates);
+    yield createStageOperation("primary", primary, false);
     const qb = qbPlans.flatMap((plan, index) => {
       const priorityIds = new Set(priorityCatalogs[index].map(({ id }) => id));
       const remaining = plan.catalog.filter(({ id }) => !priorityIds.has(id));
@@ -1654,19 +1442,15 @@ export function* recommendationProgram(
         : [];
       completedQb.push(...plan.finalize([...priorityRawByPlan[index], ...remainingRaw]));
     }
-    const candidates = limitCombined([...limitedGeneral, ...limitedAdvanced, ...completedQb], query);
-    yield {
-      type: "stage",
-      result: { stage: "secondary", candidates, preferredCandidateId: candidates[0]?.setup.id ?? null, complete: true },
-    };
+    const candidates = rankAndLimitCandidates([...limitedGeneral, ...limitedAdvanced, ...completedQb], query.maxCandidates);
+    yield createStageOperation("secondary", candidates, true);
     return candidates;
   }
 
   if (query.cycle === 2) {
     const context = cycle2QueueContext(query);
     if (!context) {
-      const result = { stage: "primary" as const, candidates: [], preferredCandidateId: null, complete: true };
-      yield { type: "stage", result };
+      yield createStageOperation("primary", [], true);
       return [];
     }
     const policy = setupPolicyForCycle(2);
@@ -1705,12 +1489,8 @@ export function* recommendationProgram(
       ? yield { type: "search", search: qbPlan!.searchFor(priorityCatalog) }
       : [];
     const priorityQb = qbPlan?.finalize(priorityRaw) ?? [];
-    const primary = limitCombined([...general, ...advanced, ...priorityQb], query);
-    const preferredCandidateId = primary[0]?.setup.id ?? null;
-    yield {
-      type: "stage",
-      result: { stage: "primary", candidates: primary, preferredCandidateId, complete: false },
-    };
+    const primary = rankAndLimitCandidates([...general, ...advanced, ...priorityQb], query.maxCandidates);
+    yield createStageOperation("primary", primary, false);
 
     const priorityIds = new Set(priorityCatalog.map(({ id }) => id));
     const remainingQbCatalog = qbPlan?.catalog.filter(({ id }) => !priorityIds.has(id)) ?? [];
@@ -1718,19 +1498,15 @@ export function* recommendationProgram(
       ? yield { type: "search", search: qbPlan!.searchFor(remainingQbCatalog) }
       : [];
     const qb = qbPlan?.finalize([...priorityRaw, ...remainingRaw]) ?? [];
-    const candidates = limitCombined([...general, ...advanced, ...qb], query);
-    yield {
-      type: "stage",
-      result: { stage: "secondary", candidates, preferredCandidateId: candidates[0]?.setup.id ?? null, complete: true },
-    };
+    const candidates = rankAndLimitCandidates([...general, ...advanced, ...qb], query.maxCandidates);
+    yield createStageOperation("secondary", candidates, true);
     return candidates;
   }
 
   if (scope && query.cycle === 7) {
     const context = cycle7QueueContext(query);
     if (!context) {
-      const result = { stage: "primary" as const, candidates: [], preferredCandidateId: null, complete: true };
-      yield { type: "stage", result };
+      yield createStageOperation("primary", [], true);
       return [];
     }
     const qbClass = cycle7QbClass(context.buildPieces);
@@ -1815,11 +1591,7 @@ export function* recommendationProgram(
     }
     const primary = limitSetupCandidatesForCycle(
       [...qb, ...standard.sort(compareScores), ...twoPlusTwo.sort(compareScores)], 7, query.maxCandidates);
-    const preferredCandidateId = primary.find(candidate => candidate.autoSelect !== false)?.setup.id ?? null;
-    yield {
-      type: "stage",
-      result: { stage: "primary", candidates: primary, preferredCandidateId, complete: false },
-    };
+    yield createStageOperation("primary", primary, false, { autoSelectOnly: true });
     const advanced: SetupCandidate[] = [];
     for (const bundle of selectedBundlesForCycle(scope, 7)) {
       if (bundle.kind !== "cycle7-advanced-4p") continue;
@@ -1869,20 +1641,14 @@ export function* recommendationProgram(
     }
     const candidates = limitSetupCandidatesForCycle(
       [...qb, ...standard, ...advanced.sort(compareScores), ...twoPlusTwo], 7, query.maxCandidates);
-    yield {
-      type: "stage",
-      result: { stage: "secondary", candidates,
-        preferredCandidateId: candidates.find(candidate => candidate.autoSelect !== false)?.setup.id ?? null,
-        complete: true },
-    };
+    yield createStageOperation("secondary", candidates, true, { autoSelectOnly: true });
     return candidates;
   }
 
   if (query.cycle === 7) {
     const context = cycle7QueueContext(query);
     if (!context) {
-      const result = { stage: "primary" as const, candidates: [], preferredCandidateId: null, complete: true };
-      yield { type: "stage", result };
+      yield createStageOperation("primary", [], true);
       return [];
     }
 
@@ -1940,11 +1706,7 @@ export function* recommendationProgram(
       },
     };
     const primary = limitSetupCandidatesForCycle([...qb, ...standard, ...twoPlusTwo], 7, query.maxCandidates);
-    const preferredCandidateId = primary.find(candidate => candidate.autoSelect !== false)?.setup.id ?? null;
-    yield {
-      type: "stage",
-      result: { stage: "primary", candidates: primary, preferredCandidateId, complete: false },
-    };
+    yield createStageOperation("primary", primary, false, { autoSelectOnly: true });
 
     const advancedBundle = cycle7Advanced4pRuntimeBundle();
     const matches = advancedBundle
@@ -1994,12 +1756,7 @@ export function* recommendationProgram(
       };
     }).sort(compareScores);
     const candidates = limitSetupCandidatesForCycle([...qb, ...standard, ...advanced, ...twoPlusTwo], 7, query.maxCandidates);
-    yield {
-      type: "stage",
-      result: { stage: "secondary", candidates,
-        preferredCandidateId: candidates.find(candidate => candidate.autoSelect !== false)?.setup.id ?? null,
-        complete: true },
-    };
+    yield createStageOperation("secondary", candidates, true, { autoSelectOnly: true });
     return candidates;
   }
 
@@ -2059,19 +1816,9 @@ export function queryCycle5ClassCatalog(
     ],
   })).sort(compareScores);
 
-  const seenIds = new Set<string>();
-  const seenGroups = new Set<string>();
-  const uniqueCandidates = candidates.filter(({ setup }) => {
-    if (seenIds.has(setup.id)) return false;
-    if (setup.recommendationGroup
-      && !isHighestBuildableStageRecommendationGroup(setup.recommendationGroup)
-      && !query.includeAllForms && seenGroups.has(setup.recommendationGroup)) return false;
-    seenIds.add(setup.id);
-    if (setup.recommendationGroup
-      && !isHighestBuildableStageRecommendationGroup(setup.recommendationGroup)) {
-      seenGroups.add(setup.recommendationGroup);
-    }
-    return true;
+  const uniqueCandidates = deduplicateCandidates(candidates, {
+    includeAllForms: query.includeAllForms,
+    preserveHighestBuildableStages: true,
   });
   return limitSetupCandidatesForCycle(uniqueCandidates, 5, query.maxCandidates);
 }
@@ -2096,90 +1843,22 @@ function queryCatalogInternal(
   setupCycle: number = query.cycle,
 ): SetupCandidate[] {
   const reachabilityCache: ReachabilityCache = new Map();
-  const rankedSetups = catalog
-    .filter((setup) => setup.cycle === setupCycle && !isSolutionShadowSetup(setup))
-    .map((setup) => {
-      const policyEvaluation = evaluateSelectionPolicy(policy, setup, policyCatalog, policyPrefix);
-      const effectiveSetup = policyEvaluation?.solveRate === undefined
-        ? setup
-        : { ...setup, solveRate: policyEvaluation.solveRate };
-      return {
-        setup,
-        effectiveSetup,
-        policyEvaluation,
-        score: [
-          policyEvaluation?.preferred ? -1 : 0,
-          ...(scoreForSetup?.(effectiveSetup) ?? candidateScore(effectiveSetup)),
-        ],
-      };
-    })
-    .sort((left, right) =>
-      compareScoreValues(candidateScore(left.effectiveSetup), candidateScore(right.effectiveSetup))
-      || left.setup.id.localeCompare(right.setup.id));
-
-  const ranked: SetupCandidate[] = [];
-  const seenRecommendationGroups = new Set<string>();
-  const seenEqualRateMirrorRecommendations = new Set<string>();
-  const hasHighestBuildableStageGroups = rankedSetups.some(({ setup }) =>
-    isHighestBuildableStageRecommendationGroup(setup.recommendationGroup));
-  for (const { setup, effectiveSetup, policyEvaluation, score } of rankedSetups) {
-      // 같은 논리 셋업의 이동·회전형 중 하나를 이미 찾았다면 나머지 geometry는
-      // UI에서 어차피 제거되므로 비싼 도달성 BFS를 반복하지 않는다.
-      if (setup.recommendationGroup
-        && !isHighestBuildableStageRecommendationGroup(setup.recommendationGroup)
-        && !query.includeAllForms && seenRecommendationGroups.has(setup.recommendationGroup)) continue;
-      const plan = findBuildPlan(
-        setup,
-        query.board,
-        query.active,
-        query.hold,
-        query.next,
-        query.holdAvailable ?? true,
-        placeableNextCount,
-        reachabilityCache,
-      );
-      if (!plan) continue;
-      const mirrorRecommendationKey = equalRateMirrorRecommendationKey(effectiveSetup, policyEvaluation);
-      if (!query.includeAllForms && mirrorRecommendationKey && seenEqualRateMirrorRecommendations.has(mirrorRecommendationKey)) continue;
-      if (setup.recommendationGroup
-        && !isHighestBuildableStageRecommendationGroup(setup.recommendationGroup)) {
-        seenRecommendationGroups.add(setup.recommendationGroup);
-      }
-      if (mirrorRecommendationKey) seenEqualRateMirrorRecommendations.add(mirrorRecommendationKey);
-      const reasons = [`User priority: ${setup.priority ?? 0}.`];
-      if (policyEvaluation) reasons.push(policyEvaluation.reason);
-      else if (!policy) reasons.push("Candidate before cycle-specific recommendation policy.");
-      reasons.push(plan.holds === 0 ? "Buildable without HOLD." : `Buildable with ${plan.holds} HOLD${plan.holds === 1 ? "" : "s"}.`);
-      if (effectiveSetup.solveRate !== undefined) {
-        reasons.push(`${policyEvaluation?.solveRate !== undefined ? "Conditional" : "Documented"} PC rate: ${effectiveSetup.solveRate}%.`);
-      }
-      if (effectiveSetup.nextPcGPercent !== undefined) {
-        reasons.push(`Computed next-PC G rate: ${effectiveSetup.nextPcGPercent}%.`);
-      }
-      if (effectiveSetup.nextPcTPercent !== undefined) {
-        reasons.push(`Computed next-PC T rate: ${effectiveSetup.nextPcTPercent}%.`);
-      }
-      if (effectiveSetup.saves !== undefined) {
-        reasons.push(effectiveSetup.saveMetricKind === "project-priority"
-          ? `Project default save priority: ${effectiveSetup.saves}.`
-          : `Documented Saves: ${effectiveSetup.saves}%.`);
-      }
-      if (setup.reviewStatus === "draft") reasons.push("Geometry data is an unreviewed draft.");
-      ranked.push({
-        setup: effectiveSetup,
-        plan,
-        score,
-        reasons,
-        policy: policyEvaluation ? {
-          ruleId: policyEvaluation.ruleId,
-          branchId: policyEvaluation.branchId,
-          preferred: policyEvaluation.preferred,
-        } : undefined,
-      });
-      if (!hasHighestBuildableStageGroups && candidateLimit !== undefined && ranked.length >= candidateLimit) break;
+  const search = prepareCatalogQuery({ catalog, query, policy, policyPrefix, policyCatalog, candidateLimit, scoreForSetup, setupCycle });
+  for (const entry of search.rankedSetups) {
+    if (!search.shouldSearch(entry.setup)) continue;
+    const plan = findBuildPlan(
+      entry.setup,
+      query.board,
+      query.active,
+      query.hold,
+      query.next,
+      query.holdAvailable ?? true,
+      placeableNextCount,
+      reachabilityCache,
+    );
+    if (plan && search.recordBuildable(entry, plan)) break;
   }
-  const projected = retainHighestBuildableRecommendationStages(ranked).sort(compareScores);
-  return candidateLimit === undefined ? projected : projected.slice(0, candidateLimit);
+  return search.finish();
 }
 
 /** Cooperative counterpart used only by browser recommendation Workers. */
@@ -2196,9 +1875,45 @@ export async function queryCatalogCooperative(
   setupCycle: number = query.cycle,
 ): Promise<SetupCandidate[]> {
   const reachabilityCache: ReachabilityCache = new Map();
+  const search = prepareCatalogQuery({ catalog, query, policy, policyPrefix, policyCatalog, candidateLimit, scoreForSetup, setupCycle });
+  for (const entry of search.rankedSetups) {
+    if (!search.shouldSearch(entry.setup)) continue;
+    const plan = await findBuildPlanCooperative(
+      entry.setup,
+      query.board,
+      query.active,
+      query.hold,
+      query.next,
+      query.holdAvailable ?? true,
+      placeableNextCount,
+      reachabilityCache,
+      control,
+    );
+    if (plan && search.recordBuildable(entry, plan)) break;
+  }
+  return search.finish();
+}
+
+interface RankedCatalogSetup {
+  setup: SetupVariant;
+  effectiveSetup: SetupVariant;
+  policyEvaluation: PolicyEvaluation | null;
+  score: readonly number[];
+}
+
+function prepareCatalogQuery({
+  catalog,
+  query,
+  policy,
+  policyPrefix,
+  policyCatalog = catalog,
+  candidateLimit,
+  scoreForSetup,
+  setupCycle = query.cycle,
+}: RecommendationCatalogSearch) {
   const rankedSetups = catalog
     .filter((setup) => setup.cycle === setupCycle && !isSolutionShadowSetup(setup))
-    .map((setup) => {
+    .map<RankedCatalogSetup>((setup) => {
       const policyEvaluation = evaluateSelectionPolicy(policy, setup, policyCatalog, policyPrefix);
       const effectiveSetup = policyEvaluation?.solveRate === undefined
         ? setup
@@ -2222,61 +1937,65 @@ export async function queryCatalogCooperative(
   const seenEqualRateMirrorRecommendations = new Set<string>();
   const hasHighestBuildableStageGroups = rankedSetups.some(({ setup }) =>
     isHighestBuildableStageRecommendationGroup(setup.recommendationGroup));
-  for (const { setup, effectiveSetup, policyEvaluation, score } of rankedSetups) {
-    if (setup.recommendationGroup
-      && !isHighestBuildableStageRecommendationGroup(setup.recommendationGroup)
-      && !query.includeAllForms && seenRecommendationGroups.has(setup.recommendationGroup)) continue;
-    const plan = await findBuildPlanCooperative(
-      setup,
-      query.board,
-      query.active,
-      query.hold,
-      query.next,
-      query.holdAvailable ?? true,
-      placeableNextCount,
-      reachabilityCache,
-      control,
-    );
-    if (!plan) continue;
-    const mirrorRecommendationKey = equalRateMirrorRecommendationKey(effectiveSetup, policyEvaluation);
-    if (!query.includeAllForms && mirrorRecommendationKey && seenEqualRateMirrorRecommendations.has(mirrorRecommendationKey)) continue;
-    if (setup.recommendationGroup
-      && !isHighestBuildableStageRecommendationGroup(setup.recommendationGroup)) {
-      seenRecommendationGroups.add(setup.recommendationGroup);
-    }
-    if (mirrorRecommendationKey) seenEqualRateMirrorRecommendations.add(mirrorRecommendationKey);
-    const reasons = [`User priority: ${setup.priority ?? 0}.`];
-    if (policyEvaluation) reasons.push(policyEvaluation.reason);
-    else if (!policy) reasons.push("Candidate before cycle-specific recommendation policy.");
-    reasons.push(plan.holds === 0 ? "Buildable without HOLD." : `Buildable with ${plan.holds} HOLD${plan.holds === 1 ? "" : "s"}.`);
-    if (effectiveSetup.solveRate !== undefined) {
-      reasons.push(`${policyEvaluation?.solveRate !== undefined ? "Conditional" : "Documented"} PC rate: ${effectiveSetup.solveRate}%.`);
-    }
-    if (effectiveSetup.nextPcGPercent !== undefined) {
-      reasons.push(`Computed next-PC G rate: ${effectiveSetup.nextPcGPercent}%.`);
-    }
-    if (effectiveSetup.nextPcTPercent !== undefined) {
-      reasons.push(`Computed next-PC T rate: ${effectiveSetup.nextPcTPercent}%.`);
-    }
-    if (effectiveSetup.saves !== undefined) {
-      reasons.push(effectiveSetup.saveMetricKind === "project-priority"
-        ? `Project default save priority: ${effectiveSetup.saves}.`
-        : `Documented Saves: ${effectiveSetup.saves}%.`);
-    }
-    if (setup.reviewStatus === "draft") reasons.push("Geometry data is an unreviewed draft.");
-    ranked.push({
-      setup: effectiveSetup,
-      plan,
-      score,
-      reasons,
-      policy: policyEvaluation ? {
-        ruleId: policyEvaluation.ruleId,
-        branchId: policyEvaluation.branchId,
-        preferred: policyEvaluation.preferred,
-      } : undefined,
-    });
-    if (!hasHighestBuildableStageGroups && candidateLimit !== undefined && ranked.length >= candidateLimit) break;
+  return {
+    rankedSetups,
+    shouldSearch({ recommendationGroup }: SetupVariant): boolean {
+      // Once an ordinary group has a buildable form, skip BFS for its other forms.
+      return query.includeAllForms
+        || !recommendationGroup
+        || isHighestBuildableStageRecommendationGroup(recommendationGroup)
+        || !seenRecommendationGroups.has(recommendationGroup);
+    },
+    recordBuildable(entry: RankedCatalogSetup, plan: BuildPlan): boolean {
+      const { setup, effectiveSetup, policyEvaluation } = entry;
+      const mirrorKey = equalRateMirrorRecommendationKey(effectiveSetup, policyEvaluation);
+      if (!query.includeAllForms && mirrorKey && seenEqualRateMirrorRecommendations.has(mirrorKey)) return false;
+      const group = setup.recommendationGroup;
+      if (group && !isHighestBuildableStageRecommendationGroup(group)) seenRecommendationGroups.add(group);
+      if (mirrorKey) seenEqualRateMirrorRecommendations.add(mirrorKey);
+      ranked.push(buildableCandidate(entry, plan, policy));
+      return !hasHighestBuildableStageGroups && candidateLimit !== undefined && ranked.length >= candidateLimit;
+    },
+    finish(): SetupCandidate[] {
+      const projected = retainHighestBuildableRecommendationStages(ranked).sort(compareScores);
+      return candidateLimit === undefined ? projected : projected.slice(0, candidateLimit);
+    },
+  };
+}
+
+function buildableCandidate(
+  { setup, effectiveSetup, policyEvaluation, score }: RankedCatalogSetup,
+  plan: BuildPlan,
+  policy?: StructuredSetupPolicy,
+): SetupCandidate {
+  const reasons = [`User priority: ${setup.priority ?? 0}.`];
+  if (policyEvaluation) reasons.push(policyEvaluation.reason);
+  else if (!policy) reasons.push("Candidate before cycle-specific recommendation policy.");
+  reasons.push(plan.holds === 0 ? "Buildable without HOLD." : `Buildable with ${plan.holds} HOLD${plan.holds === 1 ? "" : "s"}.`);
+  if (effectiveSetup.solveRate !== undefined) {
+    reasons.push(`${policyEvaluation?.solveRate !== undefined ? "Conditional" : "Documented"} PC rate: ${effectiveSetup.solveRate}%.`);
   }
-  const projected = retainHighestBuildableRecommendationStages(ranked).sort(compareScores);
-  return candidateLimit === undefined ? projected : projected.slice(0, candidateLimit);
+  if (effectiveSetup.nextPcGPercent !== undefined) {
+    reasons.push(`Computed next-PC G rate: ${effectiveSetup.nextPcGPercent}%.`);
+  }
+  if (effectiveSetup.nextPcTPercent !== undefined) {
+    reasons.push(`Computed next-PC T rate: ${effectiveSetup.nextPcTPercent}%.`);
+  }
+  if (effectiveSetup.saves !== undefined) {
+    reasons.push(effectiveSetup.saveMetricKind === "project-priority"
+      ? `Project default save priority: ${effectiveSetup.saves}.`
+      : `Documented Saves: ${effectiveSetup.saves}%.`);
+  }
+  if (setup.reviewStatus === "draft") reasons.push("Geometry data is an unreviewed draft.");
+  return {
+    setup: effectiveSetup,
+    plan,
+    score,
+    reasons,
+    policy: policyEvaluation ? {
+      ruleId: policyEvaluation.ruleId,
+      branchId: policyEvaluation.branchId,
+      preferred: policyEvaluation.preferred,
+    } : undefined,
+  };
 }

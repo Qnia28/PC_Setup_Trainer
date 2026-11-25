@@ -4,6 +4,7 @@ import rawIxPolicy from "../../setups/cycle-8-ix-policy.json";
 import rawOxCatalog from "../../setups/cycle-8-ox-setups.json";
 import rawOxPolicy from "../../setups/cycle-8-ox-policy.json";
 import type { Piece } from "../engine/types";
+import { canonicalSourceSetupId as canonicalCycle8IoxSetupId, isMirroredRuntimeVariant } from "./core/setupIdentity";
 import { mirrorSetup } from "./mirror";
 import { expandBoxSetups } from "./rotation";
 import type { SetupVariant } from "./schema";
@@ -86,13 +87,7 @@ interface CatalogState {
 
 const manifest = rawManifest as Cycle8IoxManifest;
 
-export function canonicalCycle8IoxSetupId(setup: SetupVariant): string {
-  return (setup.policySourceId ?? setup.id).split("--box-")[0]!.replace(/--mirror$/, "");
-}
-
-function isMirroredRuntimeSetup(setup: SetupVariant): boolean {
-  return setup.id.split("--box-")[0]!.endsWith("--mirror") || setup.derivedVariant === "mirror";
-}
+export { canonicalCycle8IoxSetupId };
 
 function exactClassForEntryVariant(
   entry: Cycle8IoxRuntimeEntry,
@@ -122,7 +117,7 @@ function makeState(
     const setup = sourceById.get(entry.setupId);
     if (!setup) return [];
     return expandBoxSetups([setup, mirrorSetup(setup)]).map((variant) => {
-      const mirrored = isMirroredRuntimeSetup(variant);
+      const mirrored = isMirroredRuntimeVariant(variant);
       const exactClass = exactClassForEntryVariant(entry, mirrored);
       const metricDirection = mirrored && entry.mirrorMode === "within-class"
         ? "horizontalMirror"
@@ -140,7 +135,7 @@ function makeState(
   for (const setup of allRuntimeCatalog) {
     const entry = entryById.get(canonicalCycle8IoxSetupId(setup));
     if (!entry) continue;
-    const exactClass = exactClassForEntryVariant(entry, isMirroredRuntimeSetup(setup));
+    const exactClass = exactClassForEntryVariant(entry, isMirroredRuntimeVariant(setup));
     const bucket = runtimeByClass.get(exactClass);
     if (bucket) bucket.push(setup);
     else runtimeByClass.set(exactClass, [setup]);
@@ -241,7 +236,7 @@ export function cycle8IoxRuntimeEntryForSetup(setup: SetupVariant): Cycle8IoxRun
 
 export function cycle8IoxExactClassForSetup(setup: SetupVariant): Cycle8IoxExactClass | null {
   const entry = cycle8IoxRuntimeEntryForSetup(setup);
-  return entry ? exactClassForEntryVariant(entry, isMirroredRuntimeSetup(setup)) : null;
+  return entry ? exactClassForEntryVariant(entry, isMirroredRuntimeVariant(setup)) : null;
 }
 
 export function cycle8IoxExactClass(

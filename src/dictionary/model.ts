@@ -1,5 +1,6 @@
 import { createBoard } from "../engine/board";
 import type { Cycle, Piece } from "../engine/types";
+import { canonicalSourceSetupId as canonicalId } from "../setups/core/setupIdentity";
 import type { SetupCandidate, SetupQuery } from "../setups/query";
 import type { SetupVariant } from "../setups/schema";
 import { groupLogicalSetups, logicalSetupGroupKey } from "../setups/logicalGrouping";
@@ -79,9 +80,7 @@ export function dictionaryQuery(pc: DictionaryPc, value: string): SetupQuery {
     maxCandidates: Number.MAX_SAFE_INTEGER, includeAllForms: true, includePendingOqb: true };
 }
 
-export function canonicalId(setup: SetupVariant): string {
-  return (setup.policySourceId ?? setup.id).split("--box-")[0]!.replace(/--mirror$/, "");
-}
+export { canonicalId };
 export function bestsaveLabel(value: boolean | null | undefined): string {
   return value === true ? "Yes" : value === false ? "No" : "—";
 }

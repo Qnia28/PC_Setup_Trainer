@@ -46,6 +46,7 @@ import type { Piece } from "../engine/types";
 import { cycle8TxAllRuntimeCatalog, cycle8TxSourceCatalog } from "./cycle8TxCatalog";
 import { cycle8LjxAllRuntimeCatalog, cycle8LjxSourceCatalog } from "./cycle8LjxCatalog";
 import { cycle8IoxAllRuntimeCatalog, cycle8IoxSourceCatalog } from "./cycle8IoxCatalog";
+import { canonicalSourceSetupId } from "./core/setupIdentity";
 
 const cycle1Policy = rawCycle1Policy as unknown as StructuredSetupPolicy;
 const cycle1Catalog = applyStructuredPolicyMetrics(rawCycle1 as SetupVariant[], cycle1Policy);
@@ -104,12 +105,10 @@ const cycle2RuntimeCatalog = expandBoxSetups(expandMirroredSetups(
 ));
 const cycle2StandardSourceIds = new Set(cycle2StandardCatalog.map(({ id }) => id));
 const cycle2Advanced3PSourceIds = new Set(cycle2Advanced3PCatalog.map(({ id }) => id));
-const cycle2CanonicalSourceId = (setup: SetupVariant): string =>
-  setup.policySourceId ?? setup.id.split("--box-")[0].replace(/--mirror$/, "");
 const cycle2StandardRuntimeCatalog = cycle2RuntimeCatalog.filter((setup) =>
-  cycle2StandardSourceIds.has(cycle2CanonicalSourceId(setup)));
+  cycle2StandardSourceIds.has(canonicalSourceSetupId(setup)));
 const cycle2Advanced3PRuntimeCatalog = cycle2RuntimeCatalog.filter((setup) =>
-  cycle2Advanced3PSourceIds.has(cycle2CanonicalSourceId(setup)));
+  cycle2Advanced3PSourceIds.has(canonicalSourceSetupId(setup)));
 const cycle7RuntimeCatalog = expandBoxSetups(expandMirroredSetups(
   expandEquivalentPlacementVariants(cycle7Catalog),
 ));

@@ -1,4 +1,5 @@
-import { PIECES, type Piece } from "../engine/types";
+import type { Piece } from "../engine/types";
+import { fitsPieceMultiset } from "./core/pieces";
 import type { SetupQuery } from "./query";
 import type { SetupVariant } from "./schema";
 
@@ -20,14 +21,7 @@ function uniquePieces(pieces: Piece[]): boolean {
   return new Set(pieces).size === pieces.length;
 }
 
-/** 순서와 무관한 정상 5회차 첫 두 미노 class key다. */
-export function cycle5PiecePairKey(pieces: readonly Piece[]): string {
-  if (pieces.length !== 2 || pieces[0] === pieces[1]) return "";
-  const order = new Map(PIECES.map((piece, index) => [piece, index]));
-  return [...pieces]
-    .sort((left, right) => order.get(left)! - order.get(right)!)
-    .join("");
-}
+export { piecePairKey as cycle5PiecePairKey } from "./core/pieces";
 
 /**
  * 5회차 시작 상태의 실시간 관측 창을 복원한다.
@@ -55,17 +49,8 @@ export function cycle5QueueContext(query: SetupQuery): Cycle5QueueContext | null
   };
 }
 
-function pieceCounts(pieces: readonly Piece[]): Map<Piece, number> {
-  const counts = new Map<Piece, number>();
-  for (const piece of pieces) counts.set(piece, (counts.get(piece) ?? 0) + 1);
-  return counts;
-}
-
 /** setup 미노 multiset을 class 2미노 + 다음 bag 앞 5미노로 공급할 수 있는지 검사한다. */
 export function fitsCycle5BuildPool(setup: SetupVariant, buildPieces: readonly Piece[]): boolean {
   if (setup.placements.length < 2 || setup.placements.length > 7) return false;
-  const available = pieceCounts(buildPieces);
-  const required = pieceCounts(setup.pieceSignature);
-  return [...required].every(([piece, count]) => (available.get(piece) ?? 0) >= count);
+  return fitsPieceMultiset(setup.pieceSignature, buildPieces);
 }
-

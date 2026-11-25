@@ -1,5 +1,6 @@
 import { PIECES, type Piece } from "../engine/types";
 import type { SetupQuery } from "./query";
+import { fitsPieceMultiset } from "./core/pieces";
 import type { SetupVariant } from "./schema";
 
 export type Cycle4ClassificationMode = "normal-missing-pair" | "duplicate-pool-unsupported";
@@ -59,16 +60,8 @@ export function cycle4QueueContext(query: SetupQuery): Cycle4QueueContext | null
   };
 }
 
-function pieceCounts(pieces: Piece[]): Map<Piece, number> {
-  const counts = new Map<Piece, number>();
-  for (const piece of pieces) counts.set(piece, (counts.get(piece) ?? 0) + 1);
-  return counts;
-}
-
 /** setup의 모든 미노를 첫 가방 다섯 미노의 multiset으로 공급할 수 있는지 검사한다. */
 export function fitsCycle4BuildPool(setup: SetupVariant, buildPieces: Piece[]): boolean {
   if (setup.placements.length < 2 || setup.placements.length > 5) return false;
-  const available = pieceCounts(buildPieces);
-  const required = pieceCounts(setup.pieceSignature);
-  return [...required].every(([piece, count]) => (available.get(piece) ?? 0) >= count);
+  return fitsPieceMultiset(setup.pieceSignature, buildPieces);
 }

@@ -2,6 +2,8 @@ import rawManifest from "../../setups/catalog-manifest.json";
 import rawCatalog from "../../setups/cycle-8-tx-setups.json";
 import rawPolicy from "../../setups/cycle-8-tx-policy.json";
 import type { Piece } from "../engine/types";
+import { sortedSignature } from "./core/pieces";
+import { canonicalSourceSetupId as canonicalCycle8TxSetupId, isMirroredRuntimeVariant } from "./core/setupIdentity";
 import { mirrorPiece, mirrorSetup } from "./mirror";
 import { expandBoxSetups } from "./rotation";
 import type { BuildPlan } from "./reachability";
@@ -98,13 +100,7 @@ const metricBySetupAndClass = new Map(policy.metrics.map((metric) => [
   metric.values.solveRate,
 ]));
 
-export function canonicalCycle8TxSetupId(setup: SetupVariant): string {
-  return (setup.policySourceId ?? setup.id).split("--box-")[0]!.replace(/--mirror$/, "");
-}
-
-function isMirroredRuntimeSetup(setup: SetupVariant): boolean {
-  return setup.id.split("--box-")[0]!.endsWith("--mirror") || setup.derivedVariant === "mirror";
-}
+export { canonicalCycle8TxSetupId };
 
 function exactClassForEntryVariant(
   entry: Cycle8TxRuntimeEntry,
@@ -123,7 +119,7 @@ function runtimeVariantsForEntry(entry: Cycle8TxRuntimeEntry): SetupVariant[] {
     ? [setup]
     : [setup, mirrorSetup(setup)];
   return expandBoxSetups(variants).map((variant) => {
-    const exactClass = exactClassForEntryVariant(entry, isMirroredRuntimeSetup(variant));
+    const exactClass = exactClassForEntryVariant(entry, isMirroredRuntimeVariant(variant));
     const solveRate = metricBySetupAndClass.get(`${entry.setupId}\0${exactClass}`);
     return {
       ...variant,
@@ -203,7 +199,7 @@ export function cycle8TxRuntimeEntryForSetup(setup: SetupVariant): Cycle8TxRunti
 
 export function cycle8TxExactClassForSetup(setup: SetupVariant): Cycle8TxExactClass | null {
   const entry = cycle8TxRuntimeEntryForSetup(setup);
-  return entry ? exactClassForEntryVariant(entry, isMirroredRuntimeSetup(setup)) : null;
+  return entry ? exactClassForEntryVariant(entry, isMirroredRuntimeVariant(setup)) : null;
 }
 
 export function cycle8TxExactClass(
@@ -212,10 +208,6 @@ export function cycle8TxExactClass(
 ): Cycle8TxExactClass | null {
   if (extraPiece !== "T" || replacedPiece === "T") return null;
   return `T>${replacedPiece}` as Cycle8TxExactClass;
-}
-
-function sortedSignature(pieces: readonly Piece[]): string {
-  return [...pieces].sort().join("");
 }
 
 export function cycle8TxSourceQueueState(

@@ -26,7 +26,8 @@ import rawTOPolicy from "../../setups/cycle-4-no-to-policy.json";
 import rawTSTZ from "../../setups/cycle-4-no-tstz-setups.json";
 import rawTSTZPolicy from "../../setups/cycle-4-no-tstz-policy.json";
 import { normalizePieceNotationForDisplay } from "../engine/pieceDisplay";
-import { PIECES, type Piece } from "../engine/types";
+import type { Piece } from "../engine/types";
+import { piecePairKey as cycle4PiecePairKey } from "./core/pieces";
 import { expandMirroredSetups, mirrorSetup } from "./mirror";
 import { expandEquivalentPlacementVariants } from "./placementVariants";
 import { applyStructuredPolicyMetrics, type StructuredSetupPolicy } from "./policy";
@@ -71,14 +72,7 @@ const sources: Record<string, Cycle4Source> = {
   "no-tltj": { catalog: rawTLTJ as SetupVariant[], policy: rawTLTJPolicy as unknown as DirectionalPolicy },
 };
 
-const pieceOrder = new Map(PIECES.map((piece, index) => [piece, index]));
-
-export function cycle4PiecePairKey(pieces: readonly Piece[]): string {
-  if (pieces.length !== 2 || pieces[0] === pieces[1]) return "";
-  return [...pieces]
-    .sort((left, right) => pieceOrder.get(left)! - pieceOrder.get(right)!)
-    .join("");
-}
+export { cycle4PiecePairKey };
 
 function policyForDirection(policy: DirectionalPolicy, direction: Cycle4Direction): StructuredSetupPolicy {
   const wantsMirror = direction === "horizontal-runtime-mirror";

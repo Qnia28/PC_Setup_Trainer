@@ -1,4 +1,5 @@
 import type { Piece } from "../engine/types";
+import { canonicalSourceSetupId, isMirroredRuntimeVariant } from "./core/setupIdentity";
 import { promotedCycle4NoSzOqbPlan } from "./cycle4NoSzOqbCatalog";
 import { cycle4NoSzOqbObservation, type Cycle4NoSzOqbPlan } from "./cycle4NoSzOqbPolicy";
 import {
@@ -163,15 +164,6 @@ export function oqbContinuationCandidates(progress: OqbProgressResult): SetupCan
   });
 }
 
-function canonicalSetupId(setup: SetupVariant): string {
-  return (setup.policySourceId ?? setup.id).split("--box-")[0]!.replace(/--mirror$/, "");
-}
-
-function isMirroredSetup(setup: SetupVariant): boolean {
-  return setup.id.split("--box-")[0]!.endsWith("--mirror")
-    || setup.derivedVariant === "mirror";
-}
-
 function progressValue(progress: SetupGeometryProgress, checkpointPlacements: number): OqbProgressValue {
   return {
     completedPlacements: progress.completedCount,
@@ -201,7 +193,7 @@ function findCycle5Plan(
   setup: SetupVariant,
   requestedPlanId?: string,
 ): { plan?: Cycle5AdvancedOqbPlan; reason?: string } {
-  const sourceSetupId = canonicalSetupId(setup);
+  const sourceSetupId = canonicalSourceSetupId(setup);
   if (requestedPlanId) {
     const plan = source.bundle.entries.find((entry): entry is Cycle5AdvancedOqbPlan =>
       entry.kind === "oqb" && entry.id === requestedPlanId);
@@ -254,10 +246,10 @@ function actionContinuation(
     fumen: undefined,
     mirrorOf: undefined,
     mirroredVariantId: undefined,
-    policySourceId: setup.policySourceId ?? canonicalSetupId(setup),
+    policySourceId: setup.policySourceId ?? canonicalSourceSetupId(setup),
   };
   return {
-    sourceSetupId: canonicalSetupId(setup),
+    sourceSetupId: canonicalSourceSetupId(setup),
     transform: mirrored ? "mirror-x" : "identity",
     displayName: extended.displayName,
     setup: extended,
@@ -328,7 +320,7 @@ function resolveCycle5Progress(
   }
 
   const plan = selected.plan;
-  const selectedSourceId = canonicalSetupId(selectedCandidate.setup);
+  const selectedSourceId = canonicalSourceSetupId(selectedCandidate.setup);
   const isInitialPrecondition = selectedSourceId === plan.preconditionSetupId;
   const cursorBranch = isInitialPrecondition ? undefined : plan.branches.find(({ id, continuationSetupRefs }) =>
     id === selectedCandidate.policy?.branchId
@@ -342,7 +334,7 @@ function resolveCycle5Progress(
   // A continuation can itself be conditionally mirrored. Recover the original
   // policy basis from its reference, not from the visible geometry alone.
   const cursorRef = cursorBranch?.continuationSetupRefs.find(({ setupId }) => setupId === selectedSourceId);
-  const mirrored = isMirroredSetup(selectedCandidate.setup) !== (cursorRef?.transform === "mirror-x");
+  const mirrored = isMirroredRuntimeVariant(selectedCandidate.setup) !== (cursorRef?.transform === "mirror-x");
   if (!isInitialPrecondition && !cursorBranch && !nestedCursor) {
     return {
       status: "unresolved",
@@ -676,8 +668,8 @@ function resolveCycle3Progress(input: OqbProgressInput): OqbProgressResult {
     observation,
     instruction: resolution.instruction,
     continuations: [{
-      sourceSetupId: canonicalSetupId(resolution.continuation),
-      transform: isMirroredSetup(resolution.continuation) ? "mirror-x" : "identity",
+      sourceSetupId: canonicalSourceSetupId(resolution.continuation),
+      transform: isMirroredRuntimeVariant(resolution.continuation) ? "mirror-x" : "identity",
       displayName: resolution.continuation.displayName,
       setup: resolution.continuation,
     }],

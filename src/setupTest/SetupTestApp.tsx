@@ -7,6 +7,7 @@ import { InputController } from "../input/controller";
 import { SettingsPanel } from "../input/SettingsPanel";
 import { loadInputSettings, saveInputSettings } from "../input/settings";
 import { drawBoardViewport, drawPiecePreview, drawSetupPreview } from "../render/canvas";
+import { canonicalSourceSetupId } from "../setups/core/setupIdentity";
 import { oqbContinuationCandidates, resolveOqbProgress, type OqbPolicyOverride, type OqbProgressResult } from "../setups/oqbProgress";
 import { promotedOqbProgressProvider } from "../setups/promotedOqbProgressProvider";
 import type { SetupCandidate, SetupQuery } from "../setups/query";
@@ -98,10 +99,6 @@ function PiecePreview({ piece, label }: { piece: Piece | null; label?: string })
     {label && <span>{label}</span>}
     <canvas ref={ref} aria-label={piece ?? "empty"} />
   </div>;
-}
-
-function canonicalSetupId(setup: SetupVariant): string {
-  return (setup.policySourceId ?? setup.id).split("--box-")[0]!.replace(/--mirror$/, "");
 }
 
 function setupTargetCompleted(board: Board, setup: SetupVariant): boolean {
@@ -356,13 +353,13 @@ export function SetupTestApp() {
     try {
       const parsed = parseCurrentInput();
       const initial = createSetupTestPracticeState(parsed);
-      const selectedSourceId = selected ? canonicalSetupId(selected.setup) : null;
+      const selectedSourceId = selected ? canonicalSourceSetupId(selected.setup) : null;
       const sourceBundle = catalogState.status === "ready"
         ? catalogState.bundles.find(({ descriptor }) =>
           descriptor.id === selected?.recommendationSource?.bundleId)
           ?? (selectedSourceId
             ? catalogState.bundles.find(({ catalog }) => catalog.some((setup) =>
-              canonicalSetupId(setup) === selectedSourceId))
+              canonicalSourceSetupId(setup) === selectedSourceId))
             : undefined)
         : undefined;
       const policyOverride = sourceBundle

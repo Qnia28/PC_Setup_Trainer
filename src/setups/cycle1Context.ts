@@ -1,4 +1,5 @@
 import { PIECES, type Cycle, type Piece } from "../engine/types";
+import { pieceCounts } from "./core/pieces";
 import type { SetupQuery } from "./query";
 
 export type Cycle1ClassificationMode =
@@ -27,12 +28,6 @@ export interface Cycle1QueueContext {
   classificationMode: Cycle1ClassificationMode;
   replacement?: Cycle1Replacement;
   inferredLastPiece?: Piece;
-}
-
-function pieceCounts(pieces: readonly Piece[]): Map<Piece, number> {
-  const counts = new Map<Piece, number>(PIECES.map((piece) => [piece, 0]));
-  for (const piece of pieces) counts.set(piece, (counts.get(piece) ?? 0) + 1);
-  return counts;
 }
 
 /**
@@ -72,7 +67,7 @@ export function cycle1QueueContext(query: SetupQuery): Cycle1QueueContext | null
     };
   }
 
-  if ([...counts.values()].every((count) => count === 1)) {
+  if (PIECES.every((piece) => counts.get(piece) === 1)) {
     return {
       visiblePieces,
       buildPieces: visiblePieces,
@@ -83,7 +78,7 @@ export function cycle1QueueContext(query: SetupQuery): Cycle1QueueContext | null
   }
 
   const extraPieces = PIECES.filter((piece) => counts.get(piece) === 2);
-  const replacedPieces = PIECES.filter((piece) => counts.get(piece) === 0);
+  const replacedPieces = PIECES.filter((piece) => !counts.has(piece));
   const isSingleReplacement = extraPieces.length === 1
     && replacedPieces.length === 1
     && [...counts.values()].every((count) => count >= 0 && count <= 2);
