@@ -126,4 +126,12 @@ describe("Cycle 5 OI equivalent wall-I play areas", () => {
       .filter(({ policy }) => policy?.ruleId === planId);
     expect(initial.map(({ setup }) => wallX(setup)).sort()).toEqual([0, 9]);
   });
+
+  it("does not apply the selected OI file to a queue routed to another class", async () => {
+    const descriptor = promotedSetupTestCatalogs.find(({ setupPath }) =>
+      setupPath === "QB/cycle-5-advanced-oi-setups.json")!;
+    const bundle = setupTestRecommendationBundle(descriptor, await loadSetupTestCatalog(descriptor));
+    const query: SetupQuery = { cycle: 5, board: createBoard(), hold: "T", active: "O", next: ["O", "T", "S", "L", "J"] };
+    expect(querySetups(query, { mode: "selected-bundles", bundles: [bundle] })).toEqual([]);
+  });
 });

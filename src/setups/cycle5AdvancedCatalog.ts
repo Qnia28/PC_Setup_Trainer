@@ -30,7 +30,7 @@ interface AdvancedActivation {
   conditionCompilerReady: boolean;
 }
 
-interface ClassDescriptor {
+export interface ClassDescriptor {
   firstBagPieces: [Piece, Piece];
   sourceFileClass: string;
   sourceDirection: "source-basis" | "horizontal-runtime-mirror";
@@ -104,13 +104,18 @@ export function promotedCycle5AdvancedSources(): AdvancedDefinition[] {
   });
 }
 
+/** Class-index route for the unordered HOLD+ACTIVE pair: its advanced file class and direction. */
+export function cycle5AdvancedClassRoute(classPieces: readonly Piece[]): ClassDescriptor | null {
+  const pair = cycle5PiecePairKey(classPieces);
+  return Object.values(classIndex.classes).find((candidate) =>
+    cycle5PiecePairKey(candidate.firstBagPieces) === pair) ?? null;
+}
+
 /** Manifest-aware production source selected from the unordered HOLD+ACTIVE pair. */
 export function promotedCycle5AdvancedBundleForPair(
   classPieces: readonly Piece[],
 ): Extract<SelectedRecommendationBundle, { kind: "cycle5-advanced" }> | null {
-  const pair = cycle5PiecePairKey(classPieces);
-  const descriptor = Object.values(classIndex.classes).find((candidate) =>
-    cycle5PiecePairKey(candidate.firstBagPieces) === pair);
+  const descriptor = cycle5AdvancedClassRoute(classPieces);
   if (!descriptor) return null;
   const definition = activeDefinition(descriptor.sourceFileClass);
   if (!definition) return null;
@@ -120,6 +125,7 @@ export function promotedCycle5AdvancedBundleForPair(
     cycle: 5,
     catalog: [...definition.catalog],
     policy: definition.bundle,
+    fileClass: definition.classId,
     runtimeMirror: descriptor.sourceDirection === "horizontal-runtime-mirror",
     productionGated: true,
   };

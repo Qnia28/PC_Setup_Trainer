@@ -59,6 +59,8 @@ export type SelectedRecommendationBundle =
       kind: "cycle5-advanced";
       cycle: 5;
       policy: Cycle5AdvancedPolicyBundle;
+      /** Class-index file class (for example "oi"); the bundle applies only to pairs routed to it. */
+      fileClass?: string;
       /** Runtime projection from a source-basis class to its horizontal mirror class. */
       runtimeMirror?: boolean;
       /** Manifest/review/runtimeEligible gates apply; setup_test selection omits this. */

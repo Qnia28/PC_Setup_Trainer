@@ -66,7 +66,9 @@ export function setupTestRecommendationBundle(
     throw new Error("Select the promoted Cycle 4 No SZ OQB policy for staged recommendations.");
   }
   if (descriptor.cycle === 5 && descriptor.variant === "qb") {
-    return { ...base, kind: "cycle5-advanced", cycle: 5, policy: requiredPolicy(bundle, descriptor) };
+    const fileClass = /cycle-5-advanced-([a-z]+)-setups/.exec(path)?.[1];
+    return { ...base, kind: "cycle5-advanced", cycle: 5, policy: requiredPolicy(bundle, descriptor),
+      ...(fileClass ? { fileClass } : {}) };
   }
   if (descriptor.cycle === 7 && descriptor.variant === "qb") {
     if (path.includes("2plus2")) {

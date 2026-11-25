@@ -30,7 +30,7 @@ import {
   type Cycle5AdvancedQueuePattern,
   type Cycle5AdvancedDirectRule,
 } from "./cycle5AdvancedPolicy";
-import { promotedCycle5AdvancedBundleForPair } from "./cycle5AdvancedCatalog";
+import { cycle5AdvancedClassRoute, promotedCycle5AdvancedBundleForPair } from "./cycle5AdvancedCatalog";
 import { cycle6QueueContext, fitsCycle6BuildPool } from "./cycle6Context";
 import { cycle7Advanced4pGoodCycle8Rate, cycle7Advanced4pMatches, cycle7Advanced4pRuntimeBundle } from "./cycle7Advanced4pCatalog";
 import { cycle7QueueContext, fitsCycle7BuildPool } from "./cycle7Context";
@@ -1512,8 +1512,11 @@ export function* recommendationProgram(
     }
     const standard = standardPlan?.finalize(standardBatches) ?? [];
     const advanced: SetupCandidate[] = [];
+    const context = cycle5QueueContext(query);
+    const routedFileClass = context ? cycle5AdvancedClassRoute(context.classPieces)?.sourceFileClass : undefined;
     for (const bundle of selectedBundlesForCycle(scope, 5)) {
       if (bundle.kind !== "cycle5-advanced") continue;
+      if (bundle.fileClass && bundle.fileClass !== routedFileClass) continue;
       const plan = cycle5AdvancedSelectedSearchPlan(query, bundle);
       if (!plan) continue;
       advanced.push(...plan.finalize(yield { type: "search", search: plan.search }));
