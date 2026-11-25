@@ -6,6 +6,7 @@ import {
   cycle7TwoPlusTwoRuntimeReady,
   type Cycle7TwoPlusTwoBundle,
 } from "./cycle7TwoPlusTwoPolicy";
+import type { BundleOf } from "./registry/types";
 
 const rawBundle = { catalog, policy } as unknown as Cycle7TwoPlusTwoBundle;
 const labelBySetupId = new Map(rawBundle.policy.entries.flatMap(entry =>
@@ -18,11 +19,15 @@ const bundle: Cycle7TwoPlusTwoBundle = {
   })),
 };
 
+const cycle = manifest.cycles["7"];
 /** Exact physical variants are already materialized; never auto-expand mirrors/boxes here. */
+export const cycle7TwoPlusTwoRegistryEntry: BundleOf<"cycle7-2plus2-qb"> = {
+  kind: "cycle7-2plus2-qb", cycle: 7,
+  bundleId: "promoted:QB/cycle-7-2plus2-qb-setups.json", sourcePath: "QB/cycle-7-2plus2-qb-setups.json",
+  active: cycle.runtimeEnabled && cycle7TwoPlusTwoRuntimeReady(cycle.qb2plus2, bundle),
+  ...bundle,
+};
+
 export function cycle7TwoPlusTwoRuntimeBundle(): Cycle7TwoPlusTwoBundle | null {
-  const cycle = manifest.cycles["7"] as unknown as {
-    runtimeEnabled?: boolean;
-    qb2plus2?: { runtimeEnabled?: boolean; conditionCompilerReady?: boolean; setupCount?: number; logicalSetupCount?: number };
-  };
-  return cycle.runtimeEnabled === true && cycle7TwoPlusTwoRuntimeReady(cycle.qb2plus2, bundle) ? bundle : null;
+  return cycle7TwoPlusTwoRegistryEntry.active ? bundle : null;
 }

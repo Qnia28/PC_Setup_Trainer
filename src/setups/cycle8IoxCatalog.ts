@@ -210,11 +210,21 @@ function manifestEntry(state: CatalogState): Cycle8AdditionalCatalogManifest | u
     ?.find(({ setups }) => setups === state.filename);
 }
 
-export function cycle8IoxRuntimeBundle(extraPiece: "I" | "O"): Cycle8IoxRuntimeBundle | null {
+function registryEntry(extraPiece: "I" | "O"): import("./registry/types").BundleOf<"cycle8-iox"> {
   const state = states[extraPiece];
-  return cycle8IoxRuntimeReady(manifestEntry(state), state)
-    ? { setups: state.allRuntimeCatalog, policy: state.policy }
-    : null;
+  return {
+    kind: "cycle8-iox", cycle: 8, extraPiece,
+    sourcePath: state.filename, bundleId: `promoted:${state.filename}`,
+    active: cycle8IoxRuntimeReady(manifestEntry(state), state),
+    catalog: state.allRuntimeCatalog, policy: state.policy,
+  };
+}
+
+export const cycle8IoxRegistryEntries = { I: registryEntry("I"), O: registryEntry("O") };
+
+export function cycle8IoxRuntimeBundle(extraPiece: "I" | "O"): Cycle8IoxRuntimeBundle | null {
+  const bundle = cycle8IoxRegistryEntries[extraPiece];
+  return bundle.active ? { setups: states[extraPiece].allRuntimeCatalog, policy: bundle.policy } : null;
 }
 
 export function cycle8IoxSourceCatalog(): SetupVariant[] {
@@ -225,12 +235,26 @@ export function cycle8IoxAllRuntimeCatalog(): SetupVariant[] {
   return [...states.I.allRuntimeCatalog, ...states.O.allRuntimeCatalog];
 }
 
-export function cycle8IoxCatalogForClass(exactClass: Cycle8IoxExactClass): SetupVariant[] {
-  return states[exactClass[0] as "I" | "O"].runtimeByClass.get(exactClass) ?? [];
+export function cycle8IoxCatalogForClass(
+  exactClass: Cycle8IoxExactClass, bundle = cycle8IoxRegistryEntries[exactClass[0] as "I" | "O"],
+): SetupVariant[] {
+  const state = states[bundle.extraPiece];
+  if (bundle.catalog === state.allRuntimeCatalog && bundle.policy === state.policy) {
+    return state.runtimeByClass.get(exactClass) ?? [];
+  }
+  return bundle.catalog.filter((setup) => {
+    const entry = cycle8IoxRuntimeEntryForSetup(setup, bundle.policy);
+    return entry && exactClassForEntryVariant(entry, isMirroredRuntimeVariant(setup)) === exactClass;
+  });
 }
 
-export function cycle8IoxRuntimeEntryForSetup(setup: SetupVariant): Cycle8IoxRuntimeEntry | undefined {
+export function cycle8IoxRuntimeEntryForSetup(setup: SetupVariant, policy?: Cycle8IoxPolicy): Cycle8IoxRuntimeEntry | undefined {
   const canonicalId = canonicalCycle8IoxSetupId(setup);
+  if (policy) {
+    if (policy === states.I.policy) return states.I.entryById.get(canonicalId);
+    if (policy === states.O.policy) return states.O.entryById.get(canonicalId);
+    return policy.runtimePolicy.entries.find(({ setupId }) => setupId === canonicalId);
+  }
   return states.I.entryById.get(canonicalId) ?? states.O.entryById.get(canonicalId);
 }
 
@@ -247,16 +271,19 @@ export function cycle8IoxExactClass(
   return `${extraPiece}>${replacedPiece}` as Cycle8IoxExactClass;
 }
 
-export function cycle8IoxScoreForSetup(setup: SetupVariant): readonly number[] {
-  return [cycle8IoxRuntimeEntryForSetup(setup)?.sourceOrder ?? Number.MAX_SAFE_INTEGER];
+export function cycle8IoxScoreForSetup(setup: SetupVariant, policy?: Cycle8IoxPolicy): readonly number[] {
+  return [cycle8IoxRuntimeEntryForSetup(setup, policy)?.sourceOrder ?? Number.MAX_SAFE_INTEGER];
 }
 
 export function cycle8IoxTwoLinePcPlanForSetup(
   setup: SetupVariant,
   exactClass: Cycle8IoxExactClass,
 ): { plan: Cycle8IoxTwoLinePcPlan; direction: Cycle8IoxTwoLineDirection } | null {
-  const state = states[exactClass[0] as "I" | "O"];
-  const plan = state.policy.runtimePolicy.twoLinePcPlans?.find(({ setupId }) =>
+  return cycle8IoxTwoLinePcPlan(setup, exactClass, states[exactClass[0] as "I" | "O"].policy);
+}
+
+export function cycle8IoxTwoLinePcPlan(setup: SetupVariant, exactClass: Cycle8IoxExactClass, policy: Cycle8IoxPolicy) {
+  const plan = policy.runtimePolicy.twoLinePcPlans?.find(({ setupId }) =>
     setupId === canonicalCycle8IoxSetupId(setup));
   const direction = plan?.directions.find((candidate) => candidate.exactClass === exactClass);
   return plan && direction ? { plan, direction } : null;

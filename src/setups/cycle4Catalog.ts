@@ -91,21 +91,20 @@ function policyForDirection(policy: DirectionalPolicy, direction: Cycle4Directio
   return { ...policy, metrics };
 }
 
-function materializeClass(descriptor: Cycle4ClassDescriptor): SetupVariant[] {
-  const source = sources[descriptor.sourceFileClass];
-  if (!source) throw new Error(`4회차 source class가 없습니다: ${descriptor.sourceFileClass}`);
-
-  const directed = applyStructuredPolicyMetrics(
-    source.catalog,
-    policyForDirection(source.policy, descriptor.sourceDirection),
-  );
-  if (descriptor.sourceDirection === "horizontal-runtime-mirror") {
+export function materializeCycle4Class(
+  catalog: readonly SetupVariant[],
+  policy: StructuredSetupPolicy | undefined,
+  missingPieces: readonly Piece[],
+  sourceDirection: Cycle4Direction,
+): SetupVariant[] {
+  const directed = policy ? applyStructuredPolicyMetrics([...catalog], policyForDirection(policy, sourceDirection)) : catalog;
+  if (sourceDirection === "horizontal-runtime-mirror") {
     return expandBoxSetups(expandEquivalentPlacementVariants(directed).map(mirrorSetup));
   }
 
   // 누락쌍 자체가 좌우반전에 닫혀 있는 class는 source geometry를 보존하면서
   // 누락된 반대 방향만 파생한다. 이미 GIF frame에 있으면 geometry key로 중복 제거된다.
-  const mirroredMissing = descriptor.missingPieces.map((piece) => {
+  const mirroredMissing = missingPieces.map((piece) => {
     if (piece === "J") return "L";
     if (piece === "L") return "J";
     if (piece === "S") return "Z";
@@ -113,7 +112,7 @@ function materializeClass(descriptor: Cycle4ClassDescriptor): SetupVariant[] {
     return piece;
   });
   const physicalCatalog = expandEquivalentPlacementVariants(directed);
-  const materialized = cycle4PiecePairKey(mirroredMissing) === cycle4PiecePairKey(descriptor.missingPieces)
+  const materialized = cycle4PiecePairKey(mirroredMissing) === cycle4PiecePairKey(missingPieces)
     ? expandMirroredSetups(physicalCatalog)
     : physicalCatalog;
   return expandBoxSetups(materialized);
@@ -121,13 +120,18 @@ function materializeClass(descriptor: Cycle4ClassDescriptor): SetupVariant[] {
 
 const classIndex = rawClassIndex as unknown as Cycle4ClassIndex;
 const descriptors = Object.entries(classIndex.classes);
+export const cycle4ClassDescriptors = Object.values(classIndex.classes);
 const runtimeByPair = new Map<string, SetupVariant[]>();
 const labelByPair = new Map<string, string>();
 
 for (const [label, descriptor] of descriptors) {
   const key = cycle4PiecePairKey(descriptor.missingPieces);
   if (!key || runtimeByPair.has(key)) throw new Error(`잘못되거나 중복된 4회차 누락쌍: ${label}`);
-  runtimeByPair.set(key, materializeClass(descriptor));
+  const source = sources[descriptor.sourceFileClass];
+  if (!source) throw new Error(`4회차 source class가 없습니다: ${descriptor.sourceFileClass}`);
+  runtimeByPair.set(key, materializeCycle4Class(
+    source.catalog, source.policy, descriptor.missingPieces, descriptor.sourceDirection,
+  ));
   labelByPair.set(key, label);
 }
 

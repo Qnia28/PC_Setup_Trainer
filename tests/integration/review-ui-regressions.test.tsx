@@ -32,8 +32,7 @@ vi.mock("../../src/setups/recommendationWorkerClient", () => ({
 vi.mock("../../src/setupTest/catalogSources", () => ({
   promotedSetupTestCatalogs: [{ id: "synthetic", label: "Synthetic", cycle: 4, group: "promoted", variant: "general", setupPath: "synthetic.json" }],
   fetchDraftSetupTestCatalogs: async () => [],
-  loadSetupTestCatalog: async () => ({ catalog: [], policy: null }),
-  setupTestRecommendationBundle: () => ({ kind: "generic", catalog: [] }),
+  loadSetupTestCatalog: async () => [],
 }));
 
 let tree: ReactTestRenderer;

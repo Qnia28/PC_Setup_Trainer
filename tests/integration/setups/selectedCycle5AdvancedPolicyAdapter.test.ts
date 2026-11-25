@@ -16,7 +16,7 @@ import {
 } from "../../../src/setups/cycle5AdvancedPolicy";
 import { promotedCycle5AdvancedBundleForPair } from "../../../src/setups/cycle5AdvancedCatalog";
 import { querySetups, type SetupQuery } from "../../../src/setups/query";
-import type { SelectedRecommendationScope } from "../../../src/setups/recommendationScope";
+import type { BundleRegistry } from "../../../src/setups/registry/types";
 import { normalizeSelectedCycle5AdvancedPolicy } from "../../../src/setups/selectedCycle5AdvancedPolicyAdapter";
 import type { SetupVariant } from "../../../src/setups/schema";
 
@@ -145,18 +145,16 @@ describe("promoted Cycle 5 advanced policy integration", () => {
       next,
       holdAvailable: true,
     };
-    const scope: SelectedRecommendationScope = {
-      mode: "selected-bundles",
-      bundles: [{
-        bundleId: "promoted:isiz-explicit",
-        kind: "cycle5-advanced",
-        cycle: 5,
-        catalog: rawPromotedIsizSetups as unknown as SetupVariant[],
-        policy,
-      }],
-    };
+    const registry: BundleRegistry = [{
+      bundleId: "promoted:isiz-explicit",
+      kind: "cycle5-advanced",
+      cycle: 5,
+      active: true,
+      catalog: rawPromotedIsizSetups as unknown as SetupVariant[],
+      policy,
+    }];
 
-    expect(querySetups(query, scope)).toMatchObject([{
+    expect(querySetups(query, registry)).toMatchObject([{
       setup: {
         id: setupId,
         bestsave,
@@ -329,18 +327,17 @@ describe("promoted Cycle 5 advanced policy integration", () => {
       next: ["I", "Z", "L", "J", "O"],
       holdAvailable: true,
     };
-    const scope: SelectedRecommendationScope = {
-      mode: "selected-bundles",
-      bundles: [{
-        bundleId: "promoted:oi",
-        kind: "cycle5-advanced",
-        cycle: 5,
-        catalog: rawPromotedOiSetups as unknown as SetupVariant[],
-        policy: rawPromotedOiPolicy as unknown as Cycle5AdvancedPolicyBundle,
-      }],
-    };
+    const registry: BundleRegistry = [{
+      bundleId: "promoted:oi",
+      kind: "cycle5-advanced",
+      cycle: 5,
+      active: true,
+      reportSource: true,
+      catalog: rawPromotedOiSetups as unknown as SetupVariant[],
+      policy: rawPromotedOiPolicy as unknown as Cycle5AdvancedPolicyBundle,
+    }];
 
-    expect(querySetups(query, scope)).toMatchObject([{
+    expect(querySetups(query, registry)).toMatchObject([{
       setup: { id: "cycle5-advanced-oi-029-f000" },
       recommendationSource: { bundleId: "promoted:oi" },
       policy: { ruleId: "oi5-advanced-oqb-ilz-jo" },

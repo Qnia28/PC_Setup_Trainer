@@ -36,10 +36,7 @@ describe("Cycle 5 OI hidden-piece OQB direction", () => {
       next: [...initialNext] as Piece[],
       holdAvailable: true,
     };
-    const candidate = querySetups(initialQuery, {
-      mode: "selected-bundles",
-      bundles: [bundle],
-    }).find(({ policy }) => policy?.ruleId === planId)!;
+    const candidate = querySetups(initialQuery, [bundle]).find(({ policy }) => policy?.ruleId === planId)!;
     expect(candidate).toBeDefined();
     const source = bundle.catalog.find(({ id }) => id === "cycle5-advanced-oi-008-f000")!;
     expect(candidate.setup.placements).toEqual(

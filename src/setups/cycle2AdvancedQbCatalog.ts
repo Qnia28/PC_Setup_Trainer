@@ -2,6 +2,7 @@ import rawManifest from "../../setups/catalog-manifest.json";
 import rawPolicy from "../../setups/QB/cycle-2-advanced-qb-policy.json";
 import rawSetups from "../../setups/QB/cycle-2-advanced-qb-setups.json";
 import type { Cycle2AdvancedQbPolicy } from "./cycle2AdvancedQb";
+import type { BundleOf } from "./registry/types";
 import type { SetupVariant } from "./schema";
 
 interface Cycle2QbManifest {
@@ -33,10 +34,16 @@ const saveTargetsRuntimeCompatible = policy.entries.every((entry) =>
  * Flipping the manifest/data runtime flags after review activates this loader
  * without copying draft querieddata into the normal cycle-2 catalog.
  */
+const qb = manifest.cycles?.["2"]?.qb;
+export const cycle2AdvancedQbRegistryEntry: BundleOf<"cycle2-qb"> = {
+  kind: "cycle2-qb", cycle: 2,
+  bundleId: "promoted:QB/cycle-2-advanced-qb-setups.json", sourcePath: "QB/cycle-2-advanced-qb-setups.json",
+  active: qb?.runtimeEnabled === true && qb.queueSurveyPerformed === true
+    && qb.saveTargetsNormalized === true && saveTargetsRuntimeCompatible
+    && policy.reviewStatus === "reviewed" && policy.qbSemantics?.oqbExcluded === true,
+  catalog: setups, policy,
+};
+
 export function cycle2AdvancedQbRuntimeBundle(): Cycle2AdvancedQbRuntimeBundle | null {
-  const qb = manifest.cycles?.["2"]?.qb;
-  if (qb?.runtimeEnabled !== true || qb.queueSurveyPerformed !== true) return null;
-  if (qb.saveTargetsNormalized !== true || !saveTargetsRuntimeCompatible) return null;
-  if (policy.reviewStatus !== "reviewed" || policy.qbSemantics?.oqbExcluded !== true) return null;
-  return { setups, policy };
+  return cycle2AdvancedQbRegistryEntry.active ? { setups, policy } : null;
 }

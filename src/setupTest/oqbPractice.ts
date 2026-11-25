@@ -9,6 +9,7 @@ import {
   type OqbProgressResult,
 } from "../setups/oqbProgress";
 import type { SetupCandidate, SetupQuery } from "../setups/query";
+import type { RecommendationBundle } from "../setups/registry/types";
 import type { SetupVariant } from "../setups/schema";
 import { canonicalSourceSetupId } from "../setups/core/setupIdentity";
 import { normalizeSelectedCycle5AdvancedPolicy } from "../setups/selectedCycle5AdvancedPolicyAdapter";
@@ -32,6 +33,14 @@ export function selectedCatalogOqbSource(
     catalog,
     sourceId,
   };
+}
+
+export function registryOqbSource(bundle: RecommendationBundle): OqbPolicyOverride | undefined {
+  if (bundle.kind === "cycle4-no-sz-oqb") return bundle.policy;
+  if (bundle.kind === "cycle5-advanced") {
+    return selectedCatalogOqbSource(bundle.policy, bundle.catalog, bundle.bundleId);
+  }
+  return undefined;
 }
 
 /** Resolves a shared precondition to the one plan selected by the original 0P queue. */

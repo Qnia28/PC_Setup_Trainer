@@ -21,7 +21,7 @@ import rawTstzSetups from "../../setups/QB/cycle-5-advanced-tstz-setups.json";
 import type { Piece } from "../engine/types";
 import { cycle5PiecePairKey } from "./cycle5Context";
 import type { Cycle5AdvancedOqbPolicySource } from "./oqbProgress";
-import type { SelectedRecommendationBundle } from "./recommendationScope";
+import type { BundleOf } from "./registry/types";
 import { normalizeSelectedCycle5AdvancedPolicy } from "./selectedCycle5AdvancedPolicyAdapter";
 import type { SetupVariant } from "./schema";
 
@@ -50,6 +50,7 @@ const manifest = rawManifest as unknown as {
   };
 };
 const classIndex = rawClassIndex as unknown as { classes: Record<string, ClassDescriptor> };
+export const cycle5AdvancedClassDescriptors = Object.values(classIndex.classes);
 
 function definition(
   classId: string,
@@ -107,26 +108,37 @@ export function promotedCycle5AdvancedSources(): AdvancedDefinition[] {
 /** Class-index route for the unordered HOLD+ACTIVE pair: its advanced file class and direction. */
 export function cycle5AdvancedClassRoute(classPieces: readonly Piece[]): ClassDescriptor | null {
   const pair = cycle5PiecePairKey(classPieces);
-  return Object.values(classIndex.classes).find((candidate) =>
+  return cycle5AdvancedClassDescriptors.find((candidate) =>
     cycle5PiecePairKey(candidate.firstBagPieces) === pair) ?? null;
 }
 
-/** Manifest-aware production source selected from the unordered HOLD+ACTIVE pair. */
-export function promotedCycle5AdvancedBundleForPair(
-  classPieces: readonly Piece[],
-): Extract<SelectedRecommendationBundle, { kind: "cycle5-advanced" }> | null {
-  const descriptor = cycle5AdvancedClassRoute(classPieces);
-  if (!descriptor) return null;
-  const definition = activeDefinition(descriptor.sourceFileClass);
+function registryEntry(descriptor: ClassDescriptor): BundleOf<"cycle5-advanced"> | null {
+  const definition = definitions[descriptor.sourceFileClass];
   if (!definition) return null;
   return {
     bundleId: definition.sourceId!,
+    sourcePath: `QB/cycle-5-advanced-${definition.classId}-setups.json`,
+    active: activeDefinition(definition.classId) !== null,
+    reportSource: true,
     kind: "cycle5-advanced",
     cycle: 5,
-    catalog: [...definition.catalog],
+    catalog: definition.catalog,
     policy: definition.bundle,
-    fileClass: definition.classId,
-    runtimeMirror: descriptor.sourceDirection === "horizontal-runtime-mirror",
-    productionGated: true,
+    route: { classKey: cycle5PiecePairKey(descriptor.firstBagPieces), sourceDirection: descriptor.sourceDirection },
+    requireReviewed: true,
   };
+}
+
+export const promotedCycle5AdvancedEntries = cycle5AdvancedClassDescriptors.flatMap((descriptor) =>
+  registryEntry(descriptor) ?? []);
+
+/** Manifest-aware production source selected from the unordered HOLD+ACTIVE pair. */
+export function promotedCycle5AdvancedBundleForPair(classPieces: readonly Piece[]) {
+  const classKey = cycle5PiecePairKey(classPieces);
+  const bundle = promotedCycle5AdvancedEntries.find((entry) => entry.active && entry.route?.classKey === classKey);
+  return bundle ? {
+    ...bundle,
+    runtimeMirror: bundle.route?.sourceDirection === "horizontal-runtime-mirror",
+    fileClass: bundle.policy.classId,
+  } : null;
 }

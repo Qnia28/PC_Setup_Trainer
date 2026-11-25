@@ -1,15 +1,11 @@
-import rawManifest from "../../setups/catalog-manifest.json";
 import { PIECES, type Cycle, type Piece } from "../engine/types";
-import { CYCLE4_NO_SZ_OQB_SETUP_PATH, compileCycle4NoSzOqb } from "../setups/cycle4NoSzOqbPolicy";
-import { expandMirroredSetups } from "../setups/mirror";
-import { expandEquivalentPlacementVariants } from "../setups/placementVariants";
-import { applyStructuredPolicyMetrics, type StructuredSetupPolicy } from "../setups/policy";
-import { expandBoxSetups } from "../setups/rotation";
-import type {
-  Cycle3ClassBinding,
-  SelectedRecommendationBundle,
-} from "../setups/recommendationScope";
-import { isSolutionShadowSetup, type SetupVariant, type TargetPlacement } from "../setups/schema";
+import { piecePairKey } from "../setups/core/pieces";
+import { cycle4ClassDescriptors } from "../setups/cycle4Catalog";
+import { cycle5ClassDescriptors } from "../setups/cycle5Catalog";
+import type { StructuredSetupPolicy } from "../setups/policy";
+import { promotedRegistry, selectPromotedFile } from "../setups/registry/promoted";
+import type { BundleClassRoute, BundleRegistry } from "../setups/registry/types";
+import type { SetupVariant, TargetPlacement } from "../setups/schema";
 
 export type SetupTestCatalogGroup = "promoted" | "draft";
 
@@ -20,131 +16,90 @@ export interface SetupTestCatalogDescriptor {
   group: SetupTestCatalogGroup;
   variant: "general" | "qb";
   setupPath: string;
-  policyPath?: string;
 }
 
-export interface SetupTestCatalogBundle {
-  catalog: SetupVariant[];
-  policy: unknown;
-}
-
-function requiredPolicy<T>(bundle: SetupTestCatalogBundle, descriptor: SetupTestCatalogDescriptor): T {
-  if (!bundle.policy || typeof bundle.policy !== "object") {
+function requiredPolicy<T>(policy: unknown, descriptor: SetupTestCatalogDescriptor): T {
+  if (!policy || typeof policy !== "object") {
     throw new Error(`${descriptor.label} requires its matching policy file.`);
   }
-  return bundle.policy as T;
+  return policy as T;
 }
 
-function cycle3ClassBindingFromPath(path: string): Cycle3ClassBinding | undefined {
-  const match = /(?:^|[-/])extra-(o|t|i|lj|sz)(?:[-/]|$)/i.exec(path);
-  if (!match) return undefined;
-  if (match[1].toLowerCase() === "lj") return { source: "L", mirror: "J" };
-  if (match[1].toLowerCase() === "sz") return { source: "S", mirror: "Z" };
-  const source = match[1].toUpperCase() as "O" | "T" | "I";
-  return { source, mirror: source };
+function draftClassRoutes(cycle: Cycle, path: string): BundleClassRoute[] {
+  const promotedRoutes = promotedRegistry().flatMap(({ sourcePath, route }) =>
+    sourcePath?.toLowerCase() === path && route ? [route] : []);
+  if (promotedRoutes.length > 0) return promotedRoutes;
+
+  if (cycle === 3) {
+    const fileClass = /(?:^|[-/])extra-(o|t|i|lj|sz)(?:[-/]|$)/i.exec(path)?.[1];
+    return fileClass ? [...fileClass.toUpperCase()].map((piece, index) => ({
+      classKey: piece, sourceDirection: index === 0 ? "source-basis" : "horizontal-runtime-mirror",
+    })) : [];
+  }
+  const fileClass = cycle === 4 ? /(?:^|\/)cycle-4-(no-[a-z]+)-setups\.json$/.exec(path)?.[1]
+    : cycle === 5 ? /(?:^|\/)cycle-5-(?:advanced-)?([a-z]+)(?:-qb-oqb)?-setups\.json$/.exec(path)?.[1]
+      : undefined;
+  if (!fileClass) return [];
+  const descriptors = cycle === 4 ? cycle4ClassDescriptors : cycle5ClassDescriptors;
+  return descriptors.filter((descriptor) => descriptor.sourceFileClass === fileClass)
+    .map((descriptor) => ({
+      classKey: piecePairKey("missingPieces" in descriptor ? descriptor.missingPieces : descriptor.firstBagPieces),
+      sourceDirection: descriptor.sourceDirection,
+    }));
 }
 
-/** Converts one explicitly selected setup-test file into a recommendation source. */
-export function setupTestRecommendationBundle(
-  descriptor: SetupTestCatalogDescriptor,
-  bundle: SetupTestCatalogBundle,
-): SelectedRecommendationBundle {
-  const path = descriptor.setupPath.toLowerCase();
-  const base = {
-    bundleId: descriptor.id,
-    cycle: descriptor.cycle,
-    catalog: bundle.catalog,
-  };
-  if (descriptor.cycle === 2 && descriptor.variant === "qb") {
-    return { ...base, kind: "cycle2-qb", cycle: 2, policy: requiredPolicy(bundle, descriptor) };
+export function setupTestDraftRegistry(
+  descriptor: SetupTestCatalogDescriptor, catalog: SetupVariant[], rawPolicy: unknown,
+): BundleRegistry {
+  const { cycle, setupPath, id: bundleId, variant } = descriptor;
+  const path = setupPath.toLowerCase();
+  const base = { bundleId, sourcePath: setupPath, active: true, reportSource: true, catalog };
+  if (cycle === 2 && variant === "qb") {
+    return [{ ...base, kind: "cycle2-qb", cycle, policy: requiredPolicy(rawPolicy, descriptor), includeRuntimeDisabled: true }];
   }
-  if (descriptor.setupPath === CYCLE4_NO_SZ_OQB_SETUP_PATH) {
-    return { ...base, kind: "cycle4-no-sz-oqb", cycle: 4,
-      plan: compileCycle4NoSzOqb(bundle.policy, bundle.catalog) };
-  }
-  if ((bundle.policy as { draftKind?: string } | null)?.draftKind === "cycle4-no-sz-staged-oqb-policy") {
+  if ((rawPolicy as { draftKind?: string } | null)?.draftKind === "cycle4-no-sz-staged-oqb-policy") {
     throw new Error("Select the promoted Cycle 4 No SZ OQB policy for staged recommendations.");
   }
-  if (descriptor.cycle === 5 && descriptor.variant === "qb") {
-    const fileClass = /cycle-5-advanced-([a-z]+)-setups/.exec(path)?.[1];
-    return { ...base, kind: "cycle5-advanced", cycle: 5, policy: requiredPolicy(bundle, descriptor),
-      ...(fileClass ? { fileClass } : {}) };
+  const routes = draftClassRoutes(cycle, path);
+  const projections = routes.length > 0 ? routes : [undefined];
+  if (cycle === 5 && variant === "qb") {
+    return projections.map((route) => ({
+      ...base, kind: "cycle5-advanced", cycle, route, policy: requiredPolicy(rawPolicy, descriptor),
+    }));
   }
-  if (descriptor.cycle === 7 && descriptor.variant === "qb") {
-    if (path.includes("2plus2")) {
-      return { ...base, kind: "cycle7-2plus2-qb", cycle: 7, policy: requiredPolicy(bundle, descriptor) };
-    }
-    return { ...base, kind: "cycle7-qb", cycle: 7, policy: requiredPolicy(bundle, descriptor) };
+  if (cycle === 7 && variant === "qb") {
+    return path.includes("2plus2")
+      ? [{ ...base, kind: "cycle7-2plus2-qb", cycle, policy: requiredPolicy(rawPolicy, descriptor) }]
+      : [{ ...base, kind: "cycle7-qb", cycle, policy: requiredPolicy(rawPolicy, descriptor) }];
   }
-  if (descriptor.cycle === 7 && /(?:^|[-/])4p(?:[-/]|$)/.test(path)) {
-    return { ...base, kind: "cycle7-advanced-4p", cycle: 7, policy: requiredPolicy(bundle, descriptor) };
+  if (cycle === 7 && /(?:^|[-/])4p(?:[-/]|$)/.test(path)) {
+    return [{ ...base, kind: "cycle7-advanced-4p", cycle, policy: requiredPolicy(rawPolicy, descriptor), projectSource: true }];
   }
-  return {
-    ...base,
-    kind: "structured",
-    ...(descriptor.cycle === 2 && /advanced-3p/.test(path) ? { role: "advanced-3p" as const } : {}),
-    ...(descriptor.cycle === 3
-      ? { cycle3ClassBinding: cycle3ClassBindingFromPath(path) }
-      : {}),
-    ...(bundle.policy && typeof bundle.policy === "object"
-      ? { policy: bundle.policy as StructuredSetupPolicy }
-      : {}),
-  };
+  const candidate = rawPolicy as StructuredSetupPolicy | null;
+  const policy = Array.isArray(candidate?.selectionRules)
+    ? { ...candidate, metrics: Array.isArray(candidate.metrics) ? candidate.metrics : [] }
+    : undefined;
+  return projections.map((route) => ({
+    ...base, kind: "structured", cycle, route, policy, projectSource: true,
+    ...(cycle === 2 && /advanced-3p/.test(path) ? { role: "advanced-3p" as const } : {}),
+  }));
 }
 
-const promotedSetupLoaders = {
-  ...import.meta.glob<string>("../../setups/cycle-*-setups.json", { query: "?raw", import: "default" }),
-  ...import.meta.glob<string>("../../setups/QB/cycle-*-setups.json", { query: "?raw", import: "default" }),
-};
-const promotedPolicyLoaders = {
-  ...import.meta.glob<string>("../../setups/cycle-*-policy.json", { query: "?raw", import: "default" }),
-  ...import.meta.glob<string>("../../setups/QB/cycle-*-policy.json", { query: "?raw", import: "default" }),
-};
+export const promotedSetupTestCatalogs: SetupTestCatalogDescriptor[] = [
+  ...new Map(promotedRegistry().flatMap(({ cycle, sourcePath }) =>
+    cycle !== 8 && sourcePath ? [[sourcePath, {
+      id: `promoted:${sourcePath}`,
+      label: sourcePath.split("/").at(-1)!,
+      cycle,
+      group: "promoted" as const,
+      variant: /(^|\/)QB\//i.test(sourcePath) || /-qb-/i.test(sourcePath) ? "qb" as const : "general" as const,
+      setupPath: sourcePath,
+    }] as const] : [])).values(),
+].sort((left, right) => left.cycle - right.cycle || left.label.localeCompare(right.label));
 
 function isPiece(value: unknown): value is Piece {
   return typeof value === "string" && (PIECES as readonly string[]).includes(value);
 }
-
-function cycleFromPath(path: string): Cycle | null {
-  const match = /(?:^|\/)cycle-([1-7])(?:-|$)/i.exec(path);
-  return match ? Number(match[1]) as Cycle : null;
-}
-
-function manifestCatalogPairs(value: unknown, pairs = new Map<string, string | undefined>()): Map<string, string | undefined> {
-  if (Array.isArray(value)) {
-    for (const child of value) manifestCatalogPairs(child, pairs);
-    return pairs;
-  }
-  if (!value || typeof value !== "object") return pairs;
-  const record = value as Record<string, unknown>;
-  if (typeof record.setups === "string") {
-    pairs.set(record.setups.replaceAll("\\", "/"), typeof record.policy === "string"
-      ? record.policy.replaceAll("\\", "/")
-      : undefined);
-  }
-  for (const [key, child] of Object.entries(record)) {
-    if (key === "setups" || key === "policy" || key.endsWith("Sha256")) continue;
-    manifestCatalogPairs(child, pairs);
-  }
-  return pairs;
-}
-
-export const promotedSetupTestCatalogs: SetupTestCatalogDescriptor[] = [
-  ...manifestCatalogPairs(rawManifest).entries(),
-].flatMap(([setupPath, policyPath]) => {
-  const cycle = cycleFromPath(setupPath);
-  const moduleKey = `../../setups/${setupPath}`;
-  if (!cycle || !(moduleKey in promotedSetupLoaders)) return [];
-  return [{
-    id: `promoted:${setupPath}`,
-    label: setupPath.split("/").at(-1)!,
-    cycle,
-    group: "promoted" as const,
-    variant: /(^|\/)QB\//i.test(setupPath) || /-qb-/i.test(setupPath) ? "qb" as const : "general" as const,
-    setupPath,
-    policyPath,
-  }];
-}).sort((left, right) => left.cycle - right.cycle || left.label.localeCompare(right.label));
 
 export async function fetchDraftSetupTestCatalogs(): Promise<SetupTestCatalogDescriptor[]> {
   const response = await fetch("/__setup_test/drafts", { headers: { accept: "application/json" } });
@@ -264,19 +219,6 @@ export function normalizeSetupTestCatalog(raw: unknown, descriptor: SetupTestCat
   });
 }
 
-async function loadPromoted(descriptor: SetupTestCatalogDescriptor): Promise<{ catalog: unknown; policy: unknown }> {
-  const setupLoader = promotedSetupLoaders[`../../setups/${descriptor.setupPath}`];
-  if (!setupLoader) throw new Error(`Promoted catalog is unavailable: ${descriptor.label}`);
-  const policyLoader = descriptor.policyPath
-    ? promotedPolicyLoaders[`../../setups/${descriptor.policyPath}`]
-    : undefined;
-  const [catalogText, policyText] = await Promise.all([setupLoader(), policyLoader?.() ?? null]);
-  return {
-    catalog: JSON.parse(catalogText),
-    policy: policyText ? JSON.parse(policyText) : null,
-  };
-}
-
 async function loadDraft(descriptor: SetupTestCatalogDescriptor): Promise<{ catalog: unknown; policy: unknown }> {
   const parameters = new URLSearchParams({ id: descriptor.setupPath });
   const response = await fetch(`/__setup_test/draft?${parameters}`, { headers: { accept: "application/json" } });
@@ -286,30 +228,8 @@ async function loadDraft(descriptor: SetupTestCatalogDescriptor): Promise<{ cata
   return response.json() as Promise<{ catalog: unknown; policy: unknown }>;
 }
 
-export async function loadSetupTestCatalog(
-  descriptor: SetupTestCatalogDescriptor,
-): Promise<SetupTestCatalogBundle> {
-  const loaded = descriptor.group === "promoted"
-    ? await loadPromoted(descriptor)
-    : await loadDraft(descriptor);
-  const normalized = normalizeSetupTestCatalog(loaded.catalog, descriptor);
-  if (descriptor.setupPath === CYCLE4_NO_SZ_OQB_SETUP_PATH
-    || (descriptor.cycle === 7 && descriptor.setupPath.includes("2plus2"))) {
-    // This family already stores its approved mirror/congruent physical forms.
-    return { catalog: normalized, policy: loaded.policy };
-  }
-  let withMetrics = normalized;
-  if (loaded.policy && typeof loaded.policy === "object") {
-    try { withMetrics = applyStructuredPolicyMetrics(normalized, loaded.policy as StructuredSetupPolicy); }
-    catch { /* An incomplete draft policy must not hide otherwise testable geometry. */ }
-  }
-  const initialSetups = withMetrics.filter((setup) => !isSolutionShadowSetup(setup));
-  const solutionShadows = withMetrics.filter(isSolutionShadowSetup);
-  return {
-    catalog: [
-      ...expandBoxSetups(expandMirroredSetups(expandEquivalentPlacementVariants(initialSetups))),
-      ...expandMirroredSetups(solutionShadows),
-    ],
-    policy: loaded.policy,
-  };
+export async function loadSetupTestCatalog(descriptor: SetupTestCatalogDescriptor): Promise<BundleRegistry> {
+  if (descriptor.group === "promoted") return selectPromotedFile(descriptor.setupPath, descriptor.id);
+  const loaded = await loadDraft(descriptor);
+  return setupTestDraftRegistry(descriptor, normalizeSetupTestCatalog(loaded.catalog, descriptor), loaded.policy);
 }

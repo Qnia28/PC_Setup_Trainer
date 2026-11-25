@@ -217,17 +217,15 @@ describe("Cycle 3 saved-piece class and 7-bag inference", () => {
       next: ["S", "L", "O", "J", "Z"],
       holdAvailable: true,
       maxCandidates: 100,
-    }, {
-      mode: "selected-bundles",
-      bundles: [{
-        bundleId: "promoted:cycle-3-extra-t",
-        kind: "structured",
-        cycle: 3,
-        catalog: setupsForCycle3Class("T"),
-        policy: setupPolicyForCycle(3, "T"),
-        cycle3ClassBinding: { source: "T", mirror: "T" },
-      }],
-    });
+    }, [{
+      bundleId: "promoted:cycle-3-extra-t",
+      kind: "structured",
+      cycle: 3,
+      active: true,
+      catalog: setupsForCycle3Class("T"),
+      policy: setupPolicyForCycle(3, "T"),
+      route: { classKey: "T", sourceDirection: "source-basis" },
+    }]);
 
     expect(candidates).toEqual([]);
   });

@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { createBoard, placeCells } from "../../../src/engine/board";
 import type { Piece } from "../../../src/engine/types";
-import { loadSetupTestCatalog, promotedSetupTestCatalogs, setupTestRecommendationBundle } from "../../../src/setupTest/catalogSources";
+import { loadSetupTestCatalog, promotedSetupTestCatalogs } from "../../../src/setupTest/catalogSources";
 import { querySetupsStagedCooperative } from "../../../src/setups/cooperativeQuery";
 import { promotedCycle5AdvancedBundleForPair } from "../../../src/setups/cycle5AdvancedCatalog";
 import { oqbContinuationCandidates, resolveOqbProgress } from "../../../src/setups/oqbProgress";
 import { promotedOqbProgressProvider } from "../../../src/setups/promotedOqbProgressProvider";
 import { querySetups, type SetupQuery } from "../../../src/setups/query";
-import type { SelectedRecommendationScope } from "../../../src/setups/recommendationScope";
 import type { SetupVariant } from "../../../src/setups/schema";
 import { setupGeometryProgress } from "../../../src/setups/setupGeometryProgress";
 
@@ -31,7 +30,7 @@ describe("Cycle 5 OI equivalent wall-I play areas", () => {
     "keeps both walls and every O/I reveal outcome for HOLD=%s ACTIVE=%s",
     async (hold, active) => {
       const bundle = promotedCycle5AdvancedBundleForPair(["O", "I"])!;
-      const scope: SelectedRecommendationScope = { mode: "selected-bundles", bundles: [bundle] };
+      const registry = [bundle];
       const initialQuery: SetupQuery = {
         cycle: 5,
         board: createBoard(),
@@ -40,21 +39,21 @@ describe("Cycle 5 OI equivalent wall-I play areas", () => {
         next: ["T", "S", "Z", "L", "J"],
         includeAllForms: true,
       };
-      const initial = querySetups(initialQuery, scope).filter(({ policy }) => policy?.ruleId === planId);
+      const initial = querySetups(initialQuery, registry).filter(({ policy }) => policy?.ruleId === planId);
       expect(initial.map(({ setup }) => wallX(setup)).sort()).toEqual([0, 9]);
       expect(new Set(initial.map(({ setup }) => setup.policySourceId ?? setup.id)))
         .toEqual(new Set(["cycle5-advanced-oi-i1p-wall-vertical"]));
       expect(new Set(initial.map(({ setup }) => setup.recommendationGroup)).size).toBe(1);
       const operational = querySetups(initialQuery).filter(({ policy }) => policy?.ruleId === planId);
       expect(operational.map(({ setup }) => setup.id)).toEqual(initial.map(({ setup }) => setup.id));
-      const defaultCandidates = querySetups({ ...initialQuery, includeAllForms: false }, scope)
+      const defaultCandidates = querySetups({ ...initialQuery, includeAllForms: false }, registry)
         .filter(({ policy }) => policy?.ruleId === planId);
       expect(defaultCandidates).toHaveLength(1);
       let cooperativeIds: string[] = [];
       await querySetupsStagedCooperative(initialQuery, { onNode() {} }, (result) => {
         if (result.complete) cooperativeIds = result.candidates
           .filter(({ policy }) => policy?.ruleId === planId).map(({ setup }) => setup.id);
-      }, scope);
+      }, registry);
       expect(cooperativeIds).toEqual(initial.map(({ setup }) => setup.id));
 
       for (const selected of initial) {
@@ -115,14 +114,15 @@ describe("Cycle 5 OI equivalent wall-I play areas", () => {
     },
   );
 
-  it("accepts the Setup Test catalog, which is already expanded at load", async () => {
+  it("expands both walls on demand from the unexpanded Setup Test catalog", async () => {
     const descriptor = promotedSetupTestCatalogs.find(({ setupPath }) =>
       setupPath === "QB/cycle-5-advanced-oi-setups.json")!;
-    const bundle = setupTestRecommendationBundle(descriptor, await loadSetupTestCatalog(descriptor));
+    const registry = await loadSetupTestCatalog(descriptor);
+    expect(registry[0].catalog.some(({ derivedVariant }) => derivedVariant === "translation")).toBe(false);
     const query: SetupQuery = {
       cycle: 5, board: createBoard(), hold: "O", active: "I", next: ["T", "S", "Z", "L", "J"], includeAllForms: true,
     };
-    const initial = querySetups(query, { mode: "selected-bundles", bundles: [bundle] })
+    const initial = querySetups(query, registry)
       .filter(({ policy }) => policy?.ruleId === planId);
     expect(initial.map(({ setup }) => wallX(setup)).sort()).toEqual([0, 9]);
   });
@@ -130,8 +130,8 @@ describe("Cycle 5 OI equivalent wall-I play areas", () => {
   it("does not apply the selected OI file to a queue routed to another class", async () => {
     const descriptor = promotedSetupTestCatalogs.find(({ setupPath }) =>
       setupPath === "QB/cycle-5-advanced-oi-setups.json")!;
-    const bundle = setupTestRecommendationBundle(descriptor, await loadSetupTestCatalog(descriptor));
+    const registry = await loadSetupTestCatalog(descriptor);
     const query: SetupQuery = { cycle: 5, board: createBoard(), hold: "T", active: "O", next: ["O", "T", "S", "L", "J"] };
-    expect(querySetups(query, { mode: "selected-bundles", bundles: [bundle] })).toEqual([]);
+    expect(querySetups(query, registry)).toEqual([]);
   });
 });

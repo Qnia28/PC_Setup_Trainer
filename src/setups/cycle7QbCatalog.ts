@@ -7,6 +7,7 @@ import { canonicalSetupGeometryId, canonicalSourceSetupId, isMirroredRuntimeVari
 import { expandBoxSetups } from "./rotation";
 import { expandEquivalentPlacementVariants } from "./placementVariants";
 import { mirrorPiece, mirrorSetup } from "./mirror";
+import type { BundleOf } from "./registry/types";
 import type { SetupVariant } from "./schema";
 
 export interface Cycle7QbPolicyEntry {
@@ -72,12 +73,15 @@ export function cycle7QbRuntimeReady(
     && setups.every((setup) => entrySetupIds.has(setup.id));
 }
 
-/** Keep reviewed QB files inert until the manifest explicitly activates them. */
+export const cycle7QbRegistryEntry: BundleOf<"cycle7-qb"> = {
+  kind: "cycle7-qb", cycle: 7,
+  bundleId: "promoted:QB/cycle-7-qb-setups.json", sourcePath: "QB/cycle-7-qb-setups.json",
+  active: cycle7QbRuntimeReady(manifest.cycles?.["7"]?.qb, sourceCatalog, policy),
+  catalog: sourceCatalog, policy,
+};
+
 export function cycle7QbRuntimeBundle(): Cycle7QbRuntimeBundle | null {
-  const qb = manifest.cycles?.["7"]?.qb;
-  return cycle7QbRuntimeReady(qb, sourceCatalog, policy)
-    ? { setups: sourceCatalog, policy }
-    : null;
+  return cycle7QbRegistryEntry.active ? { setups: sourceCatalog, policy } : null;
 }
 
 export function cycle7QbClass(pieces: Piece[]): "LSZ" | "JSZ" | "ISZ" | "OSZ" | null {
@@ -87,8 +91,10 @@ export function cycle7QbClass(pieces: Piece[]): "LSZ" | "JSZ" | "ISZ" | "OSZ" | 
   return null;
 }
 
-function sourceEntryVariants(entry: Cycle7QbPolicyEntry, classId: string): SetupVariant[] {
-  const setup = byId.get(entry.setupId);
+function sourceEntryVariants(entry: Cycle7QbPolicyEntry, classId: string,
+  catalogById: ReadonlyMap<string, SetupVariant>,
+): SetupVariant[] {
+  const setup = catalogById.get(entry.setupId);
   if (!setup) return [];
   const physicalSetups = expandEquivalentPlacementVariants([setup]);
   if (classId === "JSZ") {
@@ -101,13 +107,18 @@ function sourceEntryVariants(entry: Cycle7QbPolicyEntry, classId: string): Setup
   return physicalSetups;
 }
 
-export function cycle7QbCatalogForClass(classId: "LSZ" | "JSZ" | "ISZ" | "OSZ"): SetupVariant[] {
-  return expandBoxSetups(policy.entries.flatMap((entry) => sourceEntryVariants(entry, classId)));
+export function cycle7QbCatalogForClass(
+  classId: "LSZ" | "JSZ" | "ISZ" | "OSZ", bundle = cycle7QbRegistryEntry,
+): SetupVariant[] {
+  const catalogById = bundle.catalog === sourceCatalog ? byId : new Map(bundle.catalog.map((setup) => [setup.id, setup]));
+  return expandBoxSetups(bundle.policy.entries.flatMap((entry) => sourceEntryVariants(entry, classId, catalogById)));
 }
 
-export function cycle7QbPolicyEntryForSetup(setup: SetupVariant): Cycle7QbPolicyEntry | undefined {
+export function cycle7QbPolicyEntryForSetup(
+  setup: SetupVariant, candidatePolicy = policy,
+): Cycle7QbPolicyEntry | undefined {
   const id = canonicalSourceSetupId(setup);
-  return policy.entries.find((entry) => entry.setupId === id);
+  return candidatePolicy.entries.find((entry) => entry.setupId === id);
 }
 
 export function cycle7QbSourceOrder(setup: SetupVariant): number {
@@ -171,12 +182,13 @@ export function cycle7QbRecommendationRank(
   entry: Cycle7QbPolicyEntry,
   sequence: Piece[],
   setup: SetupVariant,
+  candidatePolicy = policy,
 ): number {
   const sourceSequence = classId === "JSZ" ? sequence.map(mirrorPiece) : sequence;
   const conditionRank = cycle7QbConditionRank(entry, sourceSequence, setup);
   if (!Number.isFinite(conditionRank)) return conditionRank;
 
-  const rule = policy.runtimePolicy?.formSelectionRules?.find((candidate) =>
+  const rule = candidatePolicy.runtimePolicy?.formSelectionRules?.find((candidate) =>
     candidate.conditionId === entry.conditionId
     && (candidate.priorPoolClass === classId || candidate.mirrorClass === classId));
   if (!rule) return conditionRank;

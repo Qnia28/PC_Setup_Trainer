@@ -11,7 +11,7 @@ import { canonicalSourceSetupId } from "../setups/core/setupIdentity";
 import { oqbContinuationCandidates, resolveOqbProgress, type OqbPolicyOverride, type OqbProgressResult } from "../setups/oqbProgress";
 import { promotedOqbProgressProvider } from "../setups/promotedOqbProgressProvider";
 import type { SetupCandidate, SetupQuery } from "../setups/query";
-import type { SelectedRecommendationScope } from "../setups/recommendationScope";
+import type { BundleRegistry } from "../setups/registry/types";
 import {
   RecommendationRequestCancelled,
   RecommendationWorkerSlot,
@@ -32,7 +32,6 @@ import {
   fetchDraftSetupTestCatalogs,
   loadSetupTestCatalog,
   promotedSetupTestCatalogs,
-  setupTestRecommendationBundle,
   type SetupTestCatalogDescriptor,
 } from "./catalogSources";
 import {
@@ -44,7 +43,7 @@ import {
   oqbProgressObservationText,
   type OqbPracticeFollowup,
   selectedCatalogOqbPlanId,
-  selectedCatalogOqbSource,
+  registryOqbSource,
   setupGuideForOqbProgress,
   updateOqbPracticeFollowup,
 } from "./oqbPractice";
@@ -55,17 +54,11 @@ type RecommendationState =
   | { status: "error"; message: string }
   | { status: "ready"; result: ReplaySetupRecommendationResult; inputKey: string };
 
-interface LoadedCatalogBundle {
-  descriptor: SetupTestCatalogDescriptor;
-  catalog: SetupVariant[];
-  policy: unknown;
-}
-
 type CatalogState =
   | { status: "idle" }
   | { status: "loading"; ids: string[] }
   | { status: "error"; message: string }
-  | { status: "ready"; ids: string[]; bundles: LoadedCatalogBundle[] };
+  | { status: "ready"; ids: string[]; registry: BundleRegistry };
 
 interface PracticeRecommendationContext {
   initialCandidate: SetupCandidate;
@@ -241,12 +234,9 @@ export function SetupTestApp() {
     setSelectedId(null);
     setState({ status: "idle" });
     setCatalogState({ status: "loading", ids: descriptors.map(({ id }) => id) });
-    void Promise.all(descriptors.map(async (descriptor): Promise<LoadedCatalogBundle> => ({
-      descriptor,
-      ...await loadSetupTestCatalog(descriptor),
-    }))).then((bundles) => {
+    void Promise.all(descriptors.map(loadSetupTestCatalog)).then((registries) => {
       if (catalogGeneration.current !== loadGeneration) return;
-      setCatalogState({ status: "ready", ids: descriptors.map(({ id }) => id), bundles });
+      setCatalogState({ status: "ready", ids: descriptors.map(({ id }) => id), registry: registries.flat() });
     }).catch((reason) => {
       if (catalogGeneration.current !== loadGeneration) return;
       setCatalogState({ status: "error", message: reason instanceof Error ? reason.message : String(reason) });
@@ -355,20 +345,14 @@ export function SetupTestApp() {
       const initial = createSetupTestPracticeState(parsed);
       const selectedSourceId = selected ? canonicalSourceSetupId(selected.setup) : null;
       const sourceBundle = catalogState.status === "ready"
-        ? catalogState.bundles.find(({ descriptor }) =>
-          descriptor.id === selected?.recommendationSource?.bundleId)
+        ? catalogState.registry.find(({ bundleId }) =>
+          bundleId === selected?.recommendationSource?.bundleId)
           ?? (selectedSourceId
-            ? catalogState.bundles.find(({ catalog }) => catalog.some((setup) =>
+            ? catalogState.registry.find(({ catalog }) => catalog.some((setup) =>
               canonicalSourceSetupId(setup) === selectedSourceId))
             : undefined)
         : undefined;
-      const policyOverride = sourceBundle
-        ? selectedCatalogOqbSource(
-          sourceBundle.policy,
-          sourceBundle.catalog,
-          sourceBundle.descriptor.id,
-        )
-        : undefined;
+      const policyOverride = sourceBundle ? registryOqbSource(sourceBundle) : undefined;
       const planId = selected && policyOverride
         ? selectedCatalogOqbPlanId(policyOverride, selected, parsed.input)
         : selected?.policy?.ruleId;
@@ -392,7 +376,7 @@ export function SetupTestApp() {
     event.preventDefault();
     invalidateRecommendation();
     let parsed: ReturnType<typeof parseSetupTestQueue>;
-    let scope: SelectedRecommendationScope;
+    let registry: BundleRegistry;
     try {
       parsed = parseCurrentInput();
       if (catalogIds.length === 0) throw new Error("Select at least one setup data bundle.");
@@ -400,11 +384,7 @@ export function SetupTestApp() {
         || catalogState.ids.join("\u0000") !== catalogSelectionKey) {
         throw new Error(catalogState.status === "error" ? catalogState.message : "The selected catalogs are still loading.");
       }
-      scope = {
-        mode: "selected-bundles",
-        bundles: catalogState.bundles.map(({ descriptor, catalog, policy }) =>
-          setupTestRecommendationBundle(descriptor, { catalog, policy })),
-      };
+      registry = catalogState.registry;
     } catch (reason) {
       setSelectedId(null);
       setState({ status: "error", message: reason instanceof Error ? reason.message : String(reason) });
@@ -429,7 +409,7 @@ export function SetupTestApp() {
       setState(stage.complete
         ? { status: "ready", result: nextResult, inputKey }
         : { status: "loading", result: nextResult, inputKey });
-    }, scope);
+    }, registry);
     activeTask.current = task;
     try {
       await task.done;
@@ -488,7 +468,7 @@ export function SetupTestApp() {
           <span>{catalogState.status === "loading"
             ? "Loading selected files…"
             : catalogState.status === "ready"
-              ? `${catalogState.bundles.reduce((total, bundle) => total + bundle.catalog.length, 0)} searchable runtime geometries loaded`
+              ? `${new Set(catalogState.registry.flatMap(({ catalog }) => catalog.map(({ id }) => id))).size} setup geometries loaded`
               : catalogState.status === "error" ? catalogState.message : "Select one or more sources."}</span>
         </div>
       </fieldset>

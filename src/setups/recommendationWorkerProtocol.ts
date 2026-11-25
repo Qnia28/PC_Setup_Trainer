@@ -1,13 +1,13 @@
 import type { SetupCandidate, SetupQuery } from "./query";
 import type { RecommendationStage } from "./cooperativeQuery";
-import type { SelectedRecommendationScope } from "./recommendationScope";
+import type { BundleRegistry } from "./registry/types";
 
 export interface RecommendationWorkerRequest {
   type: "recommend";
   requestId: number;
   query: SetupQuery;
-  /** Diagnostic source restriction. Normal game and Replay requests omit it. */
-  scope?: SelectedRecommendationScope;
+  /** Normal game and Replay requests use the default promoted registry. */
+  registry?: BundleRegistry;
 }
 
 export interface RecommendationWorkerCancel {

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { loadDictionary } from "../../../src/dictionary/data";
 import { createBoard, placeCells } from "../../../src/engine/board";
 import type { Board, Piece } from "../../../src/engine/types";
-import { loadSetupTestCatalog, promotedSetupTestCatalogs, setupTestRecommendationBundle } from "../../../src/setupTest/catalogSources";
-import { selectedCatalogOqbSource } from "../../../src/setupTest/oqbPractice";
+import { loadSetupTestCatalog, promotedSetupTestCatalogs } from "../../../src/setupTest/catalogSources";
+import { registryOqbSource } from "../../../src/setupTest/oqbPractice";
 import { querySetupsStagedCooperative } from "../../../src/setups/cooperativeQuery";
 import { setupsForCycle4Class } from "../../../src/setups/cycle4Catalog";
 import { CYCLE4_NO_SZ_OQB_SETUP_PATH } from "../../../src/setups/cycle4NoSzOqbPolicy";
@@ -75,21 +75,20 @@ describe("Cycle 4 No SZ staged OQB", () => {
   it("uses the selected diagnostic policy through cooperative search and projects one Dictionary plan", async () => {
     const descriptor = promotedSetupTestCatalogs.find(({ setupPath }) => setupPath === CYCLE4_NO_SZ_OQB_SETUP_PATH)!;
     const normal = promotedSetupTestCatalogs.find(({ setupPath }) => setupPath === "cycle-4-no-sz-setups.json")!;
-    const loaded = await loadSetupTestCatalog(descriptor);
-    const oqb = setupTestRecommendationBundle(descriptor, loaded);
-    const general = setupTestRecommendationBundle(normal, await loadSetupTestCatalog(normal));
-    expect(querySetups(initial, { mode: "selected-bundles", bundles: [oqb] })).toEqual([]);
+    const oqb = await loadSetupTestCatalog(descriptor);
+    const general = await loadSetupTestCatalog(normal);
+    expect(querySetups(initial, oqb)).toEqual([]);
 
     let candidates: SetupCandidate[] = [];
     await querySetupsStagedCooperative(initial, { onNode() {} }, (stage) => {
       candidates = stage.candidates;
-    }, { mode: "selected-bundles", bundles: [general, oqb] });
+    }, [...general, ...oqb]);
     const selectedCandidate = candidates.find(({ recommendationSource }) =>
       recommendationSource?.bundleId === descriptor.id)!;
     expect(selectedCandidate.recommendationSource?.kind).toBe("cycle4-no-sz-oqb");
     expect(resolveOqbProgress({
       selectedCandidate,
-      policyOverride: selectedCatalogOqbSource(loaded.policy, loaded.catalog, descriptor.id),
+      policyOverride: registryOqbSource(oqb[0]),
       query: { ...initial, board: boardFor(selectedCandidate, 2), hold: "T", active: "J", next: ["L", "I", "J", "Z", "S"] },
     })).toMatchObject({ status: "continuation", branchId: "z-visible" });
 

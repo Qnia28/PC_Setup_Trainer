@@ -5,7 +5,7 @@ import {
   type SetupQuery,
 } from "./query";
 import type { CooperativeSearchControl } from "./reachability";
-import type { SelectedRecommendationScope } from "./recommendationScope";
+import type { BundleRegistry } from "./registry/types";
 
 export type { RecommendationStage, StagedRecommendationResult } from "./query";
 
@@ -19,9 +19,9 @@ export async function querySetupsStagedCooperative(
   query: SetupQuery,
   control: CooperativeSearchControl,
   receive: RecommendationStageReceiver,
-  scope?: SelectedRecommendationScope,
+  registry?: BundleRegistry,
 ): Promise<void> {
-  const program = recommendationProgram(query, scope);
+  const program = recommendationProgram(query, registry);
   let cursor = program.next();
   while (!cursor.done) {
     if (cursor.value.type === "stage") {

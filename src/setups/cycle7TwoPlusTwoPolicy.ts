@@ -33,7 +33,7 @@ export interface Cycle7TwoPlusTwoPolicy {
 }
 
 export interface Cycle7TwoPlusTwoBundle {
-  catalog: SetupVariant[];
+  catalog: readonly SetupVariant[];
   policy: Cycle7TwoPlusTwoPolicy;
 }
 

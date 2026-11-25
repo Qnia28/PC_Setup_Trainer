@@ -68,33 +68,40 @@ const sources: Record<string, Cycle5Source> = {
   sz: { catalog: rawSZ as SetupVariant[], policy: rawSZPolicy as unknown as StructuredSetupPolicy },
 };
 
-function materializeClass(descriptor: Cycle5ClassDescriptor): SetupVariant[] {
-  const source = sources[descriptor.sourceFileClass];
-  if (!source) throw new Error(`5회차 source class가 없습니다: ${descriptor.sourceFileClass}`);
-
-  // 7P 설명용 합성 geometry는 line-clear timeline이 복원될 때까지 런타임에서 제외한다.
-  const runtimeEligible = source.catalog.filter((setup) => setup.runtimeEligible !== false);
-  const directed = applyStructuredPolicyMetrics(runtimeEligible, source.policy);
-  if (descriptor.sourceDirection === "horizontal-runtime-mirror") {
+export function materializeCycle5Class(
+  catalog: readonly SetupVariant[],
+  policy: StructuredSetupPolicy | undefined,
+  classPieces: readonly Piece[],
+  sourceDirection: Cycle5Direction,
+): SetupVariant[] {
+  const directed = policy ? applyStructuredPolicyMetrics([...catalog], policy) : catalog;
+  if (sourceDirection === "horizontal-runtime-mirror") {
     return expandBoxSetups(expandEquivalentPlacementVariants(directed).map(mirrorSetup));
   }
 
-  const mirroredPair = descriptor.firstBagPieces.map(mirrorPiece) as [Piece, Piece];
+  const mirroredPair = classPieces.map(mirrorPiece);
   const physicalCatalog = expandEquivalentPlacementVariants(directed);
-  const materialized = cycle5PiecePairKey(mirroredPair) === cycle5PiecePairKey(descriptor.firstBagPieces)
+  const materialized = cycle5PiecePairKey(mirroredPair) === cycle5PiecePairKey(classPieces)
     ? expandMirroredSetups(physicalCatalog)
     : physicalCatalog;
   return expandBoxSetups(materialized);
 }
 
 const classIndex = rawClassIndex as unknown as Cycle5ClassIndex;
+export const cycle5ClassDescriptors = Object.values(classIndex.classes);
 const runtimeByPair = new Map<string, SetupVariant[]>();
 const labelByPair = new Map<string, string>();
 
-for (const descriptor of Object.values(classIndex.classes)) {
+for (const descriptor of cycle5ClassDescriptors) {
   const key = cycle5PiecePairKey(descriptor.firstBagPieces);
   if (!key || runtimeByPair.has(key)) throw new Error(`잘못되거나 중복된 5회차 class pair: ${key}`);
-  runtimeByPair.set(key, materializeClass(descriptor));
+  const source = sources[descriptor.sourceFileClass];
+  if (!source) throw new Error(`5회차 source class가 없습니다: ${descriptor.sourceFileClass}`);
+  // Explanatory 7P geometry is excluded until its line-clear timeline is available.
+  const eligible = source.catalog.filter((setup) => setup.runtimeEligible !== false);
+  runtimeByPair.set(key, materializeCycle5Class(
+    eligible, source.policy, descriptor.firstBagPieces, descriptor.sourceDirection,
+  ));
   labelByPair.set(key, formatPieceSetForDisplay(descriptor.firstBagPieces, "/"));
 }
 

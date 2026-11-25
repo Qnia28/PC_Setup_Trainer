@@ -123,10 +123,14 @@ function manifestEntry(): Cycle8AdditionalCatalogManifest | undefined {
     ?.find(({ setups }) => setups === "cycle-8-ljx-setups.json");
 }
 
+export const cycle8LjxRegistryEntry: import("./registry/types").BundleOf<"cycle8-ljx"> = {
+  kind: "cycle8-ljx", cycle: 8, sourcePath: "cycle-8-ljx-setups.json", bundleId: "promoted:cycle-8-ljx-setups.json",
+  active: cycle8LjxRuntimeReady(manifestEntry(), sourceCatalog, policy),
+  catalog: allRuntimeCatalog, policy,
+};
+
 export function cycle8LjxRuntimeBundle(): Cycle8LjxRuntimeBundle | null {
-  return cycle8LjxRuntimeReady(manifestEntry(), sourceCatalog, policy)
-    ? { setups: allRuntimeCatalog, policy }
-    : null;
+  return cycle8LjxRegistryEntry.active ? { setups: allRuntimeCatalog, policy } : null;
 }
 
 export function cycle8LjxSourceCatalog(): SetupVariant[] {
@@ -140,15 +144,23 @@ export function cycle8LjxAllRuntimeCatalog(): SetupVariant[] {
 export function cycle8LjxCatalogForClass(
   exactClass: Cycle8LjxExactClass,
   familyKind?: Cycle8LjxFamilyKind,
+  bundle = cycle8LjxRegistryEntry,
 ): SetupVariant[] {
-  const catalog = runtimeByClass.get(exactClass) ?? [];
+  const catalog = bundle.catalog === allRuntimeCatalog && bundle.policy === policy
+    ? runtimeByClass.get(exactClass) ?? []
+    : bundle.catalog.filter((setup) => {
+      const entry = cycle8LjxRuntimeEntryForSetup(setup, bundle.policy);
+      return entry && exactClassForEntryVariant(entry, isMirroredRuntimeVariant(setup)) === exactClass;
+    });
   return familyKind === undefined
     ? catalog
-    : catalog.filter((setup) => cycle8LjxRuntimeEntryForSetup(setup)?.familyKind === familyKind);
+    : catalog.filter((setup) => cycle8LjxRuntimeEntryForSetup(setup, bundle.policy)?.familyKind === familyKind);
 }
 
-export function cycle8LjxRuntimeEntryForSetup(setup: SetupVariant): Cycle8LjxRuntimeEntry | undefined {
-  return entryById.get(canonicalCycle8LjxSetupId(setup));
+export function cycle8LjxRuntimeEntryForSetup(setup: SetupVariant, candidatePolicy = policy): Cycle8LjxRuntimeEntry | undefined {
+  const id = canonicalCycle8LjxSetupId(setup);
+  return candidatePolicy === policy ? entryById.get(id)
+    : candidatePolicy.runtimePolicy.entries.find(({ setupId }) => setupId === id);
 }
 
 export function cycle8LjxExactClassForSetup(setup: SetupVariant): Cycle8LjxExactClass | null {
@@ -167,8 +179,9 @@ export function cycle8LjxExactClass(
 export function cycle8LjxScoreForSetup(
   setup: SetupVariant,
   exactClass: Cycle8LjxExactClass,
+  candidatePolicy = policy,
 ): readonly number[] {
-  const sourceOrder = cycle8LjxRuntimeEntryForSetup(setup)?.sourceOrder ?? Number.MAX_SAFE_INTEGER;
+  const sourceOrder = cycle8LjxRuntimeEntryForSetup(setup, candidatePolicy)?.sourceOrder ?? Number.MAX_SAFE_INTEGER;
   if (exactClass.startsWith("L>") && setup.solveRate !== undefined) {
     return [-setup.solveRate, sourceOrder];
   }

@@ -165,14 +165,21 @@ export function cycle8TxRuntimeReady(
     && exactCoverage(runtime.entries.map(({ setupId }) => setupId), setupIds);
 }
 
-export function cycle8TxRuntimeBundle(): Cycle8TxRuntimeBundle | null {
+function cycle8TxActive(): boolean {
   const cycle8 = manifest.cycles?.["8"];
   const additionalCount = cycle8?.additionalCatalogs?.reduce((sum, entry) =>
     sum + (entry.setupCount ?? 0), 0) ?? 0;
   const primaryEntry = cycle8 ? { ...cycle8, setupCount: (cycle8.setupCount ?? 0) - additionalCount } : undefined;
-  return cycle8TxRuntimeReady(primaryEntry, sourceCatalog, policy)
-    ? { setups: allRuntimeCatalog, policy }
-    : null;
+  return cycle8TxRuntimeReady(primaryEntry, sourceCatalog, policy);
+}
+
+export const cycle8TxRegistryEntry: import("./registry/types").BundleOf<"cycle8-tx"> = {
+  kind: "cycle8-tx", cycle: 8, sourcePath: "cycle-8-tx-setups.json", bundleId: "promoted:cycle-8-tx-setups.json",
+  active: cycle8TxActive(), catalog: allRuntimeCatalog, policy,
+};
+
+export function cycle8TxRuntimeBundle(): Cycle8TxRuntimeBundle | null {
+  return cycle8TxRegistryEntry.active ? { setups: allRuntimeCatalog, policy } : null;
 }
 
 export function cycle8TxSourceCatalog(): SetupVariant[] {
@@ -186,15 +193,23 @@ export function cycle8TxAllRuntimeCatalog(): SetupVariant[] {
 export function cycle8TxCatalogForClass(
   exactClass: Cycle8TxExactClass,
   familyKind?: Cycle8TxFamilyKind,
+  bundle = cycle8TxRegistryEntry,
 ): SetupVariant[] {
-  const catalog = runtimeByClass.get(exactClass) ?? [];
+  const catalog = bundle.catalog === allRuntimeCatalog && bundle.policy === policy
+    ? runtimeByClass.get(exactClass) ?? []
+    : bundle.catalog.filter((setup) => {
+      const entry = cycle8TxRuntimeEntryForSetup(setup, bundle.policy);
+      return entry && exactClassForEntryVariant(entry, isMirroredRuntimeVariant(setup)) === exactClass;
+    });
   return familyKind === undefined
     ? catalog
-    : catalog.filter((setup) => cycle8TxRuntimeEntryForSetup(setup)?.familyKind === familyKind);
+    : catalog.filter((setup) => cycle8TxRuntimeEntryForSetup(setup, bundle.policy)?.familyKind === familyKind);
 }
 
-export function cycle8TxRuntimeEntryForSetup(setup: SetupVariant): Cycle8TxRuntimeEntry | undefined {
-  return entryById.get(canonicalCycle8TxSetupId(setup));
+export function cycle8TxRuntimeEntryForSetup(setup: SetupVariant, candidatePolicy = policy): Cycle8TxRuntimeEntry | undefined {
+  const id = canonicalCycle8TxSetupId(setup);
+  return candidatePolicy === policy ? entryById.get(id)
+    : candidatePolicy.runtimePolicy.entries.find(({ setupId }) => setupId === id);
 }
 
 export function cycle8TxExactClassForSetup(setup: SetupVariant): Cycle8TxExactClass | null {
@@ -235,18 +250,20 @@ export function cycle8TxInitialWindowMatches(
 export function matchingCycle8TxDirectQbEntries(
   exactClass: Cycle8TxExactClass,
   state: Cycle8TxQueueState,
+  candidatePolicy = policy,
 ): Cycle8TxDirectQbEntry[] {
   const sourceState = cycle8TxSourceQueueState(state, exactClass);
-  return policy.runtimePolicy.directQb.filter((entry) =>
+  return candidatePolicy.runtimePolicy.directQb.filter((entry) =>
     entry.exactClasses.includes(exactClass) && cycle8TxInitialWindowMatches(entry.initialWindow, sourceState));
 }
 
 export function matchingCycle8TxOqbPlans(
   exactClass: Cycle8TxExactClass,
   state: Cycle8TxQueueState,
+  candidatePolicy = policy,
 ): Cycle8TxOqbPlan[] {
   const sourceState = cycle8TxSourceQueueState(state, exactClass);
-  return policy.runtimePolicy.oqbPlans.filter((entry) =>
+  return candidatePolicy.runtimePolicy.oqbPlans.filter((entry) =>
     entry.exactClasses.includes(exactClass) && cycle8TxInitialWindowMatches(entry.initialWindow, sourceState));
 }
 

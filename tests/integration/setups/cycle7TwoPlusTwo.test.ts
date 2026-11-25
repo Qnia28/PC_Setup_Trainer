@@ -4,15 +4,15 @@ import type { Piece } from "../../../src/engine/types";
 import { cycle7TwoPlusTwoRuntimeBundle } from "../../../src/setups/cycle7TwoPlusTwoCatalog";
 import { querySetups, type SetupQuery, type SetupCandidate } from "../../../src/setups/query";
 import { querySetupsStagedCooperative } from "../../../src/setups/cooperativeQuery";
-import type { SelectedRecommendationScope } from "../../../src/setups/recommendationScope";
+import type { BundleRegistry } from "../../../src/setups/registry/types";
 
-function selected(row: number): SelectedRecommendationScope {
+function selected(row: number): BundleRegistry {
   const b=cycle7TwoPlusTwoRuntimeBundle();
   expect(b).not.toBeNull();
   const entry=b!.policy.entries.find(e=>e.id===`c7-2plus2-entry-${String(row).padStart(3,"0")}`)!;
   expect(entry).toBeDefined();
-  return {mode:"selected-bundles",bundles:[{...b!,bundleId:"two-plus-two",cycle:7,kind:"cycle7-2plus2-qb",
-    catalog:b!.catalog.filter(s=>entry.candidateSetupIds.includes(s.id)),policy:{...b!.policy,entries:[entry]}}]};
+  return [{...b!,bundleId:"two-plus-two",active:true,cycle:7,kind:"cycle7-2plus2-qb",
+    catalog:b!.catalog.filter(s=>entry.candidateSetupIds.includes(s.id)),policy:{...b!.policy,entries:[entry]}}];
 }
 function query(active:Piece, next:string, hold:Piece|null="T"):SetupQuery {
   return {cycle:7,board:createBoard(),hold,active,next:[...next] as Piece[],maxCandidates:100};

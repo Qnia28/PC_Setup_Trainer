@@ -8,6 +8,7 @@ import { expandMirroredSetups, mirrorPiece } from "./mirror";
 import { expandEquivalentPlacementVariants } from "./placementVariants";
 import { applyStructuredPolicyMetrics, type StructuredSetupPolicy } from "./policy";
 import { expandBoxSetups } from "./rotation";
+import type { BundleOf } from "./registry/types";
 import type { SetupVariant } from "./schema";
 
 export interface Cycle7Advanced4pEntry {
@@ -117,15 +118,23 @@ export function cycle7Advanced4pRuntimeReady(
     && hasExactCoverage(candidatePolicy.runtimePolicy.goodCycle8?.entryRates?.map(({ setupId }) => setupId) ?? [], setupIds);
 }
 
+export const cycle7Advanced4pRegistryEntry: BundleOf<"cycle7-advanced-4p"> = {
+  kind: "cycle7-advanced-4p", cycle: 7,
+  bundleId: "promoted:cycle-7-4p-setups.json", sourcePath: "cycle-7-4p-setups.json",
+  active: cycle7Advanced4pRuntimeReady(manifest.cycles?.["7"]?.advanced4p, sourceCatalog, policy),
+  catalog: runtimeCatalog, policy,
+};
+
 export function cycle7Advanced4pRuntimeBundle(): Cycle7Advanced4pRuntimeBundle | null {
-  const advanced4p = manifest.cycles?.["7"]?.advanced4p;
-  return cycle7Advanced4pRuntimeReady(advanced4p, sourceCatalog, policy)
-    ? { setups: runtimeCatalog, policy }
-    : null;
+  return cycle7Advanced4pRegistryEntry.active ? { setups: runtimeCatalog, policy } : null;
 }
 
-export function cycle7Advanced4pEntryForSetup(setup: SetupVariant): Cycle7Advanced4pEntry | undefined {
-  const sourceEntry = sourceEntriesById.get(canonicalSourceSetupId(setup));
+export function cycle7Advanced4pEntryForSetup(
+  setup: SetupVariant, candidatePolicy = policy,
+): Cycle7Advanced4pEntry | undefined {
+  const id = canonicalSourceSetupId(setup);
+  const sourceEntry = candidatePolicy === policy ? sourceEntriesById.get(id)
+    : candidatePolicy.runtimePolicy.entries.find(({ setupId }) => setupId === id);
   if (!sourceEntry) return undefined;
   if (!isMirroredRuntimeVariant(setup)) return sourceEntry;
   return {
@@ -138,13 +147,15 @@ export function cycle7Advanced4pEntryForSetup(setup: SetupVariant): Cycle7Advanc
   };
 }
 
-export function cycle7Advanced4pGoodCycle8Rate(setup: SetupVariant): number | undefined {
-  return goodCycle8Rates.get(canonicalSourceSetupId(setup));
+export function cycle7Advanced4pGoodCycle8Rate(setup: SetupVariant, candidatePolicy = policy): number | undefined {
+  const id = canonicalSourceSetupId(setup);
+  return candidatePolicy === policy ? goodCycle8Rates.get(id)
+    : candidatePolicy.runtimePolicy.goodCycle8.entryRates.find(({ setupId }) => setupId === id)?.percent;
 }
 
-function isFallbackClass(buildPieces: Piece[]): boolean {
+function isFallbackClass(buildPieces: Piece[], candidatePolicy: Cycle7Advanced4pPolicy): boolean {
   const signature = sortedSignature(buildPieces);
-  return policy.runtimePolicy.fallbackClasses.some(({ classes }) =>
+  return candidatePolicy.runtimePolicy.fallbackClasses.some(({ classes }) =>
     classes.some((classId) => sortedSignature([...classId] as Piece[]) === signature));
 }
 
@@ -159,15 +170,18 @@ export function cycle7Advanced4pMatches(
   buildPieces: Piece[],
   searchNext: Piece[],
   basePlaceableNextCount: number,
-  bundle: Cycle7Advanced4pRuntimeBundle,
+  bundle: { setups: readonly SetupVariant[]; policy: Cycle7Advanced4pPolicy },
 ): Cycle7Advanced4pMatch[] {
-  if (buildPieces.length !== 3 || isFallbackClass(buildPieces)) return [];
+  if (buildPieces.length !== 3 || isFallbackClass(buildPieces, bundle.policy)) return [];
   const previousSignature = sortedSignature(buildPieces);
+  const conditionalIds = bundle.policy === policy ? conditionalSetupIds : new Set(bundle.policy.runtimePolicy.conditionalVariants
+    .filter(({ requiresOqb }) => requiresOqb)
+    .flatMap(({ branches }) => branches.map(({ setupId }) => setupId)));
 
   return bundle.setups.flatMap((setup) => {
     const sourceId = canonicalSourceSetupId(setup);
-    if (conditionalSetupIds.has(sourceId)) return [];
-    const entry = cycle7Advanced4pEntryForSetup(setup);
+    if (conditionalIds.has(sourceId)) return [];
+    const entry = cycle7Advanced4pEntryForSetup(setup, bundle.policy);
     if (!entry || sortedSignature(entry.previousBagPieces) !== previousSignature) return [];
 
     // The source position counts placeable setup pieces. Runtime may either use

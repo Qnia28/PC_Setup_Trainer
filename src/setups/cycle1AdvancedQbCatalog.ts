@@ -6,6 +6,7 @@ import type { Cycle1QueueContext } from "./cycle1Context";
 import { mirrorSetup } from "./mirror";
 import { expandBoxSetups } from "./rotation";
 import type { SetupQuery } from "./query";
+import type { BundleOf } from "./registry/types";
 import type { SetupVariant } from "./schema";
 
 export interface Cycle1AdvancedQbSetupRef {
@@ -99,7 +100,7 @@ const sourceCatalog = rawCatalog as unknown as SetupVariant[];
 const policy = rawPolicy as unknown as Cycle1AdvancedQbPolicy;
 const sourceById = new Map(sourceCatalog.map((setup) => [setup.id, setup]));
 const entryByOrder = new Map(policy.entries.map((entry) => [entry.orderedLastTwo.join(""), entry]));
-const catalogCache = new Map<string, SetupVariant[]>();
+const catalogCache = new WeakMap<Cycle1AdvancedQbEntry, SetupVariant[]>();
 const materializedMeta = new WeakMap<SetupVariant, MaterializedSetupMeta>();
 
 function exactCoverage(actual: readonly string[], expected: readonly string[]): boolean {
@@ -148,10 +149,15 @@ export function cycle1AdvancedQbRuntimeReady(
     && exactCoverage([...new Set(referencedIds)], setupIds);
 }
 
+export const cycle1AdvancedQbRegistryEntry: BundleOf<"cycle1-advanced-qb"> = {
+  kind: "cycle1-advanced-qb", cycle: 1,
+  bundleId: "promoted:QB/cycle-1-advanced-qb-setups.json", sourcePath: "QB/cycle-1-advanced-qb-setups.json",
+  active: cycle1AdvancedQbRuntimeReady(manifest.cycles?.["1"]?.qb, sourceCatalog, policy),
+  catalog: sourceCatalog, policy,
+};
+
 export function cycle1AdvancedQbRuntimeBundle(): Cycle1AdvancedQbRuntimeBundle | null {
-  return cycle1AdvancedQbRuntimeReady(manifest.cycles?.["1"]?.qb, sourceCatalog, policy)
-    ? { setups: sourceCatalog, policy }
-    : null;
+  return cycle1AdvancedQbRegistryEntry.active ? { setups: sourceCatalog, policy } : null;
 }
 
 export function cycle1AdvancedQbObservation(
@@ -188,8 +194,18 @@ export function matchingCycle1AdvancedQbEntry(
   return observation ? entryByOrder.get(observation.orderedLastTwo.join("")) ?? null : null;
 }
 
-function materializeRef(entry: Cycle1AdvancedQbEntry, ref: Cycle1AdvancedQbSetupRef): SetupVariant[] {
-  const source = sourceById.get(ref.setupId);
+export function cycle1AdvancedQbEntryForObservation(
+  observation: Cycle1AdvancedQbObservation, bundle: BundleOf<"cycle1-advanced-qb">,
+): Cycle1AdvancedQbEntry | undefined {
+  const key = observation.orderedLastTwo.join("");
+  return bundle.policy === policy ? entryByOrder.get(key)
+    : bundle.policy.entries.find(({ orderedLastTwo }) => orderedLastTwo.join("") === key);
+}
+
+function materializeRef(entry: Cycle1AdvancedQbEntry, ref: Cycle1AdvancedQbSetupRef,
+  byId: ReadonlyMap<string, SetupVariant>,
+): SetupVariant[] {
+  const source = byId.get(ref.setupId);
   if (!source) return [];
   const transformed = ref.transform === "mirror-x" ? mirrorSetup(source) : source;
   const rated = { ...transformed, solveRate: ref.solveRate };
@@ -198,11 +214,14 @@ function materializeRef(entry: Cycle1AdvancedQbEntry, ref: Cycle1AdvancedQbSetup
   return variants;
 }
 
-export function cycle1AdvancedQbCatalogForEntry(entry: Cycle1AdvancedQbEntry): SetupVariant[] {
-  const cached = catalogCache.get(entry.id);
+export function cycle1AdvancedQbCatalogForEntry(
+  entry: Cycle1AdvancedQbEntry, source: readonly SetupVariant[] = sourceCatalog,
+): SetupVariant[] {
+  const cached = source === sourceCatalog ? catalogCache.get(entry) : undefined;
   if (cached) return cached;
-  const catalog = entry.candidateGroups.flatMap((group) => group.flatMap((ref) => materializeRef(entry, ref)));
-  catalogCache.set(entry.id, catalog);
+  const byId = source === sourceCatalog ? sourceById : new Map(source.map((setup) => [setup.id, setup]));
+  const catalog = entry.candidateGroups.flatMap((group) => group.flatMap((ref) => materializeRef(entry, ref, byId)));
+  if (source === sourceCatalog) catalogCache.set(entry, catalog);
   return catalog;
 }
 

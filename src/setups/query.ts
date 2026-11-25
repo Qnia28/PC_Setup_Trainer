@@ -15,24 +15,21 @@ import {
 } from "./core/candidates";
 import { fitsPieceMultiset, sortedSignature } from "./core/pieces";
 import { canonicalSourceSetupId, isMirroredRuntimeVariant } from "./core/setupIdentity";
-import { setupPolicyForCycle, setupsForCycle, setupsForCycle2Advanced3P, setupsForCycle2General, setupsForCycle3Class, setupsForCycle4Class, setupsForCycle5Class, setupsForCycle6Class } from "./catalog";
+import { setupPolicyForCycle, setupsForCycle3Class } from "./catalog";
 import { cycle1QueueContext, isNormalCycle1Context } from "./cycle1Context";
 import {
   cycle1AdvancedQbCatalogForEntry,
   cycle1AdvancedQbConditionLabel,
   cycle1AdvancedQbMetaForSetup,
   cycle1AdvancedQbObservation,
-  cycle1AdvancedQbRuntimeBundle,
+  cycle1AdvancedQbEntryForObservation,
   cycle1AdvancedQbScoreForSetup,
-  matchingCycle1AdvancedQbEntry,
 } from "./cycle1AdvancedQbCatalog";
 import { cycle2AdvancedQbConditionLabel, cycle2AdvancedQbSaveTargets, selectCycle2AdvancedQbSetups } from "./cycle2AdvancedQb";
-import { cycle2AdvancedQbRuntimeBundle } from "./cycle2AdvancedQbCatalog";
 import { cycle2QueueContext, fitsCycle2BuildPool } from "./cycle2Context";
 import { cycle3QueueContext, fitsCycle3BuildPool } from "./cycle3Context";
 import { cycle4ClassLabel, cycle4PiecePairKey } from "./cycle4Catalog";
 import { cycle4QueueContext, fitsCycle4BuildPool } from "./cycle4Context";
-import { promotedCycle4NoSzOqbPlan } from "./cycle4NoSzOqbCatalog";
 import { cycle5PiecePairKey, cycle5QueueContext, fitsCycle5BuildPool } from "./cycle5Context";
 import {
   cycle5AdvancedInitialBfsSetupIds,
@@ -44,13 +41,11 @@ import {
   type Cycle5AdvancedQueuePattern,
   type Cycle5AdvancedDirectRule,
 } from "./cycle5AdvancedPolicy";
-import { cycle5AdvancedClassRoute, promotedCycle5AdvancedBundleForPair } from "./cycle5AdvancedCatalog";
 import { cycle6QueueContext, fitsCycle6BuildPool } from "./cycle6Context";
-import { cycle7Advanced4pGoodCycle8Rate, cycle7Advanced4pMatches, cycle7Advanced4pRuntimeBundle } from "./cycle7Advanced4pCatalog";
+import { cycle7Advanced4pGoodCycle8Rate, cycle7Advanced4pMatches } from "./cycle7Advanced4pCatalog";
 import { cycle7QueueContext, fitsCycle7BuildPool } from "./cycle7Context";
-import { cycle7TwoPlusTwoLabel, cycle7TwoPlusTwoMatches, type Cycle7TwoPlusTwoBundle } from "./cycle7TwoPlusTwoPolicy";
-import { cycle7TwoPlusTwoRuntimeBundle } from "./cycle7TwoPlusTwoCatalog";
-import { cycle7QbCatalogForClass, cycle7QbClass, cycle7QbConditionRank, cycle7QbDisplayName, cycle7QbNextBag, cycle7QbPolicyEntryForSetup, cycle7QbRecommendationRank, cycle7QbRuntimeBundle, type Cycle7QbPolicyEntry } from "./cycle7QbCatalog";
+import { cycle7TwoPlusTwoLabel, cycle7TwoPlusTwoMatches } from "./cycle7TwoPlusTwoPolicy";
+import { cycle7QbCatalogForClass, cycle7QbClass, cycle7QbDisplayName, cycle7QbNextBag, cycle7QbPolicyEntryForSetup, cycle7QbRecommendationRank } from "./cycle7QbCatalog";
 import { conditionMatches, evaluateSelectionPolicy, type PolicyEvaluation, type SetupSelectionRule, type StructuredSetupPolicy } from "./policy";
 import { findBuildPlan, findBuildPlanCooperative, type BuildPlan, type CooperativeSearchControl, type ReachabilityCache } from "./reachability";
 import { canonicalLabeledMirrorGeometryKey } from "./logicalGrouping";
@@ -58,13 +53,15 @@ import { mirrorPiece, mirrorSetup } from "./mirror";
 import { expandEquivalentPlacementVariants } from "./placementVariants";
 import { isSolutionShadowSetup, type SetupVariant } from "./schema";
 import { setupGeometryProgress } from "./setupGeometryProgress";
+import { promotedRegistry } from "./registry/promoted";
+import { catalogForBundle } from "./registry/projection";
 import {
+  bundlesFor,
   recommendationSourceForBundle,
-  selectedBundlesForCycle,
+  type BundleOf,
+  type BundleRegistry,
   type RecommendationSourceIdentity,
-  type SelectedRecommendationBundle,
-  type SelectedRecommendationScope,
-} from "./recommendationScope";
+} from "./registry/types";
 import { normalizeSelectedCycle5AdvancedPolicy } from "./selectedCycle5AdvancedPolicyAdapter";
 import {
   canonicalCycle8TxSetupId,
@@ -72,7 +69,6 @@ import {
   cycle8TxConditionLabel,
   cycle8TxExactClass,
   cycle8TxOqbBranch,
-  cycle8TxRuntimeBundle,
   cycle8TxRuntimeEntryForSetup,
   matchingCycle8TxDirectQbEntries,
   matchingCycle8TxOqbPlans,
@@ -82,7 +78,6 @@ import {
 import {
   cycle8LjxCatalogForClass,
   cycle8LjxExactClass,
-  cycle8LjxRuntimeBundle,
   cycle8LjxRuntimeEntryForSetup,
   cycle8LjxScoreForSetup,
   type Cycle8LjxFamilyKind,
@@ -90,10 +85,9 @@ import {
 import {
   cycle8IoxCatalogForClass,
   cycle8IoxExactClass,
-  cycle8IoxRuntimeBundle,
   cycle8IoxRuntimeEntryForSetup,
   cycle8IoxScoreForSetup,
-  cycle8IoxTwoLinePcPlanForSetup,
+  cycle8IoxTwoLinePcPlan,
 } from "./cycle8IoxCatalog";
 
 export {
@@ -146,7 +140,7 @@ export interface SetupCandidate {
   goodCycle8EntryRate?: number;
   /** Source-entry Good Save percentage; never an inferred PC solve rate. */
   goodSavePercent?: number;
-  /** Non-persisted identity of the selected diagnostic bundle that produced it. */
+  /** Non-persisted source identity, when exposed by the registry entry. */
   recommendationSource?: RecommendationSourceIdentity;
 }
 
@@ -236,17 +230,6 @@ function enforceCycle3BuildabilityFallback(
     return rules.every((rule) =>
       !rule.initialEligibility!.requiresUnbuildableSetupIds!.some((id) => buildableIds.has(id)));
   });
-}
-
-function selectedCycle3ClassCatalog(
-  bundle: Extract<SelectedRecommendationBundle, { kind: "structured" }>,
-  classPiece: Piece,
-): SetupVariant[] {
-  const binding = bundle.cycle3ClassBinding;
-  if (!binding || (binding.source !== classPiece && binding.mirror !== classPiece)) return [];
-  if (binding.source === binding.mirror || binding.mirror === undefined) return bundle.catalog;
-  const mirroredClass = classPiece === binding.mirror;
-  return bundle.catalog.filter((setup) => isMirroredRuntimeVariant(setup) === mirroredClass);
 }
 
 function compatibleContinuationGeometry(setup: SetupVariant, board: Board): SetupVariant | null {
@@ -351,44 +334,33 @@ export type RecommendationProgram = Generator<
   SetupCandidate[]
 >;
 
-function selectedStructuredPlan(
+export function singleStageRecommendationPlan(
   query: SetupQuery,
-  scope: SelectedRecommendationScope,
+  registry: BundleRegistry = promotedRegistry(),
 ): SingleStageRecommendationPlan | null {
-  if (query.cycle === 2 || query.cycle === 7) return null;
-  const bundles = selectedBundlesForCycle(scope, query.cycle)
-    .filter((bundle): bundle is Extract<SelectedRecommendationBundle, { kind: "structured" }> =>
-      bundle.kind === "structured");
-
+  const empty = { searches: [], finalize: () => [] };
   if (query.cycle === 1) {
     const context = cycle1QueueContext(query);
-    if (!context || !isNormalCycle1Context(context)) return { searches: [], finalize: () => [] };
+    if (!context || !isNormalCycle1Context(context)) return empty;
     return {
-      searches: bundles.map((bundle) => ({
-        catalog: bundle.catalog,
+      searches: bundlesFor(registry, 1, "structured").map((bundle) => ({
+        catalog: catalogForBundle(bundle),
         query: { ...query, next: context.searchNext },
         policy: bundle.policy,
-        policyCatalog: bundle.catalog,
         placeableNextCount: context.placeableNextCount,
         source: recommendationSourceForBundle(bundle),
       })),
-      finalize: (batches) => limitSetupCandidatesForCycle(
-        batches.flat().sort(compareScores), 1, query.maxCandidates),
+      finalize: (batches) => limitSetupCandidatesForCycle(batches.flat().sort(compareScores), 1, query.maxCandidates),
     };
   }
 
   if (query.cycle === 3) {
     const context = cycle3QueueContext(query);
-    if (!context) return { searches: [], finalize: () => [] };
+    if (!context) return empty;
+    const bundles = bundlesFor(registry, 3, "structured", context.classPiece);
     return {
-      searches: bundles.flatMap((bundle) => {
-        const classCatalog = selectedCycle3ClassCatalog(bundle, context.classPiece);
-        if (classCatalog.length === 0) return [];
-        const initialCatalog = cycle3InitialStageCatalog(
-          classCatalog,
-          bundle.policy,
-          context.policyPrefix,
-        );
+      searches: bundles.map((bundle) => {
+        const initialCatalog = cycle3InitialStageCatalog(catalogForBundle(bundle), bundle.policy, context.policyPrefix);
         return {
           catalog: initialCatalog.filter((setup) => fitsCycle3BuildPool(setup, context.buildPieces)),
           query: { ...query, next: context.searchNext },
@@ -400,32 +372,28 @@ function selectedStructuredPlan(
         };
       }),
       finalize: (batches) => limitSetupCandidatesForCycle(
-        enforceCycle3BuildabilityFallback(
-          batches.flat(),
-          bundles.map(({ policy }) => policy),
-        ).sort(compareScores),
-        3,
-        query.maxCandidates,
+        enforceCycle3BuildabilityFallback(batches.flat(), bundles.map(({ policy }) => policy)).sort(compareScores),
+        3, query.maxCandidates,
       ),
     };
   }
 
   if (query.cycle === 4) {
     const context = cycle4QueueContext(query);
-    if (!context || context.classificationMode === "duplicate-pool-unsupported") {
-      return { searches: [], finalize: () => [] };
-    }
-    const classLabel = cycle4ClassLabel(context.missingPieces)
-      ?? formatPieceSetForDisplay(context.missingPieces);
+    if (!context || context.classificationMode === "duplicate-pool-unsupported") return empty;
+    const classLabel = cycle4ClassLabel(context.missingPieces) ?? formatPieceSetForDisplay(context.missingPieces);
     return {
-      searches: bundles.map((bundle) => ({
-        catalog: bundle.catalog.filter((setup) => fitsCycle4BuildPool(setup, context.buildPieces)),
-        query: { ...query, next: context.searchNext },
-        policy: bundle.policy,
-        policyCatalog: bundle.catalog,
-        placeableNextCount: context.placeableNextCount,
-        source: recommendationSourceForBundle(bundle),
-      })),
+      searches: bundlesFor(registry, 4, "structured", cycle4PiecePairKey(context.missingPieces)).map((bundle) => {
+        const classCatalog = catalogForBundle(bundle);
+        return {
+          catalog: classCatalog.filter((setup) => fitsCycle4BuildPool(setup, context.buildPieces)),
+          query: { ...query, next: context.searchNext },
+          policy: bundle.policy,
+          policyCatalog: classCatalog,
+          placeableNextCount: context.placeableNextCount,
+          source: recommendationSourceForBundle(bundle),
+        };
+      }),
       finalize: (batches) => batches.flat().map((candidate) => ({
         ...candidate,
         reasons: [`Classified as Cycle 4 No ${classLabel} from the first five pieces.`, ...candidate.reasons],
@@ -435,157 +403,22 @@ function selectedStructuredPlan(
 
   if (query.cycle === 5) {
     const context = cycle5QueueContext(query);
-    if (!context || context.classificationMode === "duplicate-pair-unsupported") {
-      return { searches: [], finalize: () => [] };
-    }
+    if (!context || context.classificationMode === "duplicate-pair-unsupported") return empty;
     const classLabel = formatPieceSetForDisplay(context.classPieces, "/");
     return {
-      searches: bundles.map((bundle) => ({
-        // Explicit selection is the diagnostic activation gate; do not apply
-        // runtimeEligible/review gates a second time here.
-        catalog: bundle.catalog.filter((setup) =>
-          setup.cycle === 5 && fitsCycle5BuildPool(setup, context.buildPieces)),
-        query: { ...query, next: context.searchNext },
-        policy: bundle.policy,
-        policyCatalog: bundle.catalog,
-        placeableNextCount: context.placeableNextCount,
-        source: recommendationSourceForBundle(bundle),
-      })),
+      searches: bundlesFor(registry, 5, "structured", cycle5PiecePairKey(context.classPieces)).map((bundle) => {
+        const classCatalog = catalogForBundle(bundle);
+        return {
+          catalog: classCatalog.filter((setup) => setup.cycle === 5 && fitsCycle5BuildPool(setup, context.buildPieces)),
+          query: { ...query, next: context.searchNext },
+          policy: bundle.policy,
+          policyCatalog: classCatalog,
+          placeableNextCount: context.placeableNextCount,
+          source: recommendationSourceForBundle(bundle),
+        };
+      }),
       finalize: (batches) => {
         const candidates = batches.flat().map((candidate) => ({
-          ...candidate,
-          reasons: [`Classified as Cycle 5 ${classLabel} from HOLD + ACTIVE.`, ...candidate.reasons],
-        })).sort(compareScores);
-        const uniqueCandidates = deduplicateCandidates(candidates, {
-          includeAllForms: query.includeAllForms,
-          preserveHighestBuildableStages: true,
-        });
-        return limitSetupCandidatesForCycle(uniqueCandidates, 5, query.maxCandidates);
-      },
-    };
-  }
-
-  if (query.cycle === 6) {
-    const context = cycle6QueueContext(query);
-    if (!context || context.classificationMode === "duplicate-pool-unsupported") {
-      return { searches: [], finalize: () => [] };
-    }
-    return {
-      searches: bundles.map((bundle) => ({
-        catalog: bundle.catalog.filter((setup) => fitsCycle6BuildPool(setup, context.buildPieces)),
-        query: { ...query, next: context.searchNext },
-        policy: bundle.policy,
-        policyCatalog: bundle.catalog,
-        placeableNextCount: context.placeableNextCount,
-        source: recommendationSourceForBundle(bundle),
-      })),
-      finalize: (batches) => {
-        const candidates = deduplicateCandidates(batches.flat().sort(compareScores), {
-          includeAllForms: query.includeAllForms,
-        });
-        return limitSetupCandidatesForCycle(candidates, 6, query.maxCandidates);
-      },
-    };
-  }
-
-  return { searches: [], finalize: () => [] };
-}
-
-/**
- * Shared orchestration for recommendation cycles that complete in one stage.
- * Both the synchronous API and the Worker API execute this exact catalog plan;
- * only the reachability executor differs.
- */
-export function singleStageRecommendationPlan(
-  query: SetupQuery,
-  scope?: SelectedRecommendationScope,
-): SingleStageRecommendationPlan | null {
-  if (scope) return selectedStructuredPlan(query, scope);
-  if (query.cycle === 1) {
-    const context = cycle1QueueContext(query);
-    if (!context || !isNormalCycle1Context(context)) {
-      return { searches: [], finalize: () => [] };
-    }
-    return {
-      searches: [{
-        catalog: setupsForCycle(1),
-        query: { ...query, next: context.searchNext },
-        placeableNextCount: context.placeableNextCount,
-      }],
-      finalize: ([candidates = []]) =>
-        limitSetupCandidatesForCycle(candidates, 1, query.maxCandidates),
-    };
-  }
-
-  if (query.cycle === 3) {
-    const context = cycle3QueueContext(query);
-    if (!context) return { searches: [], finalize: () => [] };
-    const classCatalog = setupsForCycle3Class(context.classPiece);
-    const policy = setupPolicyForCycle(3, context.classPiece);
-    const initialCatalog = cycle3InitialStageCatalog(
-      classCatalog,
-      policy,
-      context.policyPrefix,
-    );
-    return {
-      searches: [{
-        catalog: initialCatalog.filter((setup) => fitsCycle3BuildPool(setup, context.buildPieces)),
-        query: { ...query, next: context.searchNext },
-        policy,
-        policyPrefix: context.policyPrefix,
-        policyCatalog: initialCatalog,
-        placeableNextCount: context.placeableNextCount,
-      }],
-      finalize: ([candidates = []]) =>
-        limitSetupCandidatesForCycle(
-          enforceCycle3BuildabilityFallback(candidates, [policy]),
-          3,
-          query.maxCandidates,
-        ),
-    };
-  }
-
-  if (query.cycle === 4) {
-    const context = cycle4QueueContext(query);
-    if (!context || context.classificationMode === "duplicate-pool-unsupported") {
-      return { searches: [], finalize: () => [] };
-    }
-    const classCatalog = setupsForCycle4Class(context.missingPieces);
-    const classLabel = cycle4ClassLabel(context.missingPieces)
-      ?? formatPieceSetForDisplay(context.missingPieces);
-    return {
-      searches: [{
-        catalog: classCatalog.filter((setup) => fitsCycle4BuildPool(setup, context.buildPieces)),
-        query: { ...query, next: context.searchNext },
-        policyCatalog: classCatalog,
-        placeableNextCount: context.placeableNextCount,
-      }],
-      finalize: ([candidates = []]) => candidates.map((candidate) => ({
-        ...candidate,
-        reasons: [`Classified as Cycle 4 No ${classLabel} from the first five pieces.`, ...candidate.reasons],
-      })).sort(compareScores).slice(0, query.maxCandidates ?? 8),
-    };
-  }
-
-  if (query.cycle === 5) {
-    const context = cycle5QueueContext(query);
-    if (!context || context.classificationMode === "duplicate-pair-unsupported") {
-      return { searches: [], finalize: () => [] };
-    }
-    const classCatalog = setupsForCycle5Class(context.classPieces);
-    const classLabel = formatPieceSetForDisplay(context.classPieces, "/");
-    return {
-      searches: [{
-        catalog: classCatalog.filter((setup) =>
-          setup.cycle === 5
-          && setup.runtimeEligible !== false
-          && fitsCycle5BuildPool(setup, context.buildPieces)),
-        query: { ...query, next: context.searchNext },
-        policyCatalog: classCatalog,
-        placeableNextCount: context.placeableNextCount,
-      }],
-      finalize: ([batch = []]) => {
-        const candidates = batch.map((candidate) => ({
           ...candidate,
           reasons: [
             `Classified as Cycle 5 ${classLabel} from HOLD + ACTIVE.`,
@@ -595,50 +428,44 @@ export function singleStageRecommendationPlan(
             ...candidate.reasons,
           ],
         })).sort(compareScores);
-        const uniqueCandidates = deduplicateCandidates(candidates, {
-          includeAllForms: query.includeAllForms,
-          preserveHighestBuildableStages: true,
-        });
-        return limitSetupCandidatesForCycle(uniqueCandidates, 5, query.maxCandidates);
+        return limitSetupCandidatesForCycle(deduplicateCandidates(candidates, {
+          includeAllForms: query.includeAllForms, preserveHighestBuildableStages: true,
+        }), 5, query.maxCandidates);
       },
     };
   }
 
   if (query.cycle === 6) {
     const context = cycle6QueueContext(query);
-    if (!context || context.classificationMode === "duplicate-pool-unsupported") {
-      return { searches: [], finalize: () => [] };
-    }
-    const searches = context.classPieces.flatMap<RecommendationCatalogSearch>((classPiece) => {
-      const classCatalog = setupsForCycle6Class(classPiece);
-      const buildable = classCatalog.filter((setup) =>
-        fitsCycle6BuildPool(setup, context.buildPieces));
-      return [{
-        catalog: buildable,
-        query: { ...query, next: context.searchNext },
-        policy: setupPolicyForCycle(6, classPiece),
-        policyCatalog: classCatalog,
-        placeableNextCount: context.placeableNextCount,
-      }];
-    });
+    if (!context || context.classificationMode === "duplicate-pool-unsupported") return empty;
+    const bundles = [
+      ...context.classPieces.flatMap((piece) => bundlesFor(registry, 6, "structured", piece)
+        .filter(({ route }) => route)),
+      ...bundlesFor(registry, 6, "structured"),
+    ];
     return {
-      searches,
+      searches: bundles.map((bundle) => {
+        const classCatalog = catalogForBundle(bundle);
+        return {
+          catalog: classCatalog.filter((setup) => fitsCycle6BuildPool(setup, context.buildPieces)),
+          query: { ...query, next: context.searchNext },
+          policy: bundle.policy,
+          policyCatalog: classCatalog,
+          placeableNextCount: context.placeableNextCount,
+          source: recommendationSourceForBundle(bundle),
+        };
+      }),
       finalize: (batches) => {
         const candidates = batches.flatMap((batch, index) => {
-          const classPiece = context.classPieces[index];
-          return batch.map((candidate) => ({
+          const classPiece = bundles[index].route?.classKey;
+          return classPiece ? batch.map((candidate) => ({
             ...candidate,
-            reasons: [
-              `Classified as Cycle 6 No ${classPiece} from the first six pieces.`,
-              ...candidate.reasons,
-            ],
-          }));
+            reasons: [`Classified as Cycle 6 No ${classPiece} from the first six pieces.`, ...candidate.reasons],
+          })) : batch;
         }).sort(compareScores);
-        return limitSetupCandidatesForCycle(
-          deduplicateCandidates(candidates, { includeAllForms: query.includeAllForms }),
-          6,
-          query.maxCandidates,
-        );
+        return limitSetupCandidatesForCycle(deduplicateCandidates(candidates, {
+          includeAllForms: query.includeAllForms,
+        }), 6, query.maxCandidates);
       },
     };
   }
@@ -665,21 +492,18 @@ function executeRecommendationSearchSync(search: RecommendationCatalogSearch): S
 
 function cycle2QbSearchPlan(
   query: SetupQuery,
-  selectedBundle?: Extract<SelectedRecommendationBundle, { kind: "cycle2-qb" }>,
+  context: NonNullable<ReturnType<typeof cycle2QueueContext>>,
+  bundle: BundleOf<"cycle2-qb">,
 ) {
-  const context = cycle2QueueContext(query);
-  const runtimeBundle = selectedBundle ? null : cycle2AdvancedQbRuntimeBundle();
-  if (!context || (!selectedBundle && !runtimeBundle) || !context.policyPrefix) return null;
-  const sourceCatalog = selectedBundle ? selectedBundle.catalog : runtimeBundle!.setups;
-  const policy = selectedBundle ? selectedBundle.policy : runtimeBundle!.policy;
+  if (!context.policyPrefix) return null;
   const selections = selectCycle2AdvancedQbSetups(
-    sourceCatalog,
-    policy,
+    bundle.catalog,
+    bundle.policy,
     context.buildPieces,
     context.policyPrefix,
     {
       deferRankSelectionUntilBuildable: true,
-      includeRuntimeDisabled: selectedBundle !== undefined,
+      includeRuntimeDisabled: bundle.includeRuntimeDisabled,
     },
   );
   if (selections.length === 0) return null;
@@ -693,7 +517,7 @@ function cycle2QbSearchPlan(
         query: { ...query, next: context.searchNext },
         policyCatalog: selectedCatalog,
         placeableNextCount: context.placeableNextCount,
-        source: selectedBundle ? recommendationSourceForBundle(selectedBundle) : undefined,
+        source: recommendationSourceForBundle(bundle),
       };
     },
     finalize(buildable: SetupCandidate[]): SetupCandidate[] {
@@ -733,14 +557,15 @@ function setupMatchesCycle5AdvancedRef(
     && isMirroredRuntimeVariant(setup) === (runtimeMirror !== ((ref.transform ?? "identity") === "mirror-x"));
 }
 
-function cycle5AdvancedSelectedSearchPlan(
+function cycle5AdvancedSearchPlan(
   query: SetupQuery,
-  bundle: Extract<SelectedRecommendationBundle, { kind: "cycle5-advanced" }>,
+  context: NonNullable<ReturnType<typeof cycle5QueueContext>>,
+  bundle: BundleOf<"cycle5-advanced">,
 ) {
-  const context = cycle5QueueContext(query);
-  if (!context || context.classificationMode === "duplicate-pair-unsupported" || query.hold === null) return null;
+  if (query.hold === null) return null;
   const executablePolicy = normalizeSelectedCycle5AdvancedPolicy(bundle.policy, bundle.bundleId);
-  const observedSourceState = bundle.runtimeMirror ? {
+  const runtimeMirror = bundle.route?.sourceDirection === "horizontal-runtime-mirror";
+  const observedSourceState = runtimeMirror ? {
     hold: mirrorPiece(query.hold),
     active: mirrorPiece(query.active),
     next: query.next.map(mirrorPiece),
@@ -780,7 +605,7 @@ function cycle5AdvancedSelectedSearchPlan(
         context.classPieces,
         pattern,
         kind,
-        bundle.runtimeMirror === true,
+         runtimeMirror,
       ) ?? undefined
       : undefined;
   };
@@ -789,7 +614,7 @@ function cycle5AdvancedSelectedSearchPlan(
   });
   // A directTwoLinePc entry is a terminal queue annotation, not a geometry
   // recommendation. It must not prevent a later executable OQB/direct entry
-  // from reaching BFS in setup_test's selected-bundle projection.
+  // from reaching BFS.
   const actionableMatches = matches.filter((match) =>
     match.entry.kind !== "direct" || match.entry.directTwoLinePc !== true);
   const targetIds = new Set(cycle5AdvancedInitialBfsSetupIds(actionableMatches));
@@ -800,18 +625,15 @@ function cycle5AdvancedSelectedSearchPlan(
       ? [{ setupId: match.entry.preconditionSetupId, transform: match.entry.preconditionTransform,
         placedCount: match.entry.checkpoint.placedCount }]
       : []);
-  // Setup Test catalogs are expanded at load; expanding again duplicates variant IDs.
-  const expandedCatalog = bundle.catalog.some(({ derivedVariant }) => derivedVariant === "translation")
-    ? bundle.catalog
-    : expandEquivalentPlacementVariants(bundle.catalog);
-  const defaultRuntimeCatalog = bundle.runtimeMirror ? expandedCatalog.map(mirrorSetup) : expandedCatalog;
+  const expandedCatalog = expandEquivalentPlacementVariants(bundle.catalog);
+  const defaultRuntimeCatalog = runtimeMirror ? expandedCatalog.map(mirrorSetup) : expandedCatalog;
   // A self-mirroring Cycle 5 class (for example T/O) can bind one queue
   // alternative to source geometry and another to its horizontal mirror.
   // Materialize only the direct/precondition variants selected by matched refs;
   // the promoted setup file remains the single source-basis geometry authority.
   const referencedDirectCatalog = [...directRefs, ...oqbRefs].flatMap((ref) => expandedCatalog
     .filter((setup) => canonicalSourceSetupId(setup) === ref.setupId)
-    .map((setup) => bundle.runtimeMirror !== ((ref.transform ?? "identity") === "mirror-x")
+    .map((setup) => runtimeMirror !== ((ref.transform ?? "identity") === "mirror-x")
       ? mirrorSetup(setup)
       : setup));
   const runtimeCatalog = [...new Map(
@@ -820,13 +642,13 @@ function cycle5AdvancedSelectedSearchPlan(
   const catalog = runtimeCatalog.filter((setup) => {
     const canonicalId = canonicalSourceSetupId(setup);
     if (!targetIds.has(canonicalId)) return false;
-    if (bundle.productionGated
+    if (bundle.requireReviewed
       && (setup.reviewStatus !== "reviewed" || setup.runtimeEligible !== true)) return false;
-    if (oqbRefs.some((ref) => setupMatchesCycle5AdvancedRef(setup, ref, bundle.runtimeMirror)
+    if (oqbRefs.some((ref) => setupMatchesCycle5AdvancedRef(setup, ref, runtimeMirror)
       && ref.placedCount === setup.placements.length)
       && fitsPieceMultiset(setup.pieceSignature, context.buildPieces)) return true;
     if (!fitsCycle5BuildPool(setup, context.buildPieces)) return false;
-    return directRefs.some((ref) => setupMatchesCycle5AdvancedRef(setup, ref, bundle.runtimeMirror));
+    return directRefs.some((ref) => setupMatchesCycle5AdvancedRef(setup, ref, runtimeMirror));
   });
   return {
     search: {
@@ -840,18 +662,18 @@ function cycle5AdvancedSelectedSearchPlan(
       const buildableIds = new Set(buildable.map(({ setup }) => canonicalSourceSetupId(setup)));
       // Canonical IDs alone cannot prove the requested orientation reached BFS.
       const reachableMatches = actionableMatches.filter((match) => match.entry.kind === "direct"
-        ? match.setupRefs.some((ref) => buildable.some(({ setup }) => setupMatchesCycle5AdvancedRef(setup, ref, bundle.runtimeMirror)))
+        ? match.setupRefs.some((ref) => buildable.some(({ setup }) => setupMatchesCycle5AdvancedRef(setup, ref, runtimeMirror)))
         : buildable.some(({ setup }) => setupMatchesCycle5AdvancedRef(setup, {
           setupId: match.entry.kind === "oqb" ? match.entry.preconditionSetupId! : "",
           transform: match.entry.kind === "oqb" ? match.entry.preconditionTransform : undefined,
-        }, bundle.runtimeMirror)));
+        }, runtimeMirror)));
       const decision = selectCycle5AdvancedInitialDecision(reachableMatches, buildableIds);
       if (!decision || decision.kind === "two-line-pc") return [];
       if (decision.kind === "oqb") {
         const recommendationLabel = matchingPatternLabel(decision.plan.initialPatterns, "OQB");
         return buildable.filter(({ setup }) =>
           setupMatchesCycle5AdvancedRef(setup, { setupId: decision.preconditionSetupId,
-            transform: decision.plan.preconditionTransform }, bundle.runtimeMirror)).map((candidate) => ({
+            transform: decision.plan.preconditionTransform }, runtimeMirror)).map((candidate) => ({
           ...candidate,
           setup: typeof decision.bestsave === "boolean"
             ? { ...candidate.setup, bestsave: decision.bestsave }
@@ -874,11 +696,11 @@ function cycle5AdvancedSelectedSearchPlan(
       const entry = executablePolicy.entries.find((candidate) =>
         candidate.kind === "direct" && candidate.id === decision.ruleId);
       return buildable.filter(({ setup }) =>
-        decision.setupRefs.some((ref) => setupMatchesCycle5AdvancedRef(setup, ref, bundle.runtimeMirror))).map((candidate) => {
+        decision.setupRefs.some((ref) => setupMatchesCycle5AdvancedRef(setup, ref, runtimeMirror))).map((candidate) => {
         const patterns = entry?.kind === "direct"
           ? entry.alternatives.filter((alternative) =>
             alternative.setupRefs.some((ref) =>
-              setupMatchesCycle5AdvancedRef(candidate.setup, ref, bundle.runtimeMirror)))
+              setupMatchesCycle5AdvancedRef(candidate.setup, ref, runtimeMirror)))
             .map(({ pattern }) => pattern)
           : [];
         const recommendationLabel = matchingPatternLabel(patterns, "QB");
@@ -897,7 +719,7 @@ function cycle5AdvancedSelectedSearchPlan(
           qbCondition: decision.ruleId,
           ...(entry?.kind === "direct" && entry.postBuildAvailability ? { postBuildAvailability: {
             ...entry.postBuildAvailability,
-            pieces: bundle.runtimeMirror ? entry.postBuildAvailability.pieces.map(mirrorPiece) : entry.postBuildAvailability.pieces,
+            pieces: runtimeMirror ? entry.postBuildAvailability.pieces.map(mirrorPiece) : entry.postBuildAvailability.pieces,
           } } : {}),
           ...(recommendationLabel ? { recommendationLabel } : {}),
         };
@@ -906,109 +728,16 @@ function cycle5AdvancedSelectedSearchPlan(
   };
 }
 
-function selectedCycle7QbEntryForSetup(
-  bundle: Extract<SelectedRecommendationBundle, { kind: "cycle7-qb" }>,
-  setup: SetupVariant,
-): Cycle7QbPolicyEntry | undefined {
-  const id = canonicalSourceSetupId(setup);
-  return bundle.policy.entries.find((entry) => entry.setupId === id);
-}
-
-function selectedCycle7QbRank(
-  bundle: Extract<SelectedRecommendationBundle, { kind: "cycle7-qb" }>,
-  classId: "LSZ" | "JSZ" | "ISZ" | "OSZ",
-  entry: Cycle7QbPolicyEntry,
-  nextBag: Piece[],
-  setup: SetupVariant,
-): number {
-  const mirrored = isMirroredRuntimeVariant(setup);
-  if (classId === "JSZ") {
-    if (entry.mirror.kind !== "class-mirror" || !mirrored) return Number.POSITIVE_INFINITY;
-  } else {
-    if (entry.priorPoolClass !== classId) return Number.POSITIVE_INFINITY;
-    if (entry.mirror.kind === "conditional-horizontal") {
-      // Both forms are policy-addressable.
-    } else if (mirrored) {
-      return Number.POSITIVE_INFINITY;
-    }
-  }
-  const sourceSequence = classId === "JSZ" ? nextBag.map(mirrorPiece) : nextBag;
-  const conditionRank = cycle7QbConditionRank(entry, sourceSequence, setup);
-  if (!Number.isFinite(conditionRank)) return conditionRank;
-  const rule = bundle.policy.runtimePolicy?.formSelectionRules?.find((candidate) =>
-    candidate.conditionId === entry.conditionId
-    && (candidate.priorPoolClass === classId || candidate.mirrorClass === classId));
-  if (!rule) return conditionRank;
-  if (sourceSequence.length < rule.visiblePrefixLength) return Number.POSITIVE_INFINITY;
-  const pivotIndex = sourceSequence.indexOf(rule.allBefore.pivot);
-  const matches = pivotIndex >= 0 && rule.allBefore.pieces.every((piece) => {
-    const index = sourceSequence.indexOf(piece);
-    return index >= 0 && index < pivotIndex;
-  });
-  return canonicalSourceSetupId(setup) === (matches ? rule.selectSetupId : rule.otherwiseSetupId)
-    ? conditionRank
-    : Number.POSITIVE_INFINITY;
-}
-
-function selectedCycle7Advanced4pMatches(
-  bundle: Extract<SelectedRecommendationBundle, { kind: "cycle7-advanced-4p" }>,
-  buildPieces: Piece[],
-  searchNext: Piece[],
-  basePlaceableNextCount: number,
-) {
-  const previousSignature = sortedSignature(buildPieces);
-  if (buildPieces.length !== 3 || bundle.policy.runtimePolicy.fallbackClasses.some(({ classes }) =>
-    classes.some((classId) => sortedSignature([...classId] as Piece[]) === previousSignature))) return [];
-  const entries = new Map(bundle.policy.runtimePolicy.entries.map((entry) => [entry.setupId, entry]));
-  const conditionalIds = new Set(bundle.policy.runtimePolicy.conditionalVariants
-    .filter(({ requiresOqb }) => requiresOqb)
-    .flatMap(({ branches }) => branches.map(({ setupId }) => setupId)));
-  return bundle.catalog.flatMap((setup) => {
-    const sourceId = canonicalSourceSetupId(setup);
-    if (conditionalIds.has(sourceId)) return [];
-    const sourceEntry = entries.get(sourceId);
-    if (!sourceEntry) return [];
-    const entry = isMirroredRuntimeVariant(setup) ? {
-      ...sourceEntry,
-      previousBagPieces: sourceEntry.previousBagPieces.map(mirrorPiece),
-      fourthPieceFromNextBag: mirrorPiece(sourceEntry.fourthPieceFromNextBag),
-      requiredHeldPieceAfterBuild: sourceEntry.requiredHeldPieceAfterBuild === null
-        ? null
-        : mirrorPiece(sourceEntry.requiredHeldPieceAfterBuild),
-    } : sourceEntry;
-    if (sortedSignature(entry.previousBagPieces) !== previousSignature || entry.nextBagSourcePosition !== 0) return [];
-    const nextBagFirst = searchNext[basePlaceableNextCount];
-    const nextBagSecond = searchNext[basePlaceableNextCount + 1];
-    const usesFirst = entry.requiredHeldPieceAfterBuild === null
-      && nextBagFirst === entry.fourthPieceFromNextBag;
-    const usesSecond = nextBagSecond === entry.fourthPieceFromNextBag
-      && (entry.requiredHeldPieceAfterBuild === null || nextBagFirst === entry.requiredHeldPieceAfterBuild);
-    if (!usesFirst && !usesSecond) return [];
-    if (sortedSignature(setup.pieceSignature) !== sortedSignature([
-      ...entry.previousBagPieces,
-      entry.fourthPieceFromNextBag,
-    ])) return [];
-    return [{
-      setup,
-      placeableNextCount: (usesFirst ? basePlaceableNextCount : basePlaceableNextCount + 1) + 1,
-      savedPieceAfterBuild: usesFirst ? null : nextBagFirst ?? null,
-      goodCycle8EntryRate: bundle.policy.runtimePolicy.goodCycle8.entryRates
-        .find(({ setupId }) => setupId === sourceId)?.percent,
-    }];
-  });
-}
-
 /** One orchestration program shared by the synchronous API and Worker API. */
 function* cycle7TwoPlusTwoProgram(
   query: SetupQuery,
-  bundle: Cycle7TwoPlusTwoBundle,
-  source?: RecommendationSourceIdentity,
+  bundle: BundleOf<"cycle7-2plus2-qb">,
 ): RecommendationProgram {
   const match = cycle7TwoPlusTwoMatches(query, bundle);
   if (!match || match.catalog.length === 0) return [];
   const candidates = yield { type: "search", search: {
     catalog: match.catalog, query, policy: bundle.policy, policyCatalog: bundle.catalog,
-    placeableNextCount: match.placeableNextCount, source,
+    placeableNextCount: match.placeableNextCount, source: recommendationSourceForBundle(bundle),
     scoreForSetup: setup => {
       const entry = match.entryBySetupId.get(setup.id)!;
       return [-(setup.priority ?? 0), -entry.goodSavePercent, entry.order, ...candidateScore(setup)];
@@ -1030,9 +759,9 @@ function* cycle7TwoPlusTwoProgram(
 
 export function* recommendationProgram(
   query: SetupQuery,
-  scope?: SelectedRecommendationScope,
+  registry: BundleRegistry = promotedRegistry(),
 ): RecommendationProgram {
-  if (!scope && query.cycle === 1) {
+  if (query.cycle === 1) {
     const context = cycle1QueueContext(query);
     if (context?.classificationMode === "replacement-cycle" && context.replacement) {
       const ioxExactClass = cycle8IoxExactClass(
@@ -1040,7 +769,7 @@ export function* recommendationProgram(
         context.replacement.replacedPiece,
       );
       if (ioxExactClass) {
-        const bundle = cycle8IoxRuntimeBundle(ioxExactClass.startsWith("I>") ? "I" : "O");
+        const bundle = bundlesFor(registry, 8, "cycle8-iox").find(({ extraPiece }) => extraPiece === ioxExactClass[0]);
         if (!bundle) {
           yield createStageOperation("primary", [], true);
           return [];
@@ -1048,20 +777,21 @@ export function* recommendationProgram(
         const raw = yield {
           type: "search" as const,
           search: {
-            catalog: cycle8IoxCatalogForClass(ioxExactClass),
+            catalog: cycle8IoxCatalogForClass(ioxExactClass, bundle),
             query: { ...query, next: context.searchNext },
-            policyCatalog: bundle.setups,
+            policyCatalog: bundle.catalog,
+            source: recommendationSourceForBundle(bundle),
             placeableNextCount: context.placeableNextCount,
             setupCycle: 8 as const,
             scoreForSetup: (setup: SetupVariant) => [
-              ...cycle8IoxScoreForSetup(setup),
+              ...cycle8IoxScoreForSetup(setup, bundle.policy),
               ...candidateScore(setup),
             ],
           },
         };
         const candidates = limitSetupCandidatesForCycle(raw.map((candidate) => {
-          const entry = cycle8IoxRuntimeEntryForSetup(candidate.setup);
-          const twoLine = cycle8IoxTwoLinePcPlanForSetup(candidate.setup, ioxExactClass);
+          const entry = cycle8IoxRuntimeEntryForSetup(candidate.setup, bundle.policy);
+          const twoLine = cycle8IoxTwoLinePcPlan(candidate.setup, ioxExactClass, bundle.policy);
           const family = entry?.familyKind === "general-3p"
             ? "General 3P"
             : entry?.familyKind === "two-line-pc"
@@ -1089,7 +819,7 @@ export function* recommendationProgram(
         context.replacement.extraPiece,
         context.replacement.replacedPiece,
       );
-      const ljxBundle = cycle8LjxRuntimeBundle();
+      const ljxBundle = bundlesFor(registry, 8, "cycle8-ljx")[0];
       if (ljxExactClass && ljxBundle) {
         const familyRank = new Map<Cycle8LjxFamilyKind, number>([
           ["general-4p", 0],
@@ -1101,18 +831,19 @@ export function* recommendationProgram(
         ): RecommendationCatalogSearch => ({
           catalog,
           query: { ...query, next: context.searchNext },
-          policyCatalog: ljxBundle.setups,
+          policyCatalog: ljxBundle.catalog,
+          source: recommendationSourceForBundle(ljxBundle),
           placeableNextCount: context.placeableNextCount,
           setupCycle: 8,
           scoreForSetup: (setup) => [
             familyRank.get(familyKind)!,
-            ...cycle8LjxScoreForSetup(setup, ljxExactClass),
+            ...cycle8LjxScoreForSetup(setup, ljxExactClass, ljxBundle.policy),
             ...candidateScore(setup),
           ],
         });
         const annotate = (candidates: SetupCandidate[], familyKind: Cycle8LjxFamilyKind) =>
           candidates.map((candidate) => {
-            const entry = cycle8LjxRuntimeEntryForSetup(candidate.setup);
+            const entry = cycle8LjxRuntimeEntryForSetup(candidate.setup, ljxBundle.policy);
             return {
               ...candidate,
               reasons: [
@@ -1125,11 +856,11 @@ export function* recommendationProgram(
           });
         const general4 = annotate(yield {
           type: "search",
-          search: search(cycle8LjxCatalogForClass(ljxExactClass, "general-4p"), "general-4p"),
+          search: search(cycle8LjxCatalogForClass(ljxExactClass, "general-4p", ljxBundle), "general-4p"),
         }, "general-4p");
         const general3 = annotate(yield {
           type: "search",
-          search: search(cycle8LjxCatalogForClass(ljxExactClass, "general-3p"), "general-3p"),
+          search: search(cycle8LjxCatalogForClass(ljxExactClass, "general-3p", ljxBundle), "general-3p"),
         }, "general-3p");
         const candidates = limitSetupCandidatesForCycle([...general4, ...general3], 1, query.maxCandidates);
         yield createStageOperation("primary", candidates, true);
@@ -1139,7 +870,7 @@ export function* recommendationProgram(
         context.replacement.extraPiece,
         context.replacement.replacedPiece,
       );
-      const bundle = cycle8TxRuntimeBundle();
+      const bundle = bundlesFor(registry, 8, "cycle8-tx")[0];
       if (!exactClass || !bundle) {
         yield createStageOperation("primary", [], true);
         return [];
@@ -1155,11 +886,12 @@ export function* recommendationProgram(
       const search = (catalog: readonly SetupVariant[], familyKind: Cycle8TxFamilyKind): RecommendationCatalogSearch => ({
         catalog,
         query: { ...query, next: context.searchNext },
-        policyCatalog: bundle.setups,
+        policyCatalog: bundle.catalog,
+        source: recommendationSourceForBundle(bundle),
         placeableNextCount: context.placeableNextCount,
         setupCycle: 8,
         scoreForSetup: (setup) => [
-          cycle8TxRuntimeEntryForSetup(setup)?.sourceOrder ?? Number.MAX_SAFE_INTEGER,
+          cycle8TxRuntimeEntryForSetup(setup, bundle.policy)?.sourceOrder ?? Number.MAX_SAFE_INTEGER,
           ...candidateScore(setup),
         ],
       });
@@ -1176,17 +908,17 @@ export function* recommendationProgram(
 
       const general4 = annotateGeneral(yield {
         type: "search",
-        search: search(cycle8TxCatalogForClass(exactClass, "general-4p"), "general-4p"),
+        search: search(cycle8TxCatalogForClass(exactClass, "general-4p", bundle), "general-4p"),
       }, "general-4p");
       const general3 = annotateGeneral(yield {
         type: "search",
-        search: search(cycle8TxCatalogForClass(exactClass, "general-3p"), "general-3p"),
+        search: search(cycle8TxCatalogForClass(exactClass, "general-3p", bundle), "general-3p"),
       }, "general-3p");
 
-      const directEntries = matchingCycle8TxDirectQbEntries(exactClass, state);
+      const directEntries = matchingCycle8TxDirectQbEntries(exactClass, state, bundle.policy);
       const directBySetup = new Map(directEntries.flatMap((entry) =>
         entry.setupIds.map((setupId) => [setupId, entry] as const)));
-      const directCatalog = cycle8TxCatalogForClass(exactClass, "qb").filter((setup) =>
+      const directCatalog = cycle8TxCatalogForClass(exactClass, "qb", bundle).filter((setup) =>
         directBySetup.has(canonicalCycle8TxSetupId(setup)));
       const directRaw = directCatalog.length > 0
         ? yield { type: "search", search: search(directCatalog, "qb") }
@@ -1208,9 +940,9 @@ export function* recommendationProgram(
         }];
       });
 
-      const oqbPlans = matchingCycle8TxOqbPlans(exactClass, state);
+      const oqbPlans = matchingCycle8TxOqbPlans(exactClass, state, bundle.policy);
       const oqbBySetup = new Map(oqbPlans.map((plan) => [plan.preconditionSetupId, plan]));
-      const oqbCatalog = cycle8TxCatalogForClass(exactClass, "oqb").filter((setup) =>
+      const oqbCatalog = cycle8TxCatalogForClass(exactClass, "oqb", bundle).filter((setup) =>
         oqbBySetup.has(canonicalCycle8TxSetupId(setup)));
       const oqbRaw = oqbCatalog.length > 0
         ? yield { type: "search", search: search(oqbCatalog, "oqb") }
@@ -1240,41 +972,47 @@ export function* recommendationProgram(
       yield createStageOperation("primary", candidates, true);
       return candidates;
     }
-    const advancedBundle = cycle1AdvancedQbRuntimeBundle();
     const observation = context ? cycle1AdvancedQbObservation(query, context) : null;
-    const advancedEntry = context ? matchingCycle1AdvancedQbEntry(query, context) : null;
-    if (advancedBundle && observation && advancedEntry) {
-      const advancedRaw = yield {
-        type: "search",
-        search: {
-          catalog: cycle1AdvancedQbCatalogForEntry(advancedEntry),
-          query: { ...query, next: observation.buildNext },
-          policyCatalog: advancedBundle.setups,
-          placeableNextCount: observation.placeableNextCount,
-          scoreForSetup: (setup) => [
-            ...cycle1AdvancedQbScoreForSetup(setup),
-            ...candidateScore(setup),
-          ],
-        },
-      };
-      const conditionLabel = cycle1AdvancedQbConditionLabel(advancedEntry);
-      const advanced = advancedRaw.map((candidate) => {
-        const meta = cycle1AdvancedQbMetaForSetup(candidate.setup);
-        return {
-          ...candidate,
-          reasons: [
-            `${conditionLabel} · exact ${observation.basis === "hold-occupied" ? "NEXT[3:4]" : "NEXT[4] + inferred complement"} order.`,
-            ...(meta?.ref.transformRule === "fixed-left-srs-exception"
-              ? ["Uses the source-authored fixed-left SRS exception without mirroring geometry."]
-              : []),
-            ...candidate.reasons,
-          ],
-          policy: { ruleId: advancedEntry.id, branchId: advancedEntry.orderedLastTwo.join(""), preferred: true },
-          qbCondition: conditionLabel,
-          recommendationLabel: conditionLabel,
+    const advancedPlans = observation ? bundlesFor(registry, 1, "cycle1-advanced-qb").flatMap((bundle) => {
+      const entry = cycle1AdvancedQbEntryForObservation(observation, bundle);
+      return entry ? [{ bundle, entry }] : [];
+    }) : [];
+    if (observation && advancedPlans.length > 0) {
+      const advanced: SetupCandidate[] = [];
+      for (const { bundle, entry } of advancedPlans) {
+        const advancedRaw = yield {
+          type: "search",
+          search: {
+            catalog: cycle1AdvancedQbCatalogForEntry(entry, bundle.catalog),
+            query: { ...query, next: observation.buildNext },
+            policyCatalog: bundle.catalog,
+            placeableNextCount: observation.placeableNextCount,
+            source: recommendationSourceForBundle(bundle),
+            scoreForSetup: (setup) => [
+              ...cycle1AdvancedQbScoreForSetup(setup),
+              ...candidateScore(setup),
+            ],
+          },
         };
-      });
-      const standardPlan = singleStageRecommendationPlan(query);
+        const conditionLabel = cycle1AdvancedQbConditionLabel(entry);
+        advanced.push(...advancedRaw.map((candidate) => {
+          const meta = cycle1AdvancedQbMetaForSetup(candidate.setup);
+          return {
+            ...candidate,
+            reasons: [
+              `${conditionLabel} · exact ${observation.basis === "hold-occupied" ? "NEXT[3:4]" : "NEXT[4] + inferred complement"} order.`,
+              ...(meta?.ref.transformRule === "fixed-left-srs-exception"
+                ? ["Uses the source-authored fixed-left SRS exception without mirroring geometry."]
+                : []),
+              ...candidate.reasons,
+            ],
+            policy: { ruleId: entry.id, branchId: entry.orderedLastTwo.join(""), preferred: true },
+            qbCondition: conditionLabel,
+            recommendationLabel: conditionLabel,
+          };
+        }));
+      }
+      const standardPlan = singleStageRecommendationPlan(query, registry);
       const standardBatches: SetupCandidate[][] = [];
       for (const search of standardPlan?.searches ?? []) {
         standardBatches.push(yield { type: "search", search });
@@ -1287,12 +1025,11 @@ export function* recommendationProgram(
     }
   }
   if (query.cycle === 4 && isBoardEmpty(query.board)) {
-    const selectedOqb = scope && selectedBundlesForCycle(scope, 4)
-      .find((bundle) => bundle.kind === "cycle4-no-sz-oqb");
-    const oqb = scope ? selectedOqb?.plan : promotedCycle4NoSzOqbPlan;
+    const oqbBundle = bundlesFor(registry, 4, "cycle4-no-sz-oqb")[0];
+    const oqb = oqbBundle?.policy;
     const context = oqb ? cycle4QueueContext(query) : null;
-    if (oqb && context && cycle4PiecePairKey(context.missingPieces) === cycle4PiecePairKey(["S", "Z"])) {
-      const standardPlan = singleStageRecommendationPlan(query, scope)!;
+    if (oqbBundle && oqb && context && cycle4PiecePairKey(context.missingPieces) === cycle4PiecePairKey(["S", "Z"])) {
+      const standardPlan = singleStageRecommendationPlan(query, registry)!;
       const batches: SetupCandidate[][] = [];
       for (const search of standardPlan.searches) {
         batches.push(yield { type: "search", search });
@@ -1307,7 +1044,7 @@ export function* recommendationProgram(
               catalog: [oqb.precondition],
               query: { ...query, next: context.searchNext },
               placeableNextCount: context.placeableNextCount,
-              source: selectedOqb && recommendationSourceForBundle(selectedOqb),
+              source: recommendationSourceForBundle(oqbBundle),
             },
           }
         : [];
@@ -1321,51 +1058,28 @@ export function* recommendationProgram(
       return candidates;
     }
   }
-  if (scope && query.cycle === 5) {
-    const standardPlan = selectedStructuredPlan(query, scope);
-    const standardBatches: SetupCandidate[][] = [];
-    for (const search of standardPlan?.searches ?? []) {
-      standardBatches.push(yield { type: "search", search });
-    }
-    const standard = standardPlan?.finalize(standardBatches) ?? [];
-    const advanced: SetupCandidate[] = [];
+  if (query.cycle === 5) {
     const context = cycle5QueueContext(query);
-    const routedFileClass = context ? cycle5AdvancedClassRoute(context.classPieces)?.sourceFileClass : undefined;
-    for (const bundle of selectedBundlesForCycle(scope, 5)) {
-      if (bundle.kind !== "cycle5-advanced") continue;
-      if (bundle.fileClass && bundle.fileClass !== routedFileClass) continue;
-      const plan = cycle5AdvancedSelectedSearchPlan(query, bundle);
-      if (!plan) continue;
-      advanced.push(...plan.finalize(yield { type: "search", search: plan.search }));
-    }
-    const candidates = limitSetupCandidatesForCycle(
-      [...advanced, ...standard].sort(compareScores), 5, query.maxCandidates);
-    yield createStageOperation("primary", candidates, true);
-    return candidates;
-  }
-  if (!scope && query.cycle === 5) {
-    const context = cycle5QueueContext(query);
-    const advancedBundle = context?.classificationMode === "normal-distinct-pair"
-      ? promotedCycle5AdvancedBundleForPair(context.classPieces)
-      : null;
-    if (advancedBundle) {
-      const advancedPlan = cycle5AdvancedSelectedSearchPlan(query, advancedBundle);
-      const advanced = advancedPlan
-        ? advancedPlan.finalize(yield { type: "search", search: advancedPlan.search })
-        : [];
-      const normalPlan = singleStageRecommendationPlan(query);
-      const batches: SetupCandidate[][] = [];
-      for (const search of normalPlan?.searches ?? []) {
-        batches.push(yield { type: "search", search });
+    if (context?.classificationMode === "normal-distinct-pair") {
+      const bundles = bundlesFor(registry, 5, "cycle5-advanced", cycle5PiecePairKey(context.classPieces));
+      if (bundles.length > 0) {
+        const advanced: SetupCandidate[] = [];
+        for (const bundle of bundles) {
+          const plan = cycle5AdvancedSearchPlan(query, context, bundle);
+          if (plan) advanced.push(...plan.finalize(yield { type: "search", search: plan.search }));
+        }
+        const standardPlan = singleStageRecommendationPlan(query, registry)!;
+        const batches: SetupCandidate[][] = [];
+        for (const search of standardPlan.searches) batches.push(yield { type: "search", search });
+        const standard = standardPlan.finalize(batches);
+        const candidates = limitSetupCandidatesForCycle(
+          [...advanced, ...standard].sort(compareScores), 5, query.maxCandidates);
+        yield createStageOperation("primary", candidates, true);
+        return candidates;
       }
-      const standard = normalPlan?.finalize(batches) ?? [];
-      const candidates = limitSetupCandidatesForCycle(
-        [...advanced, ...standard].sort(compareScores), 5, query.maxCandidates);
-      yield createStageOperation("primary", candidates, true);
-      return candidates;
     }
   }
-  const singleStagePlan = singleStageRecommendationPlan(query, scope);
+  const singleStagePlan = singleStageRecommendationPlan(query, registry);
   if (singleStagePlan) {
     const batches: SetupCandidate[][] = [];
     for (const search of singleStagePlan.searches) {
@@ -1376,28 +1090,26 @@ export function* recommendationProgram(
     return candidates;
   }
 
-  if (scope && query.cycle === 2) {
+  if (query.cycle === 2) {
     const context = cycle2QueueContext(query);
     if (!context) {
       yield createStageOperation("primary", [], true);
       return [];
     }
-    const structured = selectedBundlesForCycle(scope, 2)
-      .filter((bundle): bundle is Extract<SelectedRecommendationBundle, { kind: "structured" }> =>
-        bundle.kind === "structured");
     const general: SetupCandidate[] = [];
     const advanced: SetupCandidate[] = [];
-    for (const bundle of structured) {
+    for (const bundle of bundlesFor(registry, 2, "structured")) {
       const target = bundle.role === "advanced-3p" ? advanced : general;
+      const catalog = catalogForBundle(bundle);
       target.push(...(yield {
         type: "search",
         search: {
-          catalog: bundle.catalog.filter((setup) =>
+          catalog: catalog.filter((setup) =>
             fitsCycle2BuildPool(setup, context.buildPieces, bundle.policy)),
           query: { ...query, next: context.searchNext },
           policy: bundle.policy,
           policyPrefix: context.policyPrefix,
-          policyCatalog: bundle.catalog,
+          policyCatalog: catalog,
           placeableNextCount: context.placeableNextCount,
           candidateLimit: bundle.role === "advanced-3p"
             ? query.maxCandidates ?? THREE_P_CANDIDATE_LIMIT
@@ -1408,11 +1120,7 @@ export function* recommendationProgram(
     }
     const limitedGeneral = limitSetupCandidatesForCycle(general.sort(compareScores), 2, query.maxCandidates);
     const limitedAdvanced = limitSetupCandidatesForCycle(advanced.sort(compareScores), 2, query.maxCandidates);
-    const qbPlans = selectedBundlesForCycle(scope, 2)
-      .filter((bundle): bundle is Extract<SelectedRecommendationBundle, { kind: "cycle2-qb" }> =>
-        bundle.kind === "cycle2-qb")
-      .map((bundle) => cycle2QbSearchPlan(query, bundle))
-      .filter((plan): plan is NonNullable<ReturnType<typeof cycle2QbSearchPlan>> => plan !== null);
+    const qbPlans = bundlesFor(registry, 2, "cycle2-qb").flatMap((bundle) => cycle2QbSearchPlan(query, context, bundle) ?? []);
     const isOisz = formatPieceSetForDisplay(context.buildPieces) === "OISZ";
     const priorityRawByPlan: SetupCandidate[][] = [];
     const priorityCatalogs = qbPlans.map((plan) =>
@@ -1430,13 +1138,10 @@ export function* recommendationProgram(
       ...priorityQb,
     ], query.maxCandidates);
     yield createStageOperation("primary", primary, false);
-    const qb = qbPlans.flatMap((plan, index) => {
+    const completedQb: SetupCandidate[] = [];
+    for (const [index, plan] of qbPlans.entries()) {
       const priorityIds = new Set(priorityCatalogs[index].map(({ id }) => id));
       const remaining = plan.catalog.filter(({ id }) => !priorityIds.has(id));
-      return [{ plan, index, remaining }];
-    });
-    const completedQb: SetupCandidate[] = [];
-    for (const { plan, index, remaining } of qb) {
       const remainingRaw = remaining.length > 0
         ? yield { type: "search", search: plan.searchFor(remaining) }
         : [];
@@ -1447,63 +1152,7 @@ export function* recommendationProgram(
     return candidates;
   }
 
-  if (query.cycle === 2) {
-    const context = cycle2QueueContext(query);
-    if (!context) {
-      yield createStageOperation("primary", [], true);
-      return [];
-    }
-    const policy = setupPolicyForCycle(2);
-    const generalCatalog = setupsForCycle2General();
-    const advancedCatalog = setupsForCycle2Advanced3P();
-    const general = limitSetupCandidatesForCycle(yield {
-      type: "search",
-      search: {
-        catalog: generalCatalog.filter((setup) => fitsCycle2BuildPool(setup, context.buildPieces, policy)),
-        query: { ...query, next: context.searchNext },
-        policy,
-        policyPrefix: context.policyPrefix,
-        policyCatalog: generalCatalog,
-        placeableNextCount: context.placeableNextCount,
-      },
-    }, 2, query.maxCandidates);
-    const advanced = limitSetupCandidatesForCycle(yield {
-      type: "search",
-      search: {
-        catalog: advancedCatalog.filter((setup) => fitsCycle2BuildPool(setup, context.buildPieces, policy)),
-        query: { ...query, next: context.searchNext },
-        policy,
-        policyPrefix: context.policyPrefix,
-        policyCatalog: advancedCatalog,
-        placeableNextCount: context.placeableNextCount,
-        candidateLimit: query.maxCandidates ?? THREE_P_CANDIDATE_LIMIT,
-      },
-    }, 2, query.maxCandidates);
-
-    const qbPlan = cycle2QbSearchPlan(query);
-    const isOisz = formatPieceSetForDisplay(context.buildPieces) === "OISZ";
-    const priorityCatalog = isOisz
-      ? qbPlan?.catalog.filter((setup) => setup.priority === 100) ?? []
-      : [];
-    const priorityRaw = priorityCatalog.length > 0
-      ? yield { type: "search", search: qbPlan!.searchFor(priorityCatalog) }
-      : [];
-    const priorityQb = qbPlan?.finalize(priorityRaw) ?? [];
-    const primary = rankAndLimitCandidates([...general, ...advanced, ...priorityQb], query.maxCandidates);
-    yield createStageOperation("primary", primary, false);
-
-    const priorityIds = new Set(priorityCatalog.map(({ id }) => id));
-    const remainingQbCatalog = qbPlan?.catalog.filter(({ id }) => !priorityIds.has(id)) ?? [];
-    const remainingRaw = remainingQbCatalog.length > 0
-      ? yield { type: "search", search: qbPlan!.searchFor(remainingQbCatalog) }
-      : [];
-    const qb = qbPlan?.finalize([...priorityRaw, ...remainingRaw]) ?? [];
-    const candidates = rankAndLimitCandidates([...general, ...advanced, ...qb], query.maxCandidates);
-    yield createStageOperation("secondary", candidates, true);
-    return candidates;
-  }
-
-  if (scope && query.cycle === 7) {
+  if (query.cycle === 7) {
     const context = cycle7QueueContext(query);
     if (!context) {
       yield createStageOperation("primary", [], true);
@@ -1513,16 +1162,14 @@ export function* recommendationProgram(
     const nextBag = query.hold === null ? null : cycle7QbNextBag(query.next);
     let qb: SetupCandidate[] = [];
     if (qbClass && nextBag) {
-      const rankedByBundle = selectedBundlesForCycle(scope, 7)
-        .filter((bundle): bundle is Extract<SelectedRecommendationBundle, { kind: "cycle7-qb" }> =>
-          bundle.kind === "cycle7-qb")
+      const rankedByBundle = bundlesFor(registry, 7, "cycle7-qb")
         .map((bundle) => ({
           bundle,
-          ranked: bundle.catalog.flatMap((setup) => {
-            const entry = selectedCycle7QbEntryForSetup(bundle, setup);
+          ranked: cycle7QbCatalogForClass(qbClass, bundle).flatMap((setup) => {
+            const entry = cycle7QbPolicyEntryForSetup(setup, bundle.policy);
             if (!entry) return [];
-            const conditionRank = selectedCycle7QbRank(bundle, qbClass, entry, nextBag, setup);
-            return Number.isFinite(conditionRank) ? [{ setup, entry, conditionRank }] : [];
+            const conditionRank = cycle7QbRecommendationRank(qbClass, entry, nextBag, setup, bundle.policy);
+            return Number.isFinite(conditionRank) ? [{ setup, conditionRank }] : [];
           }),
         }));
       const ranks = [...new Set(rankedByBundle.flatMap(({ ranked }) =>
@@ -1538,13 +1185,13 @@ export function* recommendationProgram(
             search: {
               catalog,
               query,
-              policyCatalog: bundle.catalog,
+              policyCatalog: catalog,
               placeableNextCount: context.placeableNextCount,
               source: recommendationSourceForBundle(bundle),
             },
           };
           buildableAtRank.push(...buildable.map((candidate) => {
-            const entry = selectedCycle7QbEntryForSetup(bundle, candidate.setup);
+            const entry = cycle7QbPolicyEntryForSetup(candidate.setup, bundle.policy);
             return {
               ...candidate,
               setup: entry
@@ -1553,7 +1200,7 @@ export function* recommendationProgram(
               score: [-2, conditionRank, ...candidate.score],
               reasons: [
                 `${qbClass} Cycle 7 QB · ${entry?.runtimeDescription ?? entry?.conditionLabel ?? "QB condition"}`,
-                "Builds only the policy-selected QB initial baseline.",
+                "Builds only the source QB's initial 3P baseline; continuation guidance is currently deferred.",
                 ...candidate.reasons,
               ],
               qbCondition: entry?.conditionLabel,
@@ -1568,22 +1215,20 @@ export function* recommendationProgram(
     }
 
     const twoPlusTwo: SetupCandidate[] = [];
-    for (const bundle of selectedBundlesForCycle(scope, 7)) {
-      if (bundle.kind === "cycle7-2plus2-qb") {
-        twoPlusTwo.push(...(yield* cycle7TwoPlusTwoProgram(query, bundle, recommendationSourceForBundle(bundle))));
-      }
+    for (const bundle of bundlesFor(registry, 7, "cycle7-2plus2-qb")) {
+      twoPlusTwo.push(...(yield* cycle7TwoPlusTwoProgram(query, bundle)));
     }
     const standard: SetupCandidate[] = [];
-    for (const bundle of selectedBundlesForCycle(scope, 7)) {
-      if (bundle.kind !== "structured") continue;
+    for (const bundle of bundlesFor(registry, 7, "structured")) {
+      const catalog = catalogForBundle(bundle);
       standard.push(...(yield {
         type: "search",
         search: {
-          catalog: bundle.catalog.filter((setup) =>
+          catalog: catalog.filter((setup) =>
             fitsCycle7BuildPool(setup, context.buildPieces, bundle.policy)),
           query: { ...query, next: context.searchNext },
           policy: bundle.policy,
-          policyCatalog: bundle.catalog,
+          policyCatalog: catalog,
           placeableNextCount: context.placeableNextCount,
           source: recommendationSourceForBundle(bundle),
         },
@@ -1593,13 +1238,13 @@ export function* recommendationProgram(
       [...qb, ...standard.sort(compareScores), ...twoPlusTwo.sort(compareScores)], 7, query.maxCandidates);
     yield createStageOperation("primary", primary, false, { autoSelectOnly: true });
     const advanced: SetupCandidate[] = [];
-    for (const bundle of selectedBundlesForCycle(scope, 7)) {
-      if (bundle.kind !== "cycle7-advanced-4p") continue;
-      const matches = selectedCycle7Advanced4pMatches(
-        bundle,
+    for (const bundle of bundlesFor(registry, 7, "cycle7-advanced-4p")) {
+      const catalog = catalogForBundle(bundle);
+      const matches = cycle7Advanced4pMatches(
         context.buildPieces,
         context.searchNext,
         context.placeableNextCount,
+        { setups: catalog, policy: bundle.policy },
       );
       for (const placeableNextCount of [...new Set(matches.map((match) => match.placeableNextCount))]) {
         const atWindow = matches.filter((match) => match.placeableNextCount === placeableNextCount);
@@ -1610,31 +1255,32 @@ export function* recommendationProgram(
             catalog: atWindow.map(({ setup }) => setup),
             query: { ...query, next: context.searchNext },
             policy: bundle.policy,
-            policyCatalog: bundle.catalog,
+            policyCatalog: catalog,
             placeableNextCount,
             source: recommendationSourceForBundle(bundle),
             scoreForSetup: (setup) => [
-              -(matchById.get(setup.id)?.goodCycle8EntryRate ?? 0),
+              -(cycle7Advanced4pGoodCycle8Rate(setup, bundle.policy) ?? 0),
               ...candidateScore(setup),
             ],
           },
         };
         advanced.push(...buildable.map((candidate) => {
-          const match = matchById.get(candidate.setup.id);
+          const savedPiece = matchById.get(candidate.setup.id)?.savedPieceAfterBuild;
+          const goodCycle8EntryRate = cycle7Advanced4pGoodCycle8Rate(candidate.setup, bundle.policy);
           return {
             ...candidate,
             score: [-1, ...candidate.score],
             reasons: [
               "Advanced 4P setup built from the previous bag's three pieces and the selected fourth piece.",
-              ...(match?.savedPieceAfterBuild
-                ? [`HOLD the first ${match.savedPieceAfterBuild} from the next bag and place NEXT[1].`]
+              ...(savedPiece
+                ? [`HOLD the first ${savedPiece} from the next bag and place NEXT[1].`]
                 : []),
-              ...(match?.goodCycle8EntryRate === undefined
+              ...(goodCycle8EntryRate === undefined
                 ? []
-                : [`Documented good Cycle 8 entry rate: ${match.goodCycle8EntryRate}%.`]),
+                : [`Documented good Cycle 8 entry rate: ${goodCycle8EntryRate}%.`]),
               ...candidate.reasons,
             ],
-            goodCycle8EntryRate: match?.goodCycle8EntryRate,
+            goodCycle8EntryRate,
           };
         }));
       }
@@ -1645,129 +1291,14 @@ export function* recommendationProgram(
     return candidates;
   }
 
-  if (query.cycle === 7) {
-    const context = cycle7QueueContext(query);
-    if (!context) {
-      yield createStageOperation("primary", [], true);
-      return [];
-    }
-
-    const qbClass = cycle7QbClass(context.buildPieces);
-    const nextBag = query.hold === null ? null : cycle7QbNextBag(query.next);
-    let qb: SetupCandidate[] = [];
-    if (cycle7QbRuntimeBundle() && qbClass && nextBag) {
-      const rankedSetups = cycle7QbCatalogForClass(qbClass).flatMap((setup) => {
-        const entry = cycle7QbPolicyEntryForSetup(setup);
-        return entry ? [{ setup, conditionRank: cycle7QbRecommendationRank(qbClass, entry, nextBag, setup) }] : [];
-      }).filter(({ conditionRank }) => Number.isFinite(conditionRank));
-      const ranks = [...new Set(rankedSetups.map(({ conditionRank }) => conditionRank))]
-        .sort((left, right) => left - right);
-      for (const conditionRank of ranks) {
-        const catalog = rankedSetups
-          .filter((ranked) => ranked.conditionRank === conditionRank)
-          .map(({ setup }) => setup);
-        const buildable = yield {
-          type: "search",
-          search: { catalog, query, policyCatalog: catalog, placeableNextCount: context.placeableNextCount },
-        };
-        if (buildable.length === 0) continue;
-        qb = buildable.map((candidate) => {
-          const entry = cycle7QbPolicyEntryForSetup(candidate.setup);
-          return {
-            ...candidate,
-            setup: entry
-              ? { ...candidate.setup, displayName: cycle7QbDisplayName(qbClass, entry, candidate.setup) }
-              : candidate.setup,
-            score: [-2, conditionRank, ...candidate.score],
-            reasons: [
-              `${qbClass} Cycle 7 QB · ${entry?.runtimeDescription ?? entry?.conditionLabel ?? "QB condition"}`,
-              "Builds only the source QB's initial 3P baseline; continuation guidance is currently deferred.",
-              ...candidate.reasons,
-            ],
-            qbCondition: entry?.conditionLabel,
-          };
-        }).sort(compareScores);
-        break;
-      }
-    }
-
-    const twoPlusTwoBundle = cycle7TwoPlusTwoRuntimeBundle();
-    const twoPlusTwo = twoPlusTwoBundle ? yield* cycle7TwoPlusTwoProgram(query, twoPlusTwoBundle) : [];
-    const policy = setupPolicyForCycle(7);
-    const catalog = setupsForCycle(7);
-    const standard = yield {
-      type: "search",
-      search: {
-        catalog: catalog.filter((setup) => fitsCycle7BuildPool(setup, context.buildPieces, policy)),
-        query: { ...query, next: context.searchNext },
-        policy,
-        policyCatalog: catalog,
-        placeableNextCount: context.placeableNextCount,
-      },
-    };
-    const primary = limitSetupCandidatesForCycle([...qb, ...standard, ...twoPlusTwo], 7, query.maxCandidates);
-    yield createStageOperation("primary", primary, false, { autoSelectOnly: true });
-
-    const advancedBundle = cycle7Advanced4pRuntimeBundle();
-    const matches = advancedBundle
-      ? cycle7Advanced4pMatches(
-        context.buildPieces,
-        context.searchNext,
-        context.placeableNextCount,
-        advancedBundle,
-      )
-      : [];
-    const matchById = new Map(matches.map((match) => [match.setup.id, match]));
-    const advancedRaw: SetupCandidate[] = [];
-    if (advancedBundle) {
-      for (const placeableNextCount of [...new Set(matches.map((match) => match.placeableNextCount))]) {
-        const matchedCatalog = matches
-          .filter((match) => match.placeableNextCount === placeableNextCount)
-          .map(({ setup }) => setup);
-        advancedRaw.push(...(yield {
-          type: "search",
-          search: {
-            catalog: matchedCatalog,
-            query: { ...query, next: context.searchNext },
-            policy: advancedBundle.policy,
-            policyCatalog: advancedBundle.setups,
-            placeableNextCount,
-            scoreForSetup: (setup) => [
-              -(cycle7Advanced4pGoodCycle8Rate(setup) ?? 0),
-              ...candidateScore(setup),
-            ],
-          },
-        }));
-      }
-    }
-    const advanced = advancedRaw.map((candidate) => {
-      const goodCycle8EntryRate = cycle7Advanced4pGoodCycle8Rate(candidate.setup);
-      const savedPiece = matchById.get(candidate.setup.id)?.savedPieceAfterBuild;
-      return {
-        ...candidate,
-        score: [-1, ...candidate.score],
-        reasons: [
-          "Advanced 4P setup built from the previous bag's three pieces and the selected fourth piece.",
-          ...(savedPiece ? [`HOLD the first ${savedPiece} from the next bag and place NEXT[1].`] : []),
-          ...(goodCycle8EntryRate === undefined ? [] : [`Documented good Cycle 8 entry rate: ${goodCycle8EntryRate}%.`]),
-          ...candidate.reasons,
-        ],
-        goodCycle8EntryRate,
-      };
-    }).sort(compareScores);
-    const candidates = limitSetupCandidatesForCycle([...qb, ...standard, ...advanced, ...twoPlusTwo], 7, query.maxCandidates);
-    yield createStageOperation("secondary", candidates, true, { autoSelectOnly: true });
-    return candidates;
-  }
-
   return [];
 }
 
 export function querySetups(
   query: SetupQuery,
-  scope?: SelectedRecommendationScope,
+  registry?: BundleRegistry,
 ): SetupCandidate[] {
-  const program = recommendationProgram(query, scope);
+  const program = recommendationProgram(query, registry);
   let cursor = program.next();
   while (!cursor.done) {
     cursor = cursor.value.type === "search"

@@ -345,7 +345,7 @@ function matchesBuildOrderCondition(
  * Only the initial 3P/4P frame is returned; continuation/solution frames stay evidence.
  */
 export function selectCycle2AdvancedQbSetups(
-  sourceCatalog: SetupVariant[],
+  sourceCatalog: readonly SetupVariant[],
   policy: Cycle2AdvancedQbPolicy,
   buildPieces: Piece[],
   visibleNextBagPrefix: Piece[],

@@ -5,7 +5,7 @@ import {
   RecommendationWorkerSlot,
 } from "./recommendationWorkerClient";
 import type { RecommendationWorkerMessage } from "./recommendationWorkerProtocol";
-import type { SelectedRecommendationScope } from "./recommendationScope";
+import type { BundleRegistry } from "./registry/types";
 
 class FakeWorker {
   onmessage: ((event: MessageEvent<RecommendationWorkerMessage>) => void) | null = null;
@@ -140,7 +140,7 @@ describe("RecommendationWorkerSlot", () => {
     await retry.done;
   });
 
-  it("omits scope for main-game requests and preserves explicit diagnostic scope", async () => {
+  it("omits the registry for main-game requests and passes an explicit registry through", async () => {
     const worker = new FakeWorker();
     const slot = new RecommendationWorkerSlot(() => worker as unknown as Worker);
     const first = slot.start(query, () => undefined);
@@ -148,17 +148,15 @@ describe("RecommendationWorkerSlot", () => {
     worker.emit({ type: "cancelled", requestId: first.requestId });
     await expect(first.done).rejects.toThrow("cancelled");
 
-    const scope: SelectedRecommendationScope = {
-      mode: "selected-bundles",
-      bundles: [{
-        bundleId: "selected-file",
-        kind: "structured",
-        cycle: 1,
-        catalog: [{ id: "selected" }] as never[],
-      }],
-    };
-    const second = slot.start(query, () => undefined, scope);
-    expect(worker.messages.at(-1)).toMatchObject({ type: "recommend", requestId: second.requestId, query, scope });
+    const registry: BundleRegistry = [{
+      bundleId: "selected-file",
+      kind: "structured",
+      cycle: 1,
+      active: true,
+      catalog: [{ id: "selected" }] as never[],
+    }];
+    const second = slot.start(query, () => undefined, registry);
+    expect(worker.messages.at(-1)).toMatchObject({ type: "recommend", requestId: second.requestId, query, registry });
     worker.emit({ type: "cancelled", requestId: second.requestId });
     await expect(second.done).rejects.toThrow("cancelled");
   });

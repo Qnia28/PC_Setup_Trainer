@@ -1,8 +1,7 @@
 import type { StagedRecommendationResult } from "./cooperativeQuery";
 import type { SetupQuery } from "./query";
 import type { RecommendationWorkerMessage } from "./recommendationWorkerProtocol";
-import type { SelectedRecommendationScope } from "./recommendationScope";
-import type { SetupVariant } from "./schema";
+import type { BundleRegistry } from "./registry/types";
 
 export class RecommendationRequestCancelled extends Error {
   constructor() {
@@ -116,7 +115,7 @@ export class RecommendationWorkerSlot {
   start(
     query: SetupQuery,
     onStage: (result: StagedRecommendationResult) => void,
-    scopeOrLegacyCatalog?: SelectedRecommendationScope | readonly SetupVariant[],
+    registry?: BundleRegistry,
   ): RecommendationWorkerTask {
     if (this.busy) throw new Error("Recommendation Worker is already busy.");
     const requestId = ++nextRequestId;
@@ -136,23 +135,12 @@ export class RecommendationWorkerSlot {
 
     this.activeRequestId = requestId;
     this.pending = { onStage, resolve, reject };
-    const scope: SelectedRecommendationScope | undefined = Array.isArray(scopeOrLegacyCatalog)
-      ? {
-          mode: "selected-bundles",
-          bundles: [{
-            bundleId: "legacy-selected-catalog",
-            kind: "structured",
-            cycle: query.cycle,
-            catalog: [...scopeOrLegacyCatalog],
-          }],
-        }
-      : scopeOrLegacyCatalog as SelectedRecommendationScope | undefined;
     try {
       worker.postMessage({
         type: "recommend",
         requestId,
         query,
-        ...(scope ? { scope } : {}),
+        ...(registry ? { registry } : {}),
       });
     } catch (reason) {
       this.failAndReplace(worker, asError(reason));

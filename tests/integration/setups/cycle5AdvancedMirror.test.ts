@@ -35,7 +35,7 @@ describe("Cycle 5 promoted conditional mirrors", () => {
     const entry = plans.find(p => p.id === "lj5-advanced-oqb-lsz-ij--mirror")!;
     const selected = { ...bundle, policy: { ...bundle.policy, entries: [entry] } };
     const initial = querySetups({ cycle: 5, board: createBoard(), hold: "L", active: "J", next: ["J", "Z", "S", "I", "L"], holdAvailable: true },
-      { mode: "selected-bundles", bundles: [selected] });
+      [selected]);
     expect(initial[0]?.policy?.ruleId).toBe(entry.id);
     expect(initial[0]?.setup.derivedVariant).toBe("mirror");
   });
@@ -58,7 +58,7 @@ describe("Cycle 5 promoted conditional mirrors", () => {
     expect(bundle.policy.entries).toHaveLength(1);
     for (const [hold, active] of [[...pair], [...pair].reverse()]) {
       const result = querySetups({ cycle: 5, board: createBoard(), hold: hold as Piece, active: active as Piece,
-        next: [...next] as Piece[], holdAvailable: true }, { mode: "selected-bundles", bundles: [bundle] });
+        next: [...next] as Piece[], holdAvailable: true }, [bundle]);
       const id = `cycle5-advanced-${suffix}-f000`;
       expect(result.map(c => c.setup.id)).toEqual([`${id}--mirror`]);
       const original = bundle.catalog.find(s => s.id === id)!;
@@ -77,8 +77,8 @@ describe("Cycle 5 promoted conditional mirrors", () => {
     for (const bundle of [tl, tj]) bundle.policy = { ...bundle.policy, entries: [entry] };
     const state = { cycle: 5 as const, board: createBoard(), hold: "T" as Piece, active: "L" as Piece,
       next: ["T", "L", "S", "O", "I"] as Piece[], holdAvailable: true };
-    const left = querySetups(state, { mode: "selected-bundles", bundles: [tl] });
-    const right = querySetups({ ...state, active: "J", next: state.next.map(mirrorPiece) }, { mode: "selected-bundles", bundles: [tj] });
+    const left = querySetups(state, [tl]);
+    const right = querySetups({ ...state, active: "J", next: state.next.map(mirrorPiece) }, [tj]);
     expect(left).not.toHaveLength(0);
     expect(right).not.toHaveLength(0);
     expect(left[0]?.postBuildAvailability?.pieces).toEqual(["S"]);
