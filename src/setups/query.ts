@@ -940,7 +940,10 @@ function cycle5AdvancedSelectedSearchPlan(
       ? [{ setupId: match.entry.preconditionSetupId, transform: match.entry.preconditionTransform,
         placedCount: match.entry.checkpoint.placedCount }]
       : []);
-  const expandedCatalog = expandEquivalentPlacementVariants(bundle.catalog);
+  // Setup Test catalogs are expanded at load; expanding again duplicates variant IDs.
+  const expandedCatalog = bundle.catalog.some(({ derivedVariant }) => derivedVariant === "translation")
+    ? bundle.catalog
+    : expandEquivalentPlacementVariants(bundle.catalog);
   const defaultRuntimeCatalog = bundle.runtimeMirror ? expandedCatalog.map(mirrorSetup) : expandedCatalog;
   // A self-mirroring Cycle 5 class (for example T/O) can bind one queue
   // alternative to source geometry and another to its horizontal mirror.
