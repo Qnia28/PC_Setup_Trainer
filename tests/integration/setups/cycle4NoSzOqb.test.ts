@@ -5,7 +5,7 @@ import type { Board, Piece } from "../../../src/engine/types";
 import { querySetupsStagedCooperative } from "../../../src/setups/cooperativeQuery";
 import { setupsForCycle4Class } from "../../../src/setups/cycle4Catalog";
 import { CYCLE4_NO_SZ_OQB_SETUP_PATH } from "../../../src/setups/cycle4NoSzOqbPolicy";
-import { oqbContinuationCandidates, resolveOqbProgress } from "../../../src/setups/oqbProgress";
+import { oqbContinuationCandidates, oqbPoliciesForRegistry, resolveOqbProgress } from "../../../src/setups/oqbProgress";
 import { querySetups, type SetupCandidate, type SetupQuery } from "../../../src/setups/query";
 import { selectPromotedFile } from "../../../src/setups/registry/promoted";
 
@@ -85,7 +85,7 @@ describe("Cycle 4 No SZ staged OQB", () => {
     expect(selectedCandidate.recommendationSource?.kind).toBe("cycle4-no-sz-oqb");
     expect(resolveOqbProgress({
       selectedCandidate,
-      policyOverride: oqb.find((bundle) => bundle.kind === "cycle4-no-sz-oqb")!.policy,
+      plans: oqbPoliciesForRegistry(oqb),
       query: { ...initial, board: boardFor(selectedCandidate, 2), hold: "T", active: "J", next: ["L", "I", "J", "Z", "S"] },
     })).toMatchObject({ status: "continuation", branchId: "z-visible" });
 

@@ -1,18 +1,21 @@
 import { canonicalSourceSetupId } from "./core/setupIdentity";
-import type { Cycle5AdvancedOqbPlan } from "./cycle5AdvancedPolicy";
 import { promotedCycle5AdvancedSources } from "./cycle5AdvancedCatalog";
-import type {
-  Cycle5AdvancedOqbPolicySource,
-  OqbProgressPolicyProvider,
-} from "./oqbProgress";
+import { compileCycle5AdvancedOqb } from "./policy/cycle5AdvancedOqb";
+import type { OqbProgressPolicyProvider } from "./oqbProgress";
+
+const sources = promotedCycle5AdvancedSources().map(({ bundle, catalog, classId, sourceId }) =>
+  compileCycle5AdvancedOqb({
+    kind: "cycle5-advanced", cycle: 5, active: true,
+    bundleId: sourceId!, sourcePath: `QB/cycle-5-advanced-${classId}-setups.json`,
+    policy: bundle, catalog,
+  }));
 
 /** Manifest-aware provider for operational/main-plan recommendations. */
 export const promotedOqbProgressProvider: OqbProgressPolicyProvider = {
   cycle5AdvancedForSetup(setup, planId) {
     const setupId = canonicalSourceSetupId(setup);
-    const matches = promotedCycle5AdvancedSources().filter(({ bundle }) => bundle.entries.some((entry): entry is Cycle5AdvancedOqbPlan =>
-      entry.kind === "oqb"
-        && (planId === undefined ? entry.preconditionSetupId === setupId : entry.id === planId)));
+    const matches = sources.filter(({ plans }) => plans.some((plan) => planId === undefined
+      ? plan.initial.some((ref) => ref.setupId === setupId) : plan.id === planId));
     if (matches.length === 0) return null;
     if (matches.length > 1) {
       return { status: "unsupported", reason: "promoted-policy-source-ambiguous" };

@@ -3,7 +3,7 @@ import { createBoard, placeCells } from "../../../src/engine/board";
 import type { Piece } from "../../../src/engine/types";
 import { promotedCycle5AdvancedBundleForPair } from "../../../src/setups/cycle5AdvancedCatalog";
 import { mirrorSetup } from "../../../src/setups/mirror";
-import { resolveOqbProgress } from "../../../src/setups/oqbProgress";
+import { oqbPoliciesForRegistry, resolveOqbProgress } from "../../../src/setups/oqbProgress";
 import { querySetups } from "../../../src/setups/query";
 import { setupGeometryProgress } from "../../../src/setups/setupGeometryProgress";
 
@@ -42,13 +42,9 @@ describe("Cycle 5 OI hidden-piece OQB direction", () => {
     expect(candidate.setup.placements).toEqual(
       (mirrored ? mirrorSetup(source) : source).placements,
     );
-    const policyOverride = {
-      bundle: bundle.policy,
-      catalog: bundle.catalog,
-      sourceId: bundle.bundleId,
-    };
+    const plans = oqbPoliciesForRegistry([bundle]);
     expect(resolveOqbProgress({
-      selectedCandidate: candidate, query: initialQuery, policyOverride,
+      selectedCandidate: candidate, query: initialQuery, plans,
     })).toMatchObject({ status: "precondition", planId });
     const board = candidate.setup.placements.reduce(
       (current, placement) => placeCells(current, placement.cells, placement.piece),
@@ -59,7 +55,7 @@ describe("Cycle 5 OI hidden-piece OQB direction", () => {
       const result = resolveOqbProgress({
         selectedCandidate: candidate,
         query: { ...initialQuery, board, active: "T", next: [...next!] as Piece[] },
-        policyOverride,
+        plans,
       });
       expect(result, `${pattern}/${hidden}`).toMatchObject({
         status: "continuation",

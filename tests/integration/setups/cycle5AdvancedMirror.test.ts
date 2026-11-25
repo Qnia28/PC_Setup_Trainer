@@ -4,13 +4,14 @@ import type { Piece } from "../../../src/engine/types";
 import { promotedCycle5AdvancedBundleForPair } from "../../../src/setups/cycle5AdvancedCatalog";
 import { querySetups } from "../../../src/setups/query";
 import { mirrorPiece, mirrorSetup } from "../../../src/setups/mirror";
-import { resolveOqbProgress } from "../../../src/setups/oqbProgress";
+import { oqbPoliciesForRegistry, resolveOqbProgress } from "../../../src/setups/oqbProgress";
 import type { SetupCandidate } from "../../../src/setups/query";
 
 describe("Cycle 5 promoted conditional mirrors", () => {
   it("carries LJ mirror orientation from initial BFS through every reveal branch and colored solution shadow", () => {
     const bundle = promotedCycle5AdvancedBundleForPair(["L", "J"])!;
     const plans = bundle.policy.entries.filter(e => e.kind === "oqb" && e.id.endsWith("--mirror"));
+    const policyPlans = oqbPoliciesForRegistry([bundle]);
     expect(plans.length).toBeGreaterThan(0);
     for (const plan of plans) {
       if (plan.kind !== "oqb") throw Error("expected OQB");
@@ -23,7 +24,7 @@ describe("Cycle 5 promoted conditional mirrors", () => {
         const observed = mirrorPiece(branch.observedPieces![0]!);
         const result = resolveOqbProgress({ selectedCandidate: candidate,
           query: { cycle: 5, board, hold: "L", active: "J", next: ["T", "O", "I", "S", observed], holdAvailable: true },
-          policyOverride: { bundle: bundle.policy, catalog: bundle.catalog, sourceId: bundle.bundleId },
+          plans: policyPlans,
         });
         expect(result, plan.id).toMatchObject({ status: "continuation", branchId: branch.id, observation: { piece: observed, uiSlot: "NEXT[4]" } });
         if (result.status !== "continuation") continue;

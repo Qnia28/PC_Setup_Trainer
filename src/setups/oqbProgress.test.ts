@@ -11,9 +11,9 @@ import { mirrorCycle5AdvancedOqbInitial } from "./cycle5AdvancedMirror";
 import {
   oqbContinuationCandidates,
   resolveOqbProgress,
-  type Cycle5AdvancedOqbPolicySource,
   type OqbProgressPolicyProvider,
 } from "./oqbProgress";
+import { compileCycle5AdvancedOqb } from "./policy/cycle5AdvancedOqb";
 import type { SetupCandidate, SetupQuery } from "./query";
 import type { SetupVariant, TargetPlacement } from "./schema";
 import { normalizeSelectedCycle5AdvancedPolicy } from "./selectedCycle5AdvancedPolicyAdapter";
@@ -66,27 +66,29 @@ function query(board: Board, next: Piece[] = ["S", "Z", "T", "O", "L"]): SetupQu
   return { cycle: 5, board, active: "I", hold: "O", next, holdAvailable: true };
 }
 
-function source(plan: Cycle5AdvancedOqbPlan, catalog: SetupVariant[]): Cycle5AdvancedOqbPolicySource {
-  const bundle: Cycle5AdvancedPolicyBundle = {
+function source(plan: Cycle5AdvancedOqbPlan, catalog: SetupVariant[]) {
+  const policy: Cycle5AdvancedPolicyBundle = {
     schemaVersion: 3,
     cycle: 5,
     classId: "test",
     entries: [plan],
   };
-  return { bundle, catalog, sourceId: "test:selected" };
+  return compileCycle5AdvancedOqb({
+    kind: "cycle5-advanced", cycle: 5, active: true, bundleId: "test:selected", policy, catalog,
+  });
 }
 
-const realTiSource: Cycle5AdvancedOqbPolicySource = {
-  bundle: normalizeSelectedCycle5AdvancedPolicy(rawTiPolicy, "promoted:ti-test"),
+const realTiSource = compileCycle5AdvancedOqb({
+  kind: "cycle5-advanced", cycle: 5, active: true, bundleId: "promoted:ti-test",
+  policy: normalizeSelectedCycle5AdvancedPolicy(rawTiPolicy, "promoted:ti-test"),
   catalog: rawTiSetups as unknown as SetupVariant[],
-  sourceId: "promoted:ti-test",
-};
+});
 
-const realOiSource: Cycle5AdvancedOqbPolicySource = {
-  bundle: normalizeSelectedCycle5AdvancedPolicy(rawOiPolicy, "promoted:oi-test"),
+const realOiSource = compileCycle5AdvancedOqb({
+  kind: "cycle5-advanced", cycle: 5, active: true, bundleId: "promoted:oi-test",
+  policy: normalizeSelectedCycle5AdvancedPolicy(rawOiPolicy, "promoted:oi-test"),
   catalog: rawOiSetups as unknown as SetupVariant[],
-  sourceId: "promoted:oi-test",
-};
+});
 
 function setupById(id: string): SetupVariant {
   const value = realTiSource.catalog.find((entry) => entry.id === id);
@@ -173,7 +175,7 @@ describe("shared OQB progress projection", () => {
     const result = resolveOqbProgress({
       selectedCandidate: candidate(precondition, plan.id),
       query: query(board),
-      policyOverride: source(plan, [precondition, shadow]),
+      plans: [source(plan, [precondition, shadow])],
     });
 
     expect(result.status).toBe("continuation");
@@ -192,7 +194,7 @@ describe("shared OQB progress projection", () => {
     const result = resolveOqbProgress({
       selectedCandidate: candidate(precondition, "reveal-plan"),
       query: query(createBoard()),
-      policyOverride: source(revealPlan(), [precondition, continuation]),
+      plans: [source(revealPlan(), [precondition, continuation])],
     });
     expect(result).toMatchObject({
       status: "precondition",
@@ -209,7 +211,7 @@ describe("shared OQB progress projection", () => {
     const result = resolveOqbProgress({
       selectedCandidate: candidate(precondition, "reveal-plan"),
       query: query(board),
-      policyOverride: source(revealPlan(), [precondition, continuation]),
+      plans: [source(revealPlan(), [precondition, continuation])],
     });
     expect(result).toMatchObject({
       status: "continuation",
@@ -241,7 +243,7 @@ describe("shared OQB progress projection", () => {
     const result = resolveOqbProgress({
       selectedCandidate: candidate(precondition, "hidden-plan"),
       query: query(board, ["L", "J", "S", "T", "O"]),
-      policyOverride: source(plan, [precondition, continuation]),
+      plans: [source(plan, [precondition, continuation])],
     });
     expect(result).toMatchObject({
       status: "continuation",
@@ -263,7 +265,7 @@ describe("shared OQB progress projection", () => {
     const result = resolveOqbProgress({
       selectedCandidate: candidate(selected, "reveal-plan"),
       query: query(boardForSetup(selected), ["S", "Z", "T", "O", mirrored ? "J" : "L"]),
-      policyOverride: source(revealPlan(), [precondition, continuation]),
+      plans: [source(revealPlan(), [precondition, continuation])],
     });
     expect(result.status).toBe("continuation");
     if (result.status !== "continuation") throw new Error("Expected compatible physical continuations");
@@ -291,7 +293,7 @@ describe("shared OQB progress projection", () => {
       const result = resolveOqbProgress({
         selectedCandidate: candidate(precondition, plan.id),
         query: query(boardForSetup(precondition)),
-        policyOverride: source(plan, [precondition, continuation, invalid]),
+        plans: [source(plan, [precondition, continuation, invalid])],
       });
       expect(result).toMatchObject({
         status: "unresolved",
@@ -312,7 +314,7 @@ describe("shared OQB progress projection", () => {
     expect(resolveOqbProgress({
       selectedCandidate: candidate(precondition, "reveal-plan"),
       query: query(boardForSetup(precondition)),
-      policyOverride: source(revealPlan(), [precondition, continuation]),
+      plans: [source(revealPlan(), [precondition, continuation])],
     })).toMatchObject({
       status: "unresolved",
       reason: "continuation-geometry-missing-or-incompatible",
@@ -327,7 +329,7 @@ describe("shared OQB progress projection", () => {
     const result = resolveOqbProgress({
       selectedCandidate: candidate(selectedPrecondition, "reveal-plan"),
       query: query(board, ["Z", "S", "T", "O", "J"]),
-      policyOverride: source(revealPlan(), [sourcePrecondition, continuation]),
+      plans: [source(revealPlan(), [sourcePrecondition, continuation])],
     });
     expect(result.status).toBe("continuation");
     if (result.status !== "continuation") return;
@@ -355,7 +357,7 @@ describe("shared OQB progress projection", () => {
     const first = resolveOqbProgress({
       selectedCandidate: candidate(precondition, plan.id),
       query: query(firstBoard, ["T", "O", "L", "J", "S"]),
-      policyOverride: source(plan, catalog),
+      plans: [source(plan, catalog)],
     });
     expect(first).toMatchObject({ status: "continuation", branchId: "first-s" });
     if (first.status !== "continuation") return;
@@ -369,7 +371,7 @@ describe("shared OQB progress projection", () => {
     const nested = resolveOqbProgress({
       selectedCandidate: threePieceCandidate,
       query: query(checkpointBoard, ["T", "O", "L", "J", "Z"]),
-      policyOverride: source(plan, catalog),
+      plans: [source(plan, catalog)],
     });
     expect(nested).toMatchObject({
       status: "continuation",
@@ -396,7 +398,7 @@ describe("shared OQB progress projection", () => {
     const result = resolveOqbProgress({
       selectedCandidate: candidate(threePiece, plan.id, "first-s"),
       query: query(checkpointBoard, ["T", "O", "L", "J", "L"]),
-      policyOverride: source(plan, [precondition, threePiece]),
+      plans: [source(plan, [precondition, threePiece])],
     });
     expect(result).toMatchObject({ status: "continuation", branchId: "second-fallback" });
     if (result.status !== "continuation") return;
@@ -416,7 +418,7 @@ describe("shared OQB progress projection", () => {
       const first = resolveOqbProgress({
         selectedCandidate: candidate(precondition, planId),
         query: query(boardForSetup(precondition), ["T", "O", "L", "J", firstPiece]),
-        policyOverride: realTiSource,
+        plans: [realTiSource],
       });
       expect(first.status).toBe("continuation");
       if (first.status !== "continuation") return;
@@ -426,7 +428,7 @@ describe("shared OQB progress projection", () => {
       const second = resolveOqbProgress({
         selectedCandidate: checkpoint,
         query: query(boardForSetup(checkpoint.setup), ["T", "O", "L", "J", secondPiece]),
-        policyOverride: realTiSource,
+        plans: [realTiSource],
       });
       expect(second).toMatchObject({ status: "continuation" });
       if (second.status !== "continuation") return;
@@ -444,7 +446,7 @@ describe("shared OQB progress projection", () => {
     const slowFallback = resolveOqbProgress({
       selectedCandidate: candidate(slowCheckpoint, slowPlanId, "ti5-toi-lj-slow-o-branch-1"),
       query: query(boardForSetup(slowCheckpoint), ["T", "O", "L", "J", "L"]),
-      policyOverride: realTiSource,
+      plans: [realTiSource],
     });
     expect(slowFallback).toMatchObject({ status: "continuation" });
     if (slowFallback.status === "continuation") {
@@ -458,7 +460,7 @@ describe("shared OQB progress projection", () => {
     const solution = resolveOqbProgress({
       selectedCandidate: candidate(tljioCheckpoint, tljioPlanId, nestedBranchId),
       query: query(boardForSetup(tljioCheckpoint), ["T", "L", "J", "I", "S"]),
-      policyOverride: realTiSource,
+      plans: [realTiSource],
     });
     expect(solution).toMatchObject({ status: "continuation" });
     if (solution.status === "continuation") {
@@ -470,7 +472,7 @@ describe("shared OQB progress projection", () => {
     const fallback = resolveOqbProgress({
       selectedCandidate: candidate(tljioCheckpoint, tljioPlanId, nestedBranchId),
       query: query(boardForSetup(tljioCheckpoint), ["T", "L", "J", "I", "Z"]),
-      policyOverride: realTiSource,
+      plans: [realTiSource],
     });
     expect(fallback).toMatchObject({ status: "continuation" });
     if (fallback.status === "continuation") {
@@ -486,7 +488,7 @@ describe("shared OQB progress projection", () => {
       const result = resolveOqbProgress({
         selectedCandidate: candidate(precondition, planId),
         query: query(boardForSetup(precondition), ["T", "O", "I", "L", revealedPiece]),
-        policyOverride: realOiSource,
+        plans: [realOiSource],
       });
 
       expect(result).toMatchObject({
@@ -504,7 +506,7 @@ describe("shared OQB progress projection", () => {
     const result = resolveOqbProgress({
       selectedCandidate: candidate(precondition, planId),
       query: query(boardForSetup(precondition), ["O", "I", "L", "J", "T"]),
-      policyOverride: realOiSource,
+      plans: [realOiSource],
     });
 
     expect(result).toMatchObject({
@@ -522,7 +524,7 @@ describe("shared OQB progress projection", () => {
     const first = resolveOqbProgress({
       selectedCandidate: candidate(mirroredPrecondition, planId),
       query: query(boardForSetup(mirroredPrecondition), ["T", "O", "J", "L", "Z"]),
-      policyOverride: realTiSource,
+      plans: [realTiSource],
     });
     expect(first.status).toBe("continuation");
     if (first.status !== "continuation") return;
@@ -530,7 +532,7 @@ describe("shared OQB progress projection", () => {
     const second = resolveOqbProgress({
       selectedCandidate: checkpoint,
       query: query(boardForSetup(checkpoint.setup), ["T", "O", "J", "L", "S"]),
-      policyOverride: realTiSource,
+      plans: [realTiSource],
     });
     expect(second).toMatchObject({
       status: "continuation",
@@ -549,7 +551,7 @@ describe("shared OQB progress projection", () => {
     const result = resolveOqbProgress({
       selectedCandidate: candidate(precondition, "reveal-plan"),
       query: query(board, ["S", "Z", "L", "J", "T"]),
-      policyOverride: source(revealPlan(), [precondition]),
+      plans: [source(revealPlan(), [precondition])],
     });
     expect(result).toMatchObject({ status: "unresolved", reason: "branch-not-matched" });
   });
@@ -567,7 +569,7 @@ describe("shared OQB progress projection", () => {
     const result = resolveOqbProgress({
       selectedCandidate: candidate(precondition),
       query: query(createBoard()),
-      policyOverride: source(differentPlan, [precondition]),
+      plans: [source(differentPlan, [precondition])],
       policyProvider: provider,
     });
     expect(result.status).toBe("no-follow-up");
@@ -613,7 +615,7 @@ describe("conditional mirror policy basis", () => {
     const mirrored = mirrorSetup(pre);
     const result = resolveOqbProgress({ selectedCandidate: candidate(mirrored, plan.id),
       query: query(boardForSetup(mirrored), ["T", "O", "I", "L", "J"]),
-      policyOverride: source(plan, [pre, continuation]),
+      plans: [source(plan, [pre, continuation])],
     });
     expect(result).toMatchObject({ status: "continuation", observation: { piece: "J" },
       continuations: [{ displayName: "continuation (Hold Z)", transform: "mirror-x" }] });
@@ -628,7 +630,7 @@ describe("conditional mirror policy basis", () => {
     const mirrored = mirrorSetup(three);
     const result = resolveOqbProgress({ selectedCandidate: candidate(mirrored, plan.id, "first-s"),
       query: query(boardForSetup(mirrored), ["T", "O", "I", "L", "Z"]),
-      policyOverride: source(plan, [pre, three, solution]),
+      plans: [source(plan, [pre, three, solution])],
     });
     expect(result).toMatchObject({ status: "continuation", branchId: "second-z", observation: { piece: "Z" },
       continuations: [{ transform: "identity", setup: { id: "solution" } }] });
@@ -643,7 +645,7 @@ describe("conditional mirror policy basis", () => {
     const mirrored = mirrorSetup(three);
     const result = resolveOqbProgress({ selectedCandidate: candidate(mirrored, plan.id, "first-s"),
       query: query(boardForSetup(mirrored), ["T", "O", "I", "J", "L"]),
-      policyOverride: source(plan, [three]),
+      plans: [source(plan, [three])],
     });
     expect(result).toMatchObject({ status: "continuation", branchId: "second-fallback" });
     if (result.status !== "continuation") return;

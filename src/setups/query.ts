@@ -15,7 +15,6 @@ import {
 } from "./core/candidates";
 import { fitsPieceMultiset, sortedSignature } from "./core/pieces";
 import { canonicalSourceSetupId, isMirroredRuntimeVariant } from "./core/setupIdentity";
-import { setupPolicyForCycle, setupsForCycle3Class } from "./catalog";
 import { cycle1QueueContext, isNormalCycle1Context } from "./cycle1Context";
 import {
   cycle1AdvancedQbCatalogForEntry,
@@ -52,7 +51,6 @@ import { canonicalLabeledMirrorGeometryKey } from "./logicalGrouping";
 import { mirrorPiece, mirrorSetup } from "./mirror";
 import { expandEquivalentPlacementVariants } from "./placementVariants";
 import { isSolutionShadowSetup, type SetupVariant } from "./schema";
-import { setupGeometryProgress } from "./setupGeometryProgress";
 import { promotedRegistry } from "./registry/promoted";
 import { catalogForBundle } from "./registry/projection";
 import {
@@ -100,6 +98,7 @@ export {
   splitsSetupCandidatesByPieceCount,
   THREE_P_CANDIDATE_LIMIT,
 } from "./core/candidates";
+export { resolveCycle3StagedSetup, type StagedSetupResolution } from "./oqb/progress";
 
 export interface SetupQuery {
   cycle: Cycle;
@@ -142,16 +141,6 @@ export interface SetupCandidate {
   goodSavePercent?: number;
   /** Non-persisted source identity, when exposed by the registry entry. */
   recommendationSource?: RecommendationSourceIdentity;
-}
-
-export interface StagedSetupResolution {
-  ruleId: string;
-  branchId: string;
-  observation: Piece[];
-  action: "extend-setup" | "solve-from-precondition";
-  instruction: string;
-  /** Policy-selected authoritative full geometry. No placement-order plan is derived here. */
-  continuation?: SetupVariant;
 }
 
 /**
@@ -230,70 +219,6 @@ function enforceCycle3BuildabilityFallback(
     return rules.every((rule) =>
       !rule.initialEligibility!.requiresUnbuildableSetupIds!.some((id) => buildableIds.has(id)));
   });
-}
-
-function compatibleContinuationGeometry(setup: SetupVariant, board: Board): SetupVariant | null {
-  if (isSolutionShadowSetup(setup)) return setup;
-  const progress = setupGeometryProgress(setup, board);
-  return progress.status === "in-progress" ? setup : null;
-}
-
-export function cycle3StagedPreconditionRule(
-  query: SetupQuery,
-  precondition: SetupVariant,
-): SetupSelectionRule | null {
-  if (query.cycle !== 3) return null;
-  const sourceId = canonicalSourceSetupId(precondition);
-  const classPiece: Piece | null = sourceId.startsWith("cycle3-extra-t-") ? "T" : query.hold;
-  if (!classPiece) return null;
-  const policy = setupPolicyForCycle(3, classPiece);
-  return stagedRules(policy).find((candidate) => candidate.preconditionSetupIds?.includes(sourceId)) ?? null;
-}
-
-/**
- * 공통 2P/3P 선행 셋업이 완성된 직후, 현재 보이는 NEXT 꼬리에서 다음 가방
- * prefix를 읽어 QB/OQB의 연장 geometry 또는 즉시 해법 전환을 결정한다.
- */
-export function resolveCycle3StagedSetup(
-  query: SetupQuery,
-  precondition: SetupVariant,
-): StagedSetupResolution | null {
-  const sourceId = canonicalSourceSetupId(precondition);
-  const classPiece: Piece | null = sourceId.startsWith("cycle3-extra-t-") ? "T" : query.hold;
-  if (!classPiece) return null;
-  const rule = cycle3StagedPreconditionRule(query, precondition);
-  if (!rule || query.next.length < rule.observation.length) return null;
-
-  const visibleObservation = query.next.slice(-rule.observation.length);
-  const sourceObservation = isMirroredRuntimeVariant(precondition)
-    ? visibleObservation.map(mirrorPiece)
-    : visibleObservation;
-  const branch = rule.branches.find(({ when }) => conditionMatches(when, sourceObservation));
-  const outcome = branch ?? rule.default;
-  if (!outcome?.stagedAction) return null;
-  const instruction = outcome.instruction
-    ?? (outcome.stagedAction === "extend-setup" ? "Continue to the conditional setup." : "Use the solve from the completed base setup.");
-  const base = {
-    ruleId: rule.id,
-    branchId: branch?.id ?? "default",
-    observation: visibleObservation,
-    action: outcome.stagedAction,
-    instruction,
-  } as const;
-  if (outcome.stagedAction === "solve-from-precondition") return base;
-
-  const continuationIds = new Set(outcome.continuationSetupIds ?? []);
-  const classCatalog = setupsForCycle3Class(classPiece);
-  const continuations: SetupVariant[] = [];
-  for (const setup of classCatalog) {
-    if (!continuationIds.has(canonicalSourceSetupId(setup))) continue;
-    const continuation = compatibleContinuationGeometry(setup, query.board);
-    if (continuation) continuations.push(continuation);
-  }
-  const continuation = continuations.sort((left, right) =>
-    compareScoreValues(candidateScore(left), candidateScore(right))
-      || left.id.localeCompare(right.id))[0];
-  return { ...base, continuation };
 }
 
 export interface RecommendationCatalogSearch {
