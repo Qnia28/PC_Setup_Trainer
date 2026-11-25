@@ -51,6 +51,10 @@ import { canonicalLabeledMirrorGeometryKey } from "./logicalGrouping";
 import { mirrorPiece, mirrorSetup } from "./mirror";
 import { expandEquivalentPlacementVariants } from "./placementVariants";
 import { isSolutionShadowSetup, type SetupVariant } from "./schema";
+import { runRecipe } from "./recommend/executor";
+import { stageBRecipes } from "./recommend/recipes";
+import { adaptStageBRegistry } from "./recommend/registryAdapter";
+import { searchCatalog, type RecommendationCatalogSearch as RecipeCatalogSearch } from "./recommend/search";
 import { promotedRegistry } from "./registry/promoted";
 import { catalogForBundle } from "./registry/projection";
 import {
@@ -221,18 +225,11 @@ function enforceCycle3BuildabilityFallback(
   });
 }
 
-export interface RecommendationCatalogSearch {
-  catalog: readonly SetupVariant[];
-  query: SetupQuery;
+export interface RecommendationCatalogSearch extends RecipeCatalogSearch {
+  runner?: "recipe";
   policy?: StructuredSetupPolicy;
   policyPrefix?: Piece[];
   policyCatalog?: readonly SetupVariant[];
-  placeableNextCount?: number;
-  candidateLimit?: number;
-  scoreForSetup?: (setup: SetupVariant) => readonly number[];
-  /** Data-domain cycle when it differs from the live game phase (Cycle 8 uses game Cycle 1). */
-  setupCycle?: number;
-  source?: RecommendationSourceIdentity;
 }
 
 export interface SingleStageRecommendationPlan {
@@ -399,6 +396,7 @@ export function singleStageRecommendationPlan(
 }
 
 function executeRecommendationSearchSync(search: RecommendationCatalogSearch): SetupCandidate[] {
+  if (search.runner === "recipe") return searchCatalog(search);
   const candidates = queryCatalogInternal(
     search.catalog,
     search.query,
@@ -682,10 +680,27 @@ function* cycle7TwoPlusTwoProgram(
   }).sort(compareScores);
 }
 
-export function* recommendationProgram(
+export function recommendationProgram(
   query: SetupQuery,
   registry: BundleRegistry = promotedRegistry(),
 ): RecommendationProgram {
+  return recommendationProgramDuringMigration(query, registry, true);
+}
+
+/** Reference path for temporary migration parity tests. */
+export function legacyRecommendationProgram(query: SetupQuery, registry: BundleRegistry = promotedRegistry()): RecommendationProgram {
+  return recommendationProgramDuringMigration(query, registry, false);
+}
+
+function* recommendationProgramDuringMigration(
+  query: SetupQuery,
+  registry: BundleRegistry,
+  useRecipes: boolean,
+): RecommendationProgram {
+  const { cycle } = query;
+  if (useRecipes && (cycle === 3 || cycle === 4 || cycle === 6)) {
+    return yield* runRecipe(query, adaptStageBRegistry(registry), stageBRecipes[cycle]);
+  }
   if (query.cycle === 1) {
     const context = cycle1QueueContext(query);
     if (context?.classificationMode === "replacement-cycle" && context.replacement) {
@@ -948,6 +963,7 @@ export function* recommendationProgram(
       yield createStageOperation("primary", candidates, true);
       return candidates;
     }
+    if (useRecipes) return yield* runRecipe(query, adaptStageBRegistry(registry), stageBRecipes[1]);
   }
   if (query.cycle === 4 && isBoardEmpty(query.board)) {
     const oqbBundle = bundlesFor(registry, 4, "cycle4-no-sz-oqb")[0];

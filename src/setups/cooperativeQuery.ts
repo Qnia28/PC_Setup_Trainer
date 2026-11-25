@@ -5,6 +5,7 @@ import {
   type SetupQuery,
 } from "./query";
 import type { CooperativeSearchControl } from "./reachability";
+import { searchCatalogCooperative } from "./recommend/search";
 import type { BundleRegistry } from "./registry/types";
 
 export type { RecommendationStage, StagedRecommendationResult } from "./query";
@@ -30,6 +31,10 @@ export async function querySetupsStagedCooperative(
       continue;
     }
     const search = cursor.value.search;
+    if (search.runner === "recipe") {
+      cursor = program.next(await searchCatalogCooperative(search, control));
+      continue;
+    }
     const rawCandidates = await queryCatalogCooperative(
       search.catalog,
       search.query,
