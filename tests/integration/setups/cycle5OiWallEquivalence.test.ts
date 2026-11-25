@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { createBoard, placeCells } from "../../../src/engine/board";
 import type { Piece } from "../../../src/engine/types";
-import { loadSetupTestCatalog, promotedSetupTestCatalogs } from "../../../src/setupTest/catalogSources";
 import { querySetupsStagedCooperative } from "../../../src/setups/cooperativeQuery";
 import { promotedCycle5AdvancedBundleForPair } from "../../../src/setups/cycle5AdvancedCatalog";
 import { oqbContinuationCandidates, resolveOqbProgress } from "../../../src/setups/oqbProgress";
 import { promotedOqbProgressProvider } from "../../../src/setups/promotedOqbProgressProvider";
 import { querySetups, type SetupQuery } from "../../../src/setups/query";
+import { selectPromotedFile } from "../../../src/setups/registry/promoted";
 import type { SetupVariant } from "../../../src/setups/schema";
 import { setupGeometryProgress } from "../../../src/setups/setupGeometryProgress";
 
 const planId = "oi5-advanced-oqb-tsz-lj-tip";
+const oiPath = "QB/cycle-5-advanced-oi-setups.json";
 
 function wallX(setup: SetupVariant): number {
   const cells = setup.placements.find(({ piece }) => piece === "I")!.cells;
@@ -114,10 +115,8 @@ describe("Cycle 5 OI equivalent wall-I play areas", () => {
     },
   );
 
-  it("expands both walls on demand from the unexpanded Setup Test catalog", async () => {
-    const descriptor = promotedSetupTestCatalogs.find(({ setupPath }) =>
-      setupPath === "QB/cycle-5-advanced-oi-setups.json")!;
-    const registry = await loadSetupTestCatalog(descriptor);
+  it("expands both walls on demand from the unexpanded selected catalog", () => {
+    const registry = selectPromotedFile(oiPath);
     expect(registry[0].catalog.some(({ derivedVariant }) => derivedVariant === "translation")).toBe(false);
     const query: SetupQuery = {
       cycle: 5, board: createBoard(), hold: "O", active: "I", next: ["T", "S", "Z", "L", "J"], includeAllForms: true,
@@ -127,10 +126,8 @@ describe("Cycle 5 OI equivalent wall-I play areas", () => {
     expect(initial.map(({ setup }) => wallX(setup)).sort()).toEqual([0, 9]);
   });
 
-  it("does not apply the selected OI file to a queue routed to another class", async () => {
-    const descriptor = promotedSetupTestCatalogs.find(({ setupPath }) =>
-      setupPath === "QB/cycle-5-advanced-oi-setups.json")!;
-    const registry = await loadSetupTestCatalog(descriptor);
+  it("does not apply the selected OI file to a queue routed to another class", () => {
+    const registry = selectPromotedFile(oiPath);
     const query: SetupQuery = { cycle: 5, board: createBoard(), hold: "T", active: "O", next: ["O", "T", "S", "L", "J"] };
     expect(querySetups(query, registry)).toEqual([]);
   });

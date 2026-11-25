@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createBoard } from "../../../src/engine/board";
-import { loadSetupTestCatalog, promotedSetupTestCatalogs } from "../../../src/setupTest/catalogSources";
 import { querySetupsStagedCooperative, type StagedRecommendationResult } from "../../../src/setups/cooperativeQuery";
 import { queryCatalog, querySetups, type SetupQuery } from "../../../src/setups/query";
 import { matchingCycle5AdvancedEntries, type Cycle5AdvancedPolicyBundle } from "../../../src/setups/cycle5AdvancedPolicy";
+import { selectPromotedFile } from "../../../src/setups/registry/promoted";
 import type { BundleRegistry } from "../../../src/setups/registry/types";
 import rawCycle5AdvancedOiPolicy from "../../../setups/QB/cycle-5-advanced-oi-policy.json";
 import rawCycle5AdvancedOiSetups from "../../../setups/QB/cycle-5-advanced-oi-setups.json";
@@ -40,7 +40,7 @@ describe("staged cooperative recommendation orchestration", () => {
     },
   );
 
-  it("uses the operational Cycle 1 QB policy when only its promoted file is selected", async () => {
+  it("uses the operational Cycle 1 QB policy when only its promoted file is selected", () => {
     const query: SetupQuery = {
       cycle: 1,
       board: createBoard(),
@@ -48,13 +48,12 @@ describe("staged cooperative recommendation orchestration", () => {
       active: "O",
       next: ["J", "L", "T", "I", "Z"],
     };
-    const descriptor = promotedSetupTestCatalogs.find(({ setupPath }) =>
-      setupPath === "QB/cycle-1-advanced-qb-setups.json")!;
-    const registry = await loadSetupTestCatalog(descriptor);
+    const path = "QB/cycle-1-advanced-qb-setups.json";
+    const registry = selectPromotedFile(path);
     const selected = querySetups(query, registry);
     const operationalQb = querySetups(query).filter(({ qbCondition }) => qbCondition !== undefined);
     expect(selected.map(({ recommendationSource, ...candidate }) => {
-      expect(recommendationSource).toEqual({ bundleId: descriptor.id, kind: "cycle1-advanced-qb" });
+      expect(recommendationSource).toEqual({ bundleId: `promoted:${path}`, kind: "cycle1-advanced-qb" });
       return candidate;
     })).toEqual(operationalQb);
     expect(selected.map(({ qbCondition }) => qbCondition)).toEqual(["Cycle 1 ZS QB"]);

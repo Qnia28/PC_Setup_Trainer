@@ -899,7 +899,7 @@ function resolveCycle8Progress(input: OqbProgressInput): OqbProgressResult {
   };
 }
 
-/** Pure recommendation-domain projection for setup_test Play 0P. */
+/** Pure recommendation-domain projection of staged OQB progress. */
 export function resolveOqbProgress(input: OqbProgressInput): OqbProgressResult {
   const cycle8Replacement = input.query.cycle === 1 && input.selectedCandidate.setup.cycle === 8;
   if (input.query.cycle !== input.selectedCandidate.setup.cycle && !cycle8Replacement) {

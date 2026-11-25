@@ -1,6 +1,5 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
-import { setupTestVitePlugin } from "./vite/setupTestVitePlugin";
 import { sfinderHighsEsmPlugin } from "./vite/sfinderHighsEsmPlugin";
 import { sfinderNoticesPlugin } from "./vite/sfinderNoticesPlugin";
 
@@ -31,10 +30,10 @@ export default defineConfig({
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Embedder-Policy": "require-corp",
   } },
-  plugins: [sfinderHighsEsmPlugin(), sfinderNoticesPlugin(), sfinderRoutePlugin(), setupTestVitePlugin(), react()],
+  plugins: [sfinderHighsEsmPlugin(), sfinderNoticesPlugin(), sfinderRoutePlugin(), react()],
   // Limit dependency discovery to the declared HTML entry points.
   optimizeDeps: {
-    entries: ["index.html", "replay.html", "licence.html", "solver.html", "sfinder.html", "setup_test.html", "dictionary.html", "practice.html"],
+    entries: ["index.html", "replay.html", "licence.html", "solver.html", "sfinder.html", "dictionary.html", "practice.html"],
   },
   build: {
     rollupOptions: {
@@ -44,7 +43,6 @@ export default defineConfig({
         licence: "licence.html",
         solver: "solver.html",
         sfinder: "sfinder.html",
-        setupTest: "setup_test.html",
         dictionary: "dictionary.html",
         practice: "practice.html",
       },

@@ -4,7 +4,6 @@ import { encoder, Field } from "tetris-fumen";
 import { SolverApp } from "../../src/solverPage/SolverApp";
 import { FumenClipboardInput } from "../../src/solverPage/FumenClipboardInput";
 import { ReplayApp } from "../../src/replay/ReplayApp";
-import { SetupTestApp } from "../../src/setupTest/SetupTestApp";
 import { SettingsPanel } from "../../src/input/SettingsPanel";
 import { GameSession } from "../../src/engine/game";
 import { encodeReplayCode } from "../../src/replay/format";
@@ -12,7 +11,6 @@ import { createReplayV3Data } from "../../src/replay/qpcr3";
 
 const mocks = vi.hoisted(() => ({
   solve: vi.fn(), controllers: [] as { destroy: ReturnType<typeof vi.fn> }[],
-  start: vi.fn(), cancel: vi.fn(),
 }));
 vi.mock("../../src/solver/workerClient", () => ({
   viteWorkerFactory: vi.fn(),
@@ -25,21 +23,11 @@ vi.mock("../../src/input/controller", () => ({ InputController: class {
 vi.mock("../../src/replay/recommendationPool", () => ({ ReplayRecommendationPool: class {
   warm() {} dispose() {} cancelAll() {} request() { return () => {}; }
 } }));
-vi.mock("../../src/setups/recommendationWorkerClient", () => ({
-  RecommendationRequestCancelled: class extends Error {},
-  RecommendationWorkerSlot: class { start = mocks.start; dispose() {} },
-}));
-vi.mock("../../src/setupTest/catalogSources", () => ({
-  promotedSetupTestCatalogs: [{ id: "synthetic", label: "Synthetic", cycle: 4, group: "promoted", variant: "general", setupPath: "synthetic.json" }],
-  fetchDraftSetupTestCatalogs: async () => [],
-  loadSetupTestCatalog: async () => [],
-}));
 
 let tree: ReactTestRenderer;
 beforeEach(() => {
   mocks.controllers.length = 0;
   mocks.solve.mockReset().mockImplementation(async (kind) => kind === "warmup" ? { ready: true } : { fumen: null });
-  mocks.start.mockReset(); mocks.cancel.mockReset();
   vi.stubGlobal("window", { location: { href: "http://localhost/replay.html", pathname: "/replay.html" },
     addEventListener: vi.fn(), removeEventListener: vi.fn() });
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: vi.fn(), removeItem: vi.fn() });
@@ -100,35 +88,5 @@ describe("review UI regressions (mounted React, no browser)", () => {
     const count = mocks.controllers.length;
     await act(async () => { tree.root.findByType(SettingsPanel).props.onClose(); });
     expect(mocks.controllers.length).toBe(count + 1);
-  });
-
-  it.each(["queue", "hold"])("discards selected and late recommendations after %s edits, then starts free practice", async (change) => {
-    let deliver!: (stage: unknown) => void;
-    let finish!: () => void;
-    mocks.start.mockImplementation((_input, callback) => {
-      deliver = callback;
-      return { cancel: mocks.cancel, done: new Promise<void>(resolve => { finish = resolve; }) };
-    });
-    await act(async () => { tree = create(<SetupTestApp />); });
-    await act(async () => { void tree.root.findByType("form").props.onSubmit({ preventDefault() {} }); });
-    const stage = { complete: false, candidates: [{ setup: { id: "old", displayName: "Old candidate", cycle: 4,
-      family: "test", pieceSignature: [], placements: [], difficulty: 1, reviewStatus: "reviewed" }, score: 0 }] };
-    await act(async () => { deliver(stage); });
-    expect(text()).toContain("Old candidate");
-    await act(async () => {
-      if (change === "hold") tree.root.findByProps({ className: "setup-test-hold" }).findByType("input").props.onChange({ target: { checked: false } });
-      else {
-        const input = tree.root.findByProps({ className: "setup-test-bags" }).findAllByType("input")[0]!;
-        input.props.onChange({ target: { value: input.props.value.split("").reverse().join("") } });
-      }
-    });
-    expect(mocks.cancel).toHaveBeenCalled();
-    await act(async () => { deliver({ ...stage, complete: true }); });
-    expect(text()).not.toContain("Old candidate");
-    await act(async () => { finish(); });
-    expect(text()).toContain("Recommendations not run");
-    await act(async () => { button("Play 0P").props.onClick(); });
-    expect(text()).toContain("Playable 0P practice");
-    expect(text()).not.toContain("Old candidate");
   });
 });
