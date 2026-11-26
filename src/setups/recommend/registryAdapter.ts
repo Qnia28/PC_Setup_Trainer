@@ -1,5 +1,5 @@
 import { formatPieceSetForDisplay } from "../../engine/pieceDisplay";
-import type { Piece } from "../../engine/types";
+import type { Cycle, Piece } from "../../engine/types";
 import { candidateScore } from "../core/candidates";
 import { fitsPieceMultiset, piecePairKey, sortedSignature } from "../core/pieces";
 import { canonicalSetupGeometryId, canonicalSourceSetupId, isMirroredRuntimeVariant } from "../core/setupIdentity";
@@ -150,21 +150,21 @@ function projectCycle1QbRefs(
 function adaptStructured(bundle: BundleOf<"structured">): RecipeBundle {
   const ir = convertStructured(bundle);
   const { cycle, policy, route } = bundle;
+  const profile = structuredProfiles[cycle];
+  const { fitsBuildPool, followingBagLength } = profile;
   return {
     ...bundle,
     prepare: ({ query, view }) => {
       const projected = catalogForBundle(bundle);
       const buildPool = [...view.build.pieces];
-      const annotationCatalog = cycle === 3 ? cycle3InitialCatalog(projected, ir.structured, view.windows) : projected;
-      const catalog = cycle === 2 ? projected.filter((setup) => fitsCycle2BuildPool(setup, buildPool, policy))
-        : cycle === 3 ? annotationCatalog.filter((setup) => fitsCycle3BuildPool(setup, buildPool))
-          : cycle === 4 ? projected.filter((setup) => fitsCycle4BuildPool(setup, buildPool))
-          : cycle === 5 ? projected.filter((setup) => setup.cycle === 5 && fitsCycle5BuildPool(setup, buildPool))
-          : cycle === 6 ? projected.filter((setup) => fitsCycle6BuildPool(setup, buildPool))
-          : cycle === 7 ? projected.filter((setup) => fitsCycle7BuildPool(setup, buildPool, policy)) : projected;
-      const following = cycle === 2 && query.hold !== null
-        ? resolveWindow(view.windows, { base: "following-bag", length: 3 }) : undefined;
-      const windows = cycle === 2 ? { ...view.windows, "following-bag": following } : view.windows;
+      const annotationCatalog = profile.selectAnnotationCatalog?.(projected, ir.structured, view.windows) ?? projected;
+      const catalog = fitsBuildPool
+        ? annotationCatalog.filter((setup) => fitsBuildPool(setup, buildPool, policy)) : annotationCatalog;
+      const windows = followingBagLength === undefined ? view.windows : {
+        ...view.windows,
+        "following-bag": query.hold !== null
+          ? resolveWindow(view.windows, { base: "following-bag", length: followingBagLength }) : undefined,
+      };
       const search: RecommendationCatalogSearch = {
         catalog,
         query: { ...query, next: [...view.build.searchNext] },
@@ -173,15 +173,44 @@ function adaptStructured(bundle: BundleOf<"structured">): RecipeBundle {
       };
       return [{
         search,
-        initialEligibility: cycle === 3 ? ir.structured?.initialEligibility : undefined,
-        decorate: cycle === 4 ? withReason(cycle4ClassReason(view.classKey!))
-          : cycle === 5 ? cycle5StandardReasons(view)
-          : cycle === 6 && route ? withReason(`Classified as Cycle 6 No ${route.classKey} from the first six pieces.`)
-            : undefined,
+        initialEligibility: profile.useInitialEligibility ? ir.structured?.initialEligibility : undefined,
+        decorate: profile.decorate?.(view, route),
       }];
     },
   };
 }
+
+interface StructuredProfile {
+  fitsBuildPool?: (setup: SetupVariant, pool: Piece[], policy: BundleOf<"structured">["policy"]) => boolean;
+  selectAnnotationCatalog?: typeof cycle3InitialCatalog;
+  followingBagLength?: number;
+  useInitialEligibility?: true;
+  decorate?: (view: QueueView, route: BundleOf<"structured">["route"]) => TierSearch["decorate"];
+}
+
+const structuredProfiles: Record<Cycle, StructuredProfile> = {
+  1: {},
+  2: { fitsBuildPool: fitsCycle2BuildPool, followingBagLength: 3 },
+  3: {
+    fitsBuildPool: fitsCycle3BuildPool,
+    selectAnnotationCatalog: cycle3InitialCatalog,
+    useInitialEligibility: true,
+  },
+  4: {
+    fitsBuildPool: fitsCycle4BuildPool,
+    decorate: (view) => withReason(cycle4ClassReason(view.classKey!)),
+  },
+  5: {
+    fitsBuildPool: (setup, pool) => setup.cycle === 5 && fitsCycle5BuildPool(setup, pool),
+    decorate: cycle5StandardReasons,
+  },
+  6: {
+    fitsBuildPool: fitsCycle6BuildPool,
+    decorate: (_view, route) =>
+      route ? withReason(`Classified as Cycle 6 No ${route.classKey} from the first six pieces.`) : undefined,
+  },
+  7: { fitsBuildPool: fitsCycle7BuildPool },
+};
 
 function adaptCycle2Qb(bundle: BundleOf<"cycle2-qb">): RecipeBundle {
   let byPool: ReturnType<typeof indexCycle2QbPaths> | undefined;
