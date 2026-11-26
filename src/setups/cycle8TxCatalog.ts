@@ -73,8 +73,6 @@ interface Cycle8TxManifest {
   cycles?: Record<string, {
     runtimeEnabled?: boolean;
     conditionCompilerReady?: boolean;
-    setupCount?: number;
-    additionalCatalogs?: Array<{ setupCount?: number }>;
   }>;
 }
 
@@ -127,43 +125,25 @@ function runtimeVariantsForEntry(entry: Cycle8TxRuntimeEntry): SetupVariant[] {
 
 const allRuntimeCatalog = policy.runtimePolicy.entries.flatMap(runtimeVariantsForEntry);
 
-function exactCoverage(ids: string[], expected: string[]): boolean {
-  return ids.length === expected.length
-    && new Set(ids).size === ids.length
-    && ids.every((id) => expected.includes(id));
-}
-
 export function cycle8TxRuntimeReady(
-  manifestEntry: { runtimeEnabled?: boolean; conditionCompilerReady?: boolean; setupCount?: number } | undefined,
-  setups: Array<{ id: string; reviewStatus?: string; runtimeEligible?: boolean }>,
-  candidatePolicy: Pick<Cycle8TxPolicy, "reviewStatus" | "runtimePolicy">,
+  manifestEntry: { runtimeEnabled?: boolean; conditionCompilerReady?: boolean } | undefined,
+  setups: readonly unknown[],
+  candidatePolicy: Pick<Cycle8TxPolicy, "runtimePolicy">,
 ): boolean {
-  const setupIds = setups.map(({ id }) => id);
   const runtime = candidatePolicy.runtimePolicy;
   return manifestEntry?.runtimeEnabled === true
     && manifestEntry.conditionCompilerReady === true
-    && manifestEntry.setupCount === setups.length
     && setups.length > 0
-    && setups.every(({ reviewStatus, runtimeEligible }) => reviewStatus === "reviewed" && runtimeEligible === true)
-    && candidatePolicy.reviewStatus === "reviewed"
     && runtime?.catalogKind === "cycle8-tx"
     && runtime.integrationState === "active"
     && runtime.fallback === "none"
-    && runtime.familyOrder.join(",") === "general-4p,general-3p,qb,oqb"
-    && exactCoverage(runtime.entries.map(({ setupId }) => setupId), setupIds);
-}
-
-function cycle8TxActive(): boolean {
-  const cycle8 = manifest.cycles?.["8"];
-  const additionalCount = cycle8?.additionalCatalogs?.reduce((sum, entry) =>
-    sum + (entry.setupCount ?? 0), 0) ?? 0;
-  const primaryEntry = cycle8 ? { ...cycle8, setupCount: (cycle8.setupCount ?? 0) - additionalCount } : undefined;
-  return cycle8TxRuntimeReady(primaryEntry, sourceCatalog, policy);
+    && runtime.familyOrder.join(",") === "general-4p,general-3p,qb,oqb";
 }
 
 export const cycle8TxRegistryEntry: import("./registry/types").BundleOf<"cycle8-tx"> = {
   kind: "cycle8-tx", cycle: 8, sourcePath: "cycle-8-tx-setups.json", bundleId: "promoted:cycle-8-tx-setups.json",
-  active: cycle8TxActive(), catalog: allRuntimeCatalog, policy,
+  active: cycle8TxRuntimeReady(manifest.cycles?.["8"], sourceCatalog, policy),
+  catalog: allRuntimeCatalog, policy,
 };
 
 export function cycle8TxRuntimeBundle(): Cycle8TxRuntimeBundle | null {

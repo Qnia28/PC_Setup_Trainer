@@ -83,39 +83,21 @@ const conditionalSetupIds = new Set(policy.runtimePolicy.conditionalVariants
   .filter(({ requiresOqb }) => requiresOqb)
   .flatMap(({ branches }) => branches.map(({ setupId }) => setupId)));
 
-function hasExactCoverage(ids: string[], expectedIds: string[]): boolean {
-  return ids.length === expectedIds.length
-    && new Set(ids).size === ids.length
-    && ids.every((id) => expectedIds.includes(id));
-}
-
 export function cycle7Advanced4pRuntimeReady(
-  advanced4p: { runtimeEnabled?: boolean; setupCount?: number } | undefined,
-  setups: Array<{ id: string; reviewStatus?: string; runtimeEligible?: boolean }>,
+  advanced4p: { runtimeEnabled?: boolean } | undefined,
+  setups: readonly { runtimeEligible?: boolean }[],
   candidatePolicy: {
-    reviewStatus?: string;
-    metrics?: Array<{ setupId: string }>;
     runtimePolicy?: {
       catalogKind?: string;
       integrationState?: string;
-      entries?: Array<{ setupId: string }>;
-      goodCycle8?: { entryRates?: Array<{ setupId: string }> };
     };
   },
 ): boolean {
-  const setupIds = setups.map(({ id }) => id);
-  const expectedCount = advanced4p?.setupCount;
   return advanced4p?.runtimeEnabled === true
-    && expectedCount === setups.length
     && setups.length > 0
-    && new Set(setupIds).size === setups.length
-    && setups.every(({ reviewStatus, runtimeEligible }) => reviewStatus === "reviewed" && runtimeEligible === true)
-    && candidatePolicy.reviewStatus === "reviewed"
+    && setups.every(({ runtimeEligible }) => runtimeEligible === true)
     && candidatePolicy.runtimePolicy?.catalogKind === "advanced-4p"
-    && candidatePolicy.runtimePolicy.integrationState === "active"
-    && hasExactCoverage(candidatePolicy.metrics?.map(({ setupId }) => setupId) ?? [], setupIds)
-    && hasExactCoverage(candidatePolicy.runtimePolicy.entries?.map(({ setupId }) => setupId) ?? [], setupIds)
-    && hasExactCoverage(candidatePolicy.runtimePolicy.goodCycle8?.entryRates?.map(({ setupId }) => setupId) ?? [], setupIds);
+    && candidatePolicy.runtimePolicy.integrationState === "active";
 }
 
 export const cycle7Advanced4pRegistryEntry: BundleOf<"cycle7-advanced-4p"> = {

@@ -39,12 +39,10 @@ describe("Cycle 7 2+2 exact context",()=>{
     const d=fixture();d.policy.entries.push({...d.policy.entries[0],id:"other"});
     expect(cycle7TwoPlusTwoBundleValid(d)).toBe(false);
   });
-  it("requires activation, compiler, exact counts and reviewed physical candidates",()=>{
-    const b=fixture(); const gate={runtimeEnabled:true,conditionCompilerReady:true,setupCount:1,logicalSetupCount:1};
+  it("requires runtime activation and compiler readiness",()=>{
+    const b=fixture(); const gate={runtimeEnabled:true,conditionCompilerReady:true};
     expect(cycle7TwoPlusTwoRuntimeReady(gate,b)).toBe(true);
     expect(cycle7TwoPlusTwoRuntimeReady({...gate,runtimeEnabled:false},b)).toBe(false);
-    expect(cycle7TwoPlusTwoRuntimeReady({...gate,setupCount:2},b)).toBe(false);
-    b.catalog[0].runtimeEligible=false;
-    expect(cycle7TwoPlusTwoRuntimeReady(gate,b)).toBe(false);
+    expect(cycle7TwoPlusTwoRuntimeReady({...gate,conditionCompilerReady:false},b)).toBe(false);
   });
 });

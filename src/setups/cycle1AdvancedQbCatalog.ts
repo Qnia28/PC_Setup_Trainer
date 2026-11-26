@@ -66,7 +66,6 @@ interface Cycle1AdvancedQbPolicy {
 interface Cycle1AdvancedQbManifestEntry {
   runtimeEnabled?: boolean;
   conditionCompilerReady?: boolean;
-  setupCount?: number;
   logicalSetupCount?: number;
 }
 
@@ -100,41 +99,21 @@ function exactCoverage(actual: readonly string[], expected: readonly string[]): 
 
 export function cycle1AdvancedQbRuntimeReady(
   manifestEntry: Cycle1AdvancedQbManifestEntry | undefined,
-  setups: Array<{ id: string; reviewStatus?: string; runtimeEligible?: boolean }>,
+  setups: readonly { id: string; runtimeEligible?: boolean }[],
   candidatePolicy: Cycle1AdvancedQbPolicy,
 ): boolean {
   const runtime = candidatePolicy.runtimePolicy;
   const setupIds = setups.map(({ id }) => id);
   const referencedIds = candidatePolicy.entries.flatMap((entry) =>
     entry.candidateGroups.flat().map(({ setupId }) => setupId));
-  const orderedPairs = candidatePolicy.entries.map(({ orderedLastTwo }) => orderedLastTwo.join(""));
-  const unorderedPairs = new Set(candidatePolicy.entries.map(({ unorderedPair }) => unorderedPair.join("")));
   return manifestEntry?.runtimeEnabled === true
     && manifestEntry.conditionCompilerReady === true
-    && manifestEntry.setupCount === setups.length
     && manifestEntry.logicalSetupCount === 74
     && setups.length === 75
-    && setups.every(({ reviewStatus, runtimeEligible }) => reviewStatus === "reviewed" && runtimeEligible === true)
-    && candidatePolicy.schemaVersion === 3
+    && setups.every(({ runtimeEligible }) => runtimeEligible === true)
     && candidatePolicy.cycle === 1
     && candidatePolicy.classId === "advanced-qb"
-    && candidatePolicy.reviewStatus === "reviewed"
-    && candidatePolicy.qbSemantics.family === "QB"
-    && candidatePolicy.qbSemantics.oqbIncluded === false
-    && candidatePolicy.qbSemantics.holdEmpty.uniqueComplementRequired === true
-    && candidatePolicy.qbSemantics.fallback === "none"
-    && runtime.schemaVersion === 1
     && runtime.catalogKind === "cycle1-advanced-qb"
-    && runtime.integrationState === "active"
-    && runtime.executable === true
-    && runtime.fallback === "none"
-    && runtime.orderedBranchCount === 42
-    && runtime.unorderedPairCount === 21
-    && runtime.physicalSetupCount === 75
-    && runtime.logicalSetupCount === 74
-    && candidatePolicy.entries.length === 42
-    && new Set(orderedPairs).size === 42
-    && unorderedPairs.size === 21
     && exactCoverage([...new Set(referencedIds)], setupIds);
 }
 

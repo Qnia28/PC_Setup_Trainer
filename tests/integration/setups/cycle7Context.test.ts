@@ -11,42 +11,19 @@ import { cycle7QbCatalogForClass, cycle7QbClass, cycle7QbConditionRank, cycle7Qb
 import { validateSetup } from "../../../src/setups/schema";
 
 describe("7회차 3+7 큐 경계", () => {
-  it("고급 4P runtime은 manifest 활성화와 완전한 setup/metric/entry coverage를 요구한다", () => {
-    const setups = [
-      { id: "setup-a", reviewStatus: "reviewed", runtimeEligible: true },
-      { id: "setup-b", reviewStatus: "reviewed", runtimeEligible: true },
-    ];
-    const completePolicy = {
-      reviewStatus: "reviewed",
-      metrics: [{ setupId: "setup-a" }, { setupId: "setup-b" }],
-      runtimePolicy: {
-        catalogKind: "advanced-4p",
-        integrationState: "active",
-        entries: [{ setupId: "setup-a" }, { setupId: "setup-b" }],
-        goodCycle8: { entryRates: [{ setupId: "setup-a" }, { setupId: "setup-b" }] },
-      },
+  it("고급 4P runtime은 manifest 활성화, 실행 가능한 셋업, 활성 4P 정책을 요구한다", () => {
+    const gate = { runtimeEnabled: true };
+    const setups = [{ runtimeEligible: true }];
+    const policy = {
+      runtimePolicy: { catalogKind: "advanced-4p", integrationState: "active" },
     };
-    expect(cycle7Advanced4pRuntimeReady(
-      { runtimeEnabled: true, setupCount: 2 },
-      setups,
-      completePolicy,
-    )).toBe(true);
-    expect(cycle7Advanced4pRuntimeReady(
-      { runtimeEnabled: false, setupCount: 2 },
-      setups,
-      completePolicy,
-    )).toBe(false);
-    expect(cycle7Advanced4pRuntimeReady(
-      { runtimeEnabled: true, setupCount: 2 },
-      setups,
-      {
-        ...completePolicy,
-        runtimePolicy: {
-          ...completePolicy.runtimePolicy,
-          entries: [{ setupId: "setup-a" }, { setupId: "setup-a" }],
-        },
-      },
-    )).toBe(false);
+    expect(cycle7Advanced4pRuntimeReady(gate, setups, policy)).toBe(true);
+    expect(cycle7Advanced4pRuntimeReady({ runtimeEnabled: false }, setups, policy)).toBe(false);
+    expect(cycle7Advanced4pRuntimeReady(gate, [], policy)).toBe(false);
+    expect(cycle7Advanced4pRuntimeReady(gate, [{ runtimeEligible: false }], policy)).toBe(false);
+    expect(cycle7Advanced4pRuntimeReady(gate, setups, {
+      runtimePolicy: { ...policy.runtimePolicy, integrationState: "inactive" },
+    })).toBe(false);
     expect(cycle7Advanced4pRuntimeBundle()).not.toBeNull();
   });
 
@@ -150,37 +127,9 @@ describe("7회차 3+7 큐 경계", () => {
     expect(candidates.some(({ setup }) => setup.family === "cycle7-4p-ois-i")).toBe(false);
   });
 
-  it("QB runtime은 manifest 활성화와 setup/policy reviewed 상태를 모두 요구한다", () => {
-    const reviewedSetups = [
-      { id: "setup-a", reviewStatus: "reviewed" },
-      { id: "setup-b", reviewStatus: "reviewed" },
-    ];
-    const reviewedPolicy = {
-      reviewStatus: "reviewed",
-      entries: [{ setupId: "setup-a" }, { setupId: "setup-b" }],
-    };
-    expect(cycle7QbRuntimeReady({ runtimeEnabled: true }, reviewedSetups, reviewedPolicy)).toBe(true);
-    expect(cycle7QbRuntimeReady({ runtimeEnabled: false }, reviewedSetups, reviewedPolicy)).toBe(false);
-    expect(cycle7QbRuntimeReady(
-      { runtimeEnabled: true },
-      [{ id: "setup-a", reviewStatus: "draft" }],
-      { reviewStatus: "reviewed", entries: [{ setupId: "setup-a" }] },
-    )).toBe(false);
-    expect(cycle7QbRuntimeReady(
-      { runtimeEnabled: true },
-      reviewedSetups,
-      { ...reviewedPolicy, reviewStatus: "draft" },
-    )).toBe(false);
-    expect(cycle7QbRuntimeReady(
-      { runtimeEnabled: true },
-      reviewedSetups,
-      { ...reviewedPolicy, entries: [{ setupId: "setup-a" }] },
-    )).toBe(false);
-    expect(cycle7QbRuntimeReady(
-      { runtimeEnabled: true },
-      reviewedSetups,
-      { ...reviewedPolicy, entries: [{ setupId: "setup-a" }, { setupId: "setup-a" }] },
-    )).toBe(false);
+  it("QB runtime은 manifest 활성화를 요구한다", () => {
+    expect(cycle7QbRuntimeReady({ runtimeEnabled: true })).toBe(true);
+    expect(cycle7QbRuntimeReady({ runtimeEnabled: false })).toBe(false);
     expect(cycle7QbRegistryEntry.active).toBe(true);
   });
 

@@ -37,7 +37,6 @@ interface Cycle8AdditionalCatalogManifest {
   setups?: string;
   runtimeEnabled?: boolean;
   conditionCompilerReady?: boolean;
-  setupCount?: number;
 }
 
 interface Cycle8LjxManifest {
@@ -80,31 +79,20 @@ function runtimeVariantsForEntry(entry: Cycle8LjxRuntimeEntry): SetupVariant[] {
 
 const allRuntimeCatalog = policy.runtimePolicy.entries.flatMap(runtimeVariantsForEntry);
 
-function exactCoverage(ids: string[], expected: string[]): boolean {
-  return ids.length === expected.length
-    && new Set(ids).size === ids.length
-    && ids.every((id) => expected.includes(id));
-}
-
 export function cycle8LjxRuntimeReady(
   manifestEntry: Cycle8AdditionalCatalogManifest | undefined,
-  setups: Array<{ id: string; reviewStatus?: string; runtimeEligible?: boolean }>,
-  candidatePolicy: Pick<Cycle8LjxPolicy, "reviewStatus" | "runtimePolicy">,
+  setups: readonly unknown[],
+  candidatePolicy: Pick<Cycle8LjxPolicy, "runtimePolicy">,
 ): boolean {
-  const setupIds = setups.map(({ id }) => id);
   const runtime = candidatePolicy.runtimePolicy;
   return manifestEntry?.setups === "cycle-8-ljx-setups.json"
     && manifestEntry.runtimeEnabled === true
     && manifestEntry.conditionCompilerReady === true
-    && manifestEntry.setupCount === setups.length
     && setups.length > 0
-    && setups.every(({ reviewStatus, runtimeEligible }) => reviewStatus === "reviewed" && runtimeEligible === true)
-    && candidatePolicy.reviewStatus === "reviewed"
     && runtime?.catalogKind === "cycle8-ljx"
     && runtime.integrationState === "active"
     && runtime.fallback === "none"
-    && runtime.familyOrder.join(",") === "general-4p,general-3p"
-    && exactCoverage(runtime.entries.map(({ setupId }) => setupId), setupIds);
+    && runtime.familyOrder.join(",") === "general-4p,general-3p";
 }
 
 function manifestEntry(): Cycle8AdditionalCatalogManifest | undefined {

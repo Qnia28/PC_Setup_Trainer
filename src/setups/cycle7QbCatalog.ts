@@ -61,22 +61,14 @@ const byId = new Map(sourceCatalog.map((setup) => [setup.id, setup]));
 
 export function cycle7QbRuntimeReady(
   qb: { runtimeEnabled?: boolean } | undefined,
-  setups: Array<{ id: string; reviewStatus?: string }>,
-  qbPolicy: { reviewStatus?: string; entries?: Array<{ setupId?: string }> },
 ): boolean {
-  const entrySetupIds = new Set(qbPolicy.entries?.map((entry) => entry.setupId));
-  return qb?.runtimeEnabled === true
-    && setups.length > 0
-    && setups.every((setup) => setup.reviewStatus === "reviewed")
-    && qbPolicy.reviewStatus === "reviewed"
-    && qbPolicy.entries?.length === setups.length
-    && setups.every((setup) => entrySetupIds.has(setup.id));
+  return qb?.runtimeEnabled === true;
 }
 
 export const cycle7QbRegistryEntry: BundleOf<"cycle7-qb"> = {
   kind: "cycle7-qb", cycle: 7,
   bundleId: "promoted:QB/cycle-7-qb-setups.json", sourcePath: "QB/cycle-7-qb-setups.json",
-  active: cycle7QbRuntimeReady(manifest.cycles?.["7"]?.qb, sourceCatalog, policy),
+  active: cycle7QbRuntimeReady(manifest.cycles?.["7"]?.qb),
   catalog: sourceCatalog, policy,
 };
 

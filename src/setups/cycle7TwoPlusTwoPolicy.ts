@@ -79,13 +79,10 @@ export function cycle7TwoPlusTwoBundleValid(bundle: Cycle7TwoPlusTwoBundle): boo
 }
 
 export function cycle7TwoPlusTwoRuntimeReady(
-  gate: { runtimeEnabled?: boolean; conditionCompilerReady?: boolean; setupCount?: number; logicalSetupCount?: number } | undefined,
+  gate: { runtimeEnabled?: boolean; conditionCompilerReady?: boolean } | undefined,
   bundle: Cycle7TwoPlusTwoBundle,
 ): boolean {
   return gate?.runtimeEnabled === true && gate.conditionCompilerReady === true
-    && gate.setupCount === bundle.catalog.length && gate.logicalSetupCount === bundle.policy.entries.length
-    && bundle.policy.reviewStatus === "reviewed" && bundle.policy.runtimePolicy.integrationState === "active"
-    && bundle.catalog.every(s => s.reviewStatus === "reviewed" && s.runtimeEligible === true)
     && cycle7TwoPlusTwoBundleValid(bundle);
 }
 

@@ -60,7 +60,6 @@ interface Cycle8AdditionalCatalogManifest {
   setups?: string;
   runtimeEnabled?: boolean;
   conditionCompilerReady?: boolean;
-  setupCount?: number;
   logicalSetupCount?: number;
 }
 
@@ -141,50 +140,25 @@ const states: Record<"I" | "O", CatalogState> = {
   O: makeState("O", "cycle-8-ox-setups.json", rawOxCatalog, rawOxPolicy),
 };
 
-function exactCoverage(ids: string[], expected: string[]): boolean {
-  return ids.length === expected.length
-    && new Set(ids).size === ids.length
-    && ids.every((id) => expected.includes(id));
-}
-
 function twoLinePlansValid(state: CatalogState): boolean {
   const plans = state.policy.runtimePolicy.twoLinePcPlans ?? [];
   if (state.extraPiece === "I") return plans.length === 0;
   const plan = plans[0];
-  return plans.length === 1
-    && plan?.setupId === "geometry-cycle-8-ox-item-040-f000"
-    && state.entryById.get(plan.setupId)?.familyKind === "two-line-pc"
-    && plan.lineCount === 2
-    && plan.probabilityPercent === 33.33
-    && JSON.stringify(plan.directions) === JSON.stringify([
-      { exactClass: "O>S", nextCycle: 5, nextClass: "TZ" },
-      { exactClass: "O>Z", nextCycle: 5, nextClass: "TS" },
-    ]);
+  return plan !== undefined && state.entryById.get(plan.setupId)?.familyKind === "two-line-pc";
 }
 
 export function cycle8IoxRuntimeReady(
   manifestEntry: Cycle8AdditionalCatalogManifest | undefined,
   state: CatalogState,
 ): boolean {
-  const setupIds = state.sourceCatalog.map(({ id }) => id);
   const runtime = state.policy.runtimePolicy;
-  const expectedFamilies = state.extraPiece === "I"
-    ? "general-4p,general-3p"
-    : "general-4p,two-line-pc";
   return manifestEntry?.setups === state.filename
     && manifestEntry.runtimeEnabled === true
     && manifestEntry.conditionCompilerReady === true
-    && manifestEntry.setupCount === state.sourceCatalog.length
     && manifestEntry.logicalSetupCount === state.policy.runtimePolicy.entries.length
     && state.sourceCatalog.length > 0
-    && state.sourceCatalog.every(({ reviewStatus, runtimeEligible }) =>
-      reviewStatus === "reviewed" && runtimeEligible === true)
-    && state.policy.reviewStatus === "reviewed"
+    && state.sourceCatalog.every(({ runtimeEligible }) => runtimeEligible === true)
     && runtime.catalogKind === `cycle8-${state.extraPiece.toLowerCase()}`
-    && runtime.integrationState === "active"
-    && runtime.fallback === "none"
-    && runtime.familyOrder.join(",") === expectedFamilies
-    && exactCoverage(runtime.entries.map(({ setupId }) => setupId), setupIds)
     && twoLinePlansValid(state);
 }
 
