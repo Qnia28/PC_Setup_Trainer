@@ -35,18 +35,19 @@ import type {
   SelectionApplicability, SelectionEntry, SelectionPolicy, SelectionQueueBasis, SelectionRank, SelectionTargetPath,
   StructuredSelection,
 } from "../policy/selectionIr";
-import type { RecommendationCatalogSearch, SetupCandidate } from "../query";
+import type { SetupCandidate } from "../query";
 import { catalogForBundle } from "../registry/projection";
 import type { BundleOf, BundleRegistry } from "../registry/types";
 import { expandBoxSetups } from "../rotation";
 import type { SetupVariant } from "../schema";
 import type { QueueView } from "../view/types";
 import type { RecipeBundle, RecipeRegistry, TierContext, TierMatch, TierSearch, TierStep } from "./recipe";
+import type { RecommendationCatalogSearch } from "./search";
 import { evaluateStructuredAnnotation } from "./structuredAnnotation";
 
 const adaptedRegistries = new WeakMap<BundleRegistry, RecipeRegistry>();
 
-export function adaptStageBRegistry(registry: BundleRegistry): RecipeRegistry {
+export function adaptRegistry(registry: BundleRegistry): RecipeRegistry {
   const cached = adaptedRegistries.get(registry);
   if (cached) return cached;
   const adapted = registry.flatMap<RecipeBundle>((bundle) => {
@@ -101,7 +102,7 @@ function adaptCycle1AdvancedQb(bundle: BundleOf<"cycle1-advanced-qb">): RecipeBu
         const observed = path.observationBasis === "hold-occupied" ? "NEXT[3:4]" : "NEXT[4] + inferred complement";
         return [{
           search: {
-            catalog, query: { ...query, next }, placeableNextCount: next.length, policyCatalog: bundle.catalog,
+            catalog, query: { ...query, next }, placeableNextCount: next.length,
             scoreForSetup: (setup) => [
               ...(refs.get(setup)?.score ?? [Number.MAX_SAFE_INTEGER]), ...candidateScore(setup),
             ],
@@ -154,9 +155,9 @@ function adaptStructured(bundle: BundleOf<"structured">): RecipeBundle {
     prepare: ({ query, view }) => {
       const projected = catalogForBundle(bundle);
       const buildPool = [...view.build.pieces];
-      const policyCatalog = cycle === 3 ? cycle3InitialCatalog(projected, ir.structured, view.windows) : projected;
+      const annotationCatalog = cycle === 3 ? cycle3InitialCatalog(projected, ir.structured, view.windows) : projected;
       const catalog = cycle === 2 ? projected.filter((setup) => fitsCycle2BuildPool(setup, buildPool, policy))
-        : cycle === 3 ? policyCatalog.filter((setup) => fitsCycle3BuildPool(setup, buildPool))
+        : cycle === 3 ? annotationCatalog.filter((setup) => fitsCycle3BuildPool(setup, buildPool))
           : cycle === 4 ? projected.filter((setup) => fitsCycle4BuildPool(setup, buildPool))
           : cycle === 5 ? projected.filter((setup) => setup.cycle === 5 && fitsCycle5BuildPool(setup, buildPool))
           : cycle === 6 ? projected.filter((setup) => fitsCycle6BuildPool(setup, buildPool))
@@ -168,11 +169,7 @@ function adaptStructured(bundle: BundleOf<"structured">): RecipeBundle {
         catalog,
         query: { ...query, next: [...view.build.searchNext] },
         placeableNextCount: view.build.placeableNextCount,
-        annotate: policy ? (setup) => evaluateStructuredAnnotation(ir, setup, policyCatalog, windows) : undefined,
-        // Positional search consumers still read the legacy policy fields during migration.
-        policy,
-        policyPrefix: following ? [...following] : cycle === 3 ? [...view.windows["new-bag"]!] : undefined,
-        policyCatalog: cycle === 1 ? undefined : policyCatalog,
+        annotate: policy ? (setup) => evaluateStructuredAnnotation(ir, setup, annotationCatalog, windows) : undefined,
       };
       return [{
         search,
@@ -429,8 +426,7 @@ function prepareCycle5Search(
       runtimeCatalog.set(projected.id, projected);
     }
   }
-  const policyCatalog = [...runtimeCatalog.values()];
-  const catalog = policyCatalog.filter((setup) => {
+  const catalog = [...runtimeCatalog.values()].filter((setup) => {
     if (bundle.requireReviewed && (setup.reviewStatus !== "reviewed" || setup.runtimeEligible !== true)) return false;
     if (staged.some(({ target }) => target.buildPool === "piece-multiset-only"
       && target.expectedPlacementCount === setup.placements.length && bindsCycle5Target(setup, target))
@@ -450,7 +446,6 @@ function prepareCycle5Search(
     catalog,
     query: { ...query, next: [...view.build.searchNext] },
     placeableNextCount: view.build.placeableNextCount,
-    policyCatalog,
   };
   return {
     search,
@@ -599,7 +594,7 @@ function adaptCycle7TwoPlusTwo(bundle: BundleOf<"cycle7-2plus2-qb">): RecipeBund
       if (path.kind !== "extend-placeable-next") return null;
       return [{
         search: {
-          catalog, query, policy: bundle.policy, policyCatalog: bundle.catalog, annotate: () => null,
+          catalog, query, annotate: () => null,
           placeableNextCount: view.build.placeableNextCount + path.additional,
           scoreForSetup: (setup) => {
             const { target, entry } = byId.get(setup.id)!;
@@ -635,8 +630,8 @@ function adaptCycle7Advanced4p(bundle: BundleOf<"cycle7-advanced-4p">): RecipeBu
     ...bundle,
     prepare: ({ query, view }) => {
       const { windows, build } = view;
-      const policyCatalog = catalogForBundle(bundle);
-      byId ??= new Map(policyCatalog.map((setup) => [setup.id, setup]));
+      const projected = catalogForBundle(bundle);
+      byId ??= new Map(projected.map((setup) => [setup.id, setup]));
       const { entries } = ir ??= convertCycle7Advanced4p(bundle);
       const groups = new Map<number, {
         catalog: SetupVariant[];
@@ -663,8 +658,7 @@ function adaptCycle7Advanced4p(bundle: BundleOf<"cycle7-advanced-4p">): RecipeBu
       return [...groups].map(([placeableNextCount, { catalog, metadata }]) => ({
         search: {
           catalog, query: { ...query, next: [...build.searchNext] }, placeableNextCount,
-          policy: bundle.policy, policyCatalog,
-          annotate: (setup) => evaluateStructuredAnnotation(structured, setup, policyCatalog, windows),
+          annotate: (setup) => evaluateStructuredAnnotation(structured, setup, projected, windows),
           scoreForSetup: (setup) => [-(metadata.get(setup.id)!.rate ?? 0), ...candidateScore(setup)],
         },
         decorate: (candidate) => {
@@ -703,7 +697,7 @@ function adaptCycle8(bundle: Cycle8Bundle, compile: () => SelectionPolicy): Reci
       return [{
         search: {
           catalog, query: { ...query, next: [...view.build.searchNext] }, setupCycle,
-          placeableNextCount: view.build.placeableNextCount, policyCatalog: bundle.catalog,
+          placeableNextCount: view.build.placeableNextCount,
           scoreForSetup: (setup) => {
             const path = paths.get(setup.id);
             const sourceOrder = path?.target.sourceOrder ?? Number.MAX_SAFE_INTEGER;

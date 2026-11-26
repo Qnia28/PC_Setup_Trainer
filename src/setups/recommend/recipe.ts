@@ -40,9 +40,10 @@
  *    cursor when pending is requested). Complete primary in family order (limit).
  */
 import type { SelectionEntry, SelectionTargetPath, StructuredInitialEligibility } from "../policy/selectionIr";
-import type { RecommendationCatalogSearch, RecommendationStage, SetupCandidate, SetupQuery } from "../query";
+import type { RecommendationStage, SetupCandidate, SetupQuery } from "../query";
 import type { BundleOf, RecommendationBundle } from "../registry/types";
 import type { QueueView } from "../view/types";
+import type { RecommendationCatalogSearch } from "./search";
 
 export type FinalizeOperation =
   | { op: "sort" }

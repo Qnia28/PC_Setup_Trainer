@@ -1,7 +1,7 @@
 import type { SetupQuery } from "../query";
 import { THREE_P_CANDIDATE_LIMIT } from "../core/candidates";
 import { queueViewFor } from "../view/queueView";
-import type { CycleRecipe, FinalizeOperation, TierContext, RecipeRegistry, TierStep } from "./recipe";
+import type { CycleRecipe, FinalizeOperation, TierContext, RecipeFor, RecipeRegistry, TierStep } from "./recipe";
 
 const sort = { op: "sort" } as const;
 const limit = { op: "limit-for-cycle" } as const;
@@ -140,7 +140,9 @@ const cycle7: CycleRecipe = {
   ],
 };
 
-export const stageBRecipes = { 1: cycle1, 2: cycle2, 3: cycle3, 4: cycle4, 5: cycle5, 6: cycle6, 7: cycle7 };
+export const cycleRecipes = { 1: cycle1, 2: cycle2, 3: cycle3, 4: cycle4, 5: cycle5, 6: cycle6, 7: cycle7 };
+
+export const recipeForQuery: RecipeFor = ({ cycle }) => cycleRecipes[cycle];
 
 function replacementTier(
   kind: "cycle8-iox" | "cycle8-ljx" | "cycle8-tx",

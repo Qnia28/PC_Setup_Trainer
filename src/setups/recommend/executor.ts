@@ -10,17 +10,17 @@ import {
 } from "../core/candidates";
 import { canonicalSourceSetupId } from "../core/setupIdentity";
 import type { SelectionEntry } from "../policy/selectionIr";
-import type { RecommendationCatalogSearch, SetupCandidate, SetupQuery, StagedRecommendationResult } from "../query";
+import type { SetupCandidate, SetupQuery, StagedRecommendationResult } from "../query";
 import type { CooperativeSearchControl } from "../reachability";
 import type { SetupVariant } from "../schema";
 import type {
   CycleRecipe, FinalizeOperation, RecipeBundle, RecipeFor, RecipeRegistry, ScorePrefixId,
   TierContext, TierMatch, TierSearch, TierStep,
 } from "./recipe";
-import { searchCatalog, searchCatalogCooperative } from "./search";
+import { searchCatalog, searchCatalogCooperative, type RecommendationCatalogSearch } from "./search";
 
 export type RecommendationProgramOperation =
-  | { type: "search"; search: RecommendationCatalogSearch & { runner: "recipe" } }
+  | { type: "search"; search: RecommendationCatalogSearch }
   | ReturnType<typeof createStageOperation>;
 
 export type RecommendationProgram = Generator<
@@ -211,7 +211,7 @@ function* searchRanks(plans: PreparedSearch[]): SearchProgram<Batch[]> {
     for (const plan of plans) {
       const ids = new Set(plan.matches?.filter((match) => match.rank === rank).map(({ setupId }) => setupId));
       const catalog = plan.search.catalog.filter(({ id }) => ids.has(id));
-      if (catalog.length > 0) atRank.push(yield* searchBatch(plan, catalog, catalog));
+      if (catalog.length > 0) atRank.push(yield* searchBatch(plan, catalog));
     }
     if (atRank.some(({ raw }) => raw.length > 0)) return atRank;
   }
@@ -223,7 +223,7 @@ function* searchOiszPriority(plans: PreparedSearch[], { view }: TierContext): Se
   const priority: Batch[] = [];
   for (const plan of plans) {
     const catalog = isOisz ? plan.search.catalog.filter((setup) => setup.priority === 100) : [];
-    priority.push(catalog.length > 0 ? yield* searchBatch(plan, catalog, catalog) : { plan, catalog, raw: [] });
+    priority.push(catalog.length > 0 ? yield* searchBatch(plan, catalog) : { plan, catalog, raw: [] });
   }
   return priority;
 }
@@ -233,18 +233,16 @@ function* finishPrioritySearch(priority: Batch[]): SearchProgram<Batch[]> {
   for (const { plan, catalog, raw } of priority) {
     const priorityIds = new Set(catalog.map(({ id }) => id));
     const remaining = plan.search.catalog.filter(({ id }) => !priorityIds.has(id));
-    const later = remaining.length > 0 ? yield* searchBatch(plan, remaining, remaining) : undefined;
+    const later = remaining.length > 0 ? yield* searchBatch(plan, remaining) : undefined;
     completed.push({ plan, catalog: [...catalog, ...remaining], raw: [...raw, ...(later?.raw ?? [])] });
   }
   return completed;
 }
 
-function* searchBatch(
-  plan: PreparedSearch, catalog: readonly SetupVariant[], policyCatalog?: readonly SetupVariant[],
-): SearchProgram<Batch> {
+function* searchBatch(plan: PreparedSearch, catalog: readonly SetupVariant[]): SearchProgram<Batch> {
   const raw = yield {
     type: "search",
-    search: { ...plan.search, catalog, ...(policyCatalog && { policyCatalog }), runner: "recipe" },
+    search: { ...plan.search, catalog },
   };
   return { plan, catalog, raw };
 }

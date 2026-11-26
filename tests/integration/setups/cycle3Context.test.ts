@@ -11,8 +11,8 @@ import { resolveOqbProgress } from "../../../src/setups/oqbProgress";
 import { evaluateSelectionPolicy } from "../../../src/setups/policy";
 import {
   querySetups,
+  recommendationProgram,
   resolveCycle3StagedSetup,
-  singleStageRecommendationPlan,
   type SetupQuery,
 } from "../../../src/setups/query";
 import type { SetupVariant } from "../../../src/setups/schema";
@@ -120,8 +120,12 @@ describe("Cycle 3 saved-piece class and 7-bag inference", () => {
   }
 
   function initialCatalogIds(input: SetupQuery) {
-    const plan = singleStageRecommendationPlan(input)!;
-    return plan.searches.flatMap(({ catalog }) => catalog.map(({ id }) => id.split("--box-")[0]));
+    const ids: string[] = [];
+    const program = recommendationProgram(input);
+    for (let step = program.next(); !step.done; step = program.next([])) {
+      if (step.value.type === "search") ids.push(...step.value.search.catalog.map(({ id }) => id.split("--box-")[0]));
+    }
+    return ids;
   }
 
   it("보고된 TILS 큐에서는 TILJ Method 2를 초기 후보로 만들지 않는다", () => {

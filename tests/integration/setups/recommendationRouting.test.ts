@@ -7,8 +7,9 @@ import {
   promotedCycle5AdvancedSources,
 } from "../../../src/setups/cycle5AdvancedCatalog";
 import { setupsForCycle5Class } from "../../../src/setups/cycle5Catalog";
-import { cycle5PiecePairKey } from "../../../src/setups/cycle5Context";
-import { singleStageRecommendationPlan, type SetupQuery } from "../../../src/setups/query";
+import { cycle5PiecePairKey, fitsCycle5BuildPool } from "../../../src/setups/cycle5Context";
+import { querySetups, recommendationProgram, type SetupQuery } from "../../../src/setups/query";
+import { promotedRegistry } from "../../../src/setups/registry/promoted";
 
 function queryForPair(hold: Piece, active: Piece): SetupQuery {
   const next = PIECES.filter((piece) => piece !== hold && piece !== active);
@@ -24,25 +25,26 @@ function queryForPair(hold: Piece, active: Piece): SetupQuery {
 
 describe("Cycle 5 recommendation routing", () => {
   it("routes every distinct HOLD+ACTIVE pair through only its normal class catalog", () => {
+    const normal = promotedRegistry().filter(({ kind, cycle }) => kind === "structured" && cycle === 5);
     for (let left = 0; left < PIECES.length; left += 1) {
       for (let right = left + 1; right < PIECES.length; right += 1) {
         const hold = PIECES[left]!;
         const active = PIECES[right]!;
         const query = queryForPair(hold, active);
-        const classCatalog = setupsForCycle5Class([hold, active]);
-        const classIds = new Set(classCatalog.map(({ id }) => id));
-        const plan = singleStageRecommendationPlan(query);
-        expect(plan).not.toBeNull();
-        expect(plan!.searches).toHaveLength(1);
-        expect(plan!.searches[0]!.policyCatalog).toBe(classCatalog);
-        for (const setup of plan!.searches[0]!.catalog) expect(classIds.has(setup.id)).toBe(true);
+        const expected = setupsForCycle5Class([hold, active])
+          .filter((setup) => fitsCycle5BuildPool(setup, [hold, active, ...query.next]));
+        const program = recommendationProgram(query, normal);
+        const operation = program.next();
+        if (operation.done || operation.value.type !== "search") throw new Error(`Missing search for ${hold}${active}`);
+        expect(operation.value.search.catalog.map(({ id }) => id)).toEqual(expected.map(({ id }) => id));
+        expect(program.next([]).value).toMatchObject({ type: "stage", result: { complete: true } });
       }
     }
   });
 
   it("fails closed for duplicate HOLD+ACTIVE pairs", () => {
     for (const piece of PIECES) {
-      const plan = singleStageRecommendationPlan({
+      const candidates = querySetups({
         cycle: 5,
         board: createBoard(),
         active: piece,
@@ -50,7 +52,7 @@ describe("Cycle 5 recommendation routing", () => {
         next: PIECES.filter((candidate) => candidate !== piece).slice(0, 5),
         holdAvailable: true,
       });
-      expect(plan?.searches ?? []).toEqual([]);
+      expect(candidates).toEqual([]);
     }
   });
 
