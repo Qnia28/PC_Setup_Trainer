@@ -11,17 +11,25 @@ import { cycle5AdvancedRecommendationLabel } from "../cycle5AdvancedPolicy";
 import { fitsCycle5BuildPool } from "../cycle5Context";
 import { fitsCycle6BuildPool } from "../cycle6Context";
 import { fitsCycle7BuildPool } from "../cycle7Context";
+import {
+  cycle8TxPostBuildPredicateMatches, cycle8TxQueueAfterBuildPlan, cycle8TxSourceQueueState, type Cycle8TxExactClass,
+} from "../cycle8TxCatalog";
 import { mirrorPiece, mirrorSetup, setupGeometryKey } from "../mirror";
 import { expandEquivalentPlacementVariants } from "../placementVariants";
+import { convertCycle1AdvancedQb } from "../policy/convert/cycle1AdvancedQb";
 import { convertCycle2Qb } from "../policy/convert/cycle2Qb";
 import { convertCycle4NoSzOqb } from "../policy/convert/cycle4NoSzOqb";
 import { convertCycle5Advanced } from "../policy/convert/cycle5Advanced";
 import { convertCycle7Advanced4p } from "../policy/convert/cycle7Advanced4p";
 import { convertCycle7Qb } from "../policy/convert/cycle7Qb";
 import { convertCycle7TwoPlusTwo } from "../policy/convert/cycle7TwoPlusTwo";
+import { convertCycle8Iox } from "../policy/convert/cycle8Iox";
+import { convertCycle8Ljx } from "../policy/convert/cycle8Ljx";
+import { convertCycle8Tx } from "../policy/convert/cycle8Tx";
 import { convertStructured } from "../policy/convert/structured";
 import { rankCycle7Qb } from "../policy/cycle7QbRankers";
 import { evaluateCondition, resolveWindow } from "../policy/evaluateCondition";
+import type { OqbPlan } from "../policy/oqbIr";
 import type { QueueCondition } from "../policy/queueCondition";
 import type {
   SelectionApplicability, SelectionEntry, SelectionPolicy, SelectionQueueBasis, SelectionRank, SelectionTargetPath,
@@ -33,7 +41,7 @@ import type { BundleOf, BundleRegistry } from "../registry/types";
 import { expandBoxSetups } from "../rotation";
 import type { SetupVariant } from "../schema";
 import type { QueueView } from "../view/types";
-import type { RecipeBundle, RecipeRegistry, TierContext, TierMatch, TierSearch } from "./recipe";
+import type { RecipeBundle, RecipeRegistry, TierContext, TierMatch, TierSearch, TierStep } from "./recipe";
 import { evaluateStructuredAnnotation } from "./structuredAnnotation";
 
 const adaptedRegistries = new WeakMap<BundleRegistry, RecipeRegistry>();
@@ -43,12 +51,16 @@ export function adaptStageBRegistry(registry: BundleRegistry): RecipeRegistry {
   if (cached) return cached;
   const adapted = registry.flatMap<RecipeBundle>((bundle) => {
     if (!bundle.active) return [];
+    if (bundle.kind === "cycle1-advanced-qb") return [adaptCycle1AdvancedQb(bundle)];
     if (bundle.kind === "cycle2-qb") return [adaptCycle2Qb(bundle)];
     if (bundle.kind === "cycle4-no-sz-oqb") return [adaptCycle4Oqb(bundle)];
     if (bundle.kind === "cycle5-advanced") return [adaptCycle5Advanced(bundle)];
     if (bundle.kind === "cycle7-qb") return [adaptCycle7Qb(bundle)];
     if (bundle.kind === "cycle7-2plus2-qb") return [adaptCycle7TwoPlusTwo(bundle)];
     if (bundle.kind === "cycle7-advanced-4p") return [adaptCycle7Advanced4p(bundle)];
+    if (bundle.kind === "cycle8-iox") return [adaptCycle8(bundle, () => convertCycle8Iox(bundle))];
+    if (bundle.kind === "cycle8-ljx") return [adaptCycle8(bundle, () => convertCycle8Ljx(bundle))];
+    if (bundle.kind === "cycle8-tx") return [adaptCycle8(bundle, () => convertCycle8Tx(bundle))];
     if (bundle.kind !== "structured") return [];
     switch (bundle.cycle) {
       case 1:
@@ -63,6 +75,75 @@ export function adaptStageBRegistry(registry: BundleRegistry): RecipeRegistry {
   });
   adaptedRegistries.set(registry, adapted);
   return adapted;
+}
+
+function adaptCycle1AdvancedQb(bundle: BundleOf<"cycle1-advanced-qb">): RecipeBundle {
+  let ir: SelectionPolicy | undefined;
+  let sources: ReadonlyMap<string, SetupVariant> | undefined;
+  const projections = new Map<SelectionEntry, ReturnType<typeof projectCycle1QbRefs>>();
+  return {
+    ...bundle,
+    prepare: ({ query, view: { windows } }) => {
+      const { entries } = ir ??= convertCycle1AdvancedQb(bundle);
+      for (const entry of entries) {
+        const alternative = entry.alternatives.find(({ when }) => evaluateCondition(when, windows) === "matched");
+        if (alternative?.search?.kind !== "limited-next-window") continue;
+        const path = alternative.search;
+        const next = [...resolveWindow(windows, path.window)!];
+        let projection = projections.get(entry);
+        if (!projection) {
+          sources ??= new Map(bundle.catalog.map((setup) => [setup.id, setup]));
+          projection = projectCycle1QbRefs(alternative.targets, sources);
+          projections.set(entry, projection);
+        }
+        const { catalog, refs } = projection;
+        const { conditionLabel, recommendationLabel } = entry.annotate!;
+        const observed = path.observationBasis === "hold-occupied" ? "NEXT[3:4]" : "NEXT[4] + inferred complement";
+        return [{
+          search: {
+            catalog, query: { ...query, next }, placeableNextCount: next.length, policyCatalog: bundle.catalog,
+            scoreForSetup: (setup) => [
+              ...(refs.get(setup)?.score ?? [Number.MAX_SAFE_INTEGER]), ...candidateScore(setup),
+            ],
+          },
+          decorate: (candidate) => ({
+            ...candidate,
+            reasons: [
+              `${conditionLabel} · exact ${observed} order.`,
+              ...(refs.get(candidate.setup)?.fixedLeft
+                ? ["Uses the source-authored fixed-left SRS exception without mirroring geometry."] : []),
+              ...candidate.reasons,
+            ],
+            policy: { ruleId: entry.id, branchId: entry.branchId!, preferred: true },
+            qbCondition: conditionLabel,
+            recommendationLabel,
+          }),
+        }];
+      }
+      return null;
+    },
+  };
+}
+
+function projectCycle1QbRefs(
+  targets: readonly SelectionTargetPath[], sources: ReadonlyMap<string, SetupVariant>,
+) {
+  const refs = new Map<SetupVariant, { score: readonly number[]; fixedLeft: boolean }>();
+  const catalog = targets.flatMap((ref) => {
+    const source = sources.get(ref.setupId);
+    if (!source) return [];
+    const transformed = ref.transform === "mirror-x" ? mirrorSetup(source) : source;
+    const rated = { ...transformed, solveRate: ref.solveRate };
+    const variants = ref.boxMode === "all-wall-minimals" ? expandBoxSetups([rated]) : [rated];
+    const { rankGroup, pieceCount, itemOrder, frameOrder } = ref.cycle1RefRank!;
+    const metadata = {
+      score: [rankGroup, -ref.solveRate!, -pieceCount, itemOrder, frameOrder],
+      fixedLeft: ref.transformException === "fixed-left-srs-exception",
+    };
+    for (const variant of variants) refs.set(variant, metadata);
+    return variants;
+  });
+  return { catalog, refs };
 }
 
 function adaptStructured(bundle: BundleOf<"structured">): RecipeBundle {
@@ -602,4 +683,118 @@ function adaptCycle7Advanced4p(bundle: BundleOf<"cycle7-advanced-4p">): RecipeBu
       }));
     },
   };
+}
+
+type Cycle8Bundle = BundleOf<"cycle8-iox" | "cycle8-ljx" | "cycle8-tx">;
+type ReplacementClass = `${Piece}>${Piece}`;
+type Cycle8Path = TierMatch & { target: SelectionTargetPath };
+
+function adaptCycle8(bundle: Cycle8Bundle, compile: () => SelectionPolicy): RecipeBundle {
+  let ir: SelectionPolicy | undefined;
+  return {
+    ...bundle,
+    prepare: ({ query, view }, family) => {
+      const { extraPiece, replacedPiece } = view.replacement!;
+      const exactClass = `${extraPiece}>${replacedPiece}` as const;
+      const { entries, setupCycle } = ir ??= compile();
+      const paths = matchCycle8Paths(entries, exactClass, family, view.windows);
+      const catalog = bundle.catalog.filter(({ id }) => paths.has(id));
+      if ((family === "qb" || family === "oqb") && !catalog.length) return null;
+      return [{
+        search: {
+          catalog, query: { ...query, next: [...view.build.searchNext] }, setupCycle,
+          placeableNextCount: view.build.placeableNextCount, policyCatalog: bundle.catalog,
+          scoreForSetup: (setup) => {
+            const path = paths.get(setup.id);
+            const sourceOrder = path?.target.sourceOrder ?? Number.MAX_SAFE_INTEGER;
+            const score = bundle.kind === "cycle8-ljx"
+              ? [path?.rank ?? (family === "general-4p" ? 0 : 1),
+                ...(extraPiece === "L" && setup.solveRate !== undefined ? [-setup.solveRate] : []), sourceOrder]
+              : [sourceOrder];
+            return [...score, ...candidateScore(setup)];
+          },
+        },
+        matches: family === "oqb" ? [...paths.values()] : undefined,
+        decorate: (candidate) => decorateCycle8(candidate, paths.get(candidate.setup.id)!, exactClass, bundle.kind, query),
+      }];
+    },
+  };
+}
+
+function matchCycle8Paths(
+  entries: readonly SelectionEntry[], exactClass: ReplacementClass, family: TierStep["family"], windows: QueueView["windows"],
+) {
+  const paths = new Map<string, Cycle8Path>();
+  for (const entry of entries) {
+    for (const { when, rank, targets } of entry.alternatives) {
+      for (const target of targets) {
+        if ((family !== undefined && target.family !== family) || !target.applicability?.exactClasses?.includes(exactClass)
+          || evaluateCondition(when, windows, { reflect: target.queueBasis.direction === "reflected" }) !== "matched") continue;
+        // Tx uses the last matching rule's metadata, without changing projected catalog order.
+        paths.set(target.setupId, { setupId: target.setupId, entry, rank: rank as number, target });
+      }
+    }
+  }
+  return paths;
+}
+
+function decorateCycle8(
+  candidate: SetupCandidate, { entry, target }: Cycle8Path, exactClass: ReplacementClass,
+  kind: Cycle8Bundle["kind"], query: TierContext["query"],
+): SetupCandidate | null {
+  const { family, annotate } = target;
+  if (family === "qb" || family === "oqb") {
+    const { conditionLabel, recommendationLabel, postBuildHold } = annotate!;
+    const reasons = family === "qb" ? [
+      `Cycle 8 ${exactClass} direct QB · exact HOLD/ACTIVE/NEXT condition.`,
+      ...(postBuildHold ? [`The normalized queue window preserves ${postBuildHold} in HOLD after the 3P build.`] : []),
+    ] : [`Cycle 8 ${exactClass} OQB precondition · exact staged queue policy.`];
+    let branchId = entry.branchId;
+    if (family === "oqb") {
+      const plan = entry.then!;
+      const branch = selectCycle8TxBranch(plan, exactClass as Cycle8TxExactClass, query, candidate.plan);
+      if (!branch && !query.includePendingOqb) return null;
+      const { placedCount } = plan.checkpoint;
+      branchId = query.includePendingOqb ? "precondition" : branch!.id;
+      reasons.push(query.includePendingOqb ? `Observe the continuation after ${placedCount} placement(s).`
+        : `Observe the selected ${branch!.id} branch after ${placedCount} placement(s).`);
+    }
+    return {
+      ...candidate,
+      reasons: [...reasons, ...candidate.reasons],
+      policy: { ruleId: entry.id, branchId: branchId!, preferred: true },
+      qbCondition: conditionLabel,
+      recommendationLabel,
+    };
+  }
+  const familyLabel = family === "general-3p" ? "General 3P" : family === "two-line-pc" ? "2L" : "General 4P";
+  const twoLinePc = annotate?.twoLinePc;
+  const direction = twoLinePc?.directions.find((item) => item.exactClass === exactClass);
+  return {
+    ...candidate,
+    reasons: [
+      `Classified as Cycle 8 ${exactClass} from the exact seven-piece replacement window.`,
+      `${familyLabel} source family${kind === "cycle8-iox" ? "; ranked by source order" : ""}.`,
+      ...(annotate?.sourceRecommended === false ? ["The source marks this exact class as non-recommended."] : []),
+      ...(twoLinePc && direction
+        ? [`2L occurs with ${twoLinePc.probabilityPercent}% source probability and proceeds to Cycle ${direction.nextCycle} ${direction.nextClass}.`]
+        : []),
+      ...candidate.reasons,
+    ],
+  };
+}
+
+function selectCycle8TxBranch(
+  { checkpoint }: OqbPlan, exactClass: Cycle8TxExactClass, query: TierContext["query"], buildPlan: SetupCandidate["plan"],
+) {
+  const after = cycle8TxQueueAfterBuildPlan(query, buildPlan);
+  if (!after || checkpoint.observe.kind !== "cycle8-post-build-seven") return undefined;
+  const source = cycle8TxSourceQueueState(after, exactClass);
+  const { branchObservation } = checkpoint.observe;
+  return checkpoint.branches.find(({ when }) => {
+    if (branchObservation.kind === "post-build-next-slot") {
+      return when.kind === "piece-in" && when.pieces.includes(source.next[branchObservation.index]);
+    }
+    return when.kind === "cycle8-post-build" && cycle8TxPostBuildPredicateMatches(when.predicate, source);
+  }) ?? checkpoint.fallback;
 }

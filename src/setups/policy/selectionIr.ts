@@ -28,7 +28,11 @@ export type SelectionRank =
 
 export type SelectionSearchPath =
   /** Cycle 1 QB: use only this observed NEXT slice, with its length as the placement cap. */
-  | { readonly kind: "limited-next-window"; readonly window: WindowRef }
+  | {
+      readonly kind: "limited-next-window";
+      readonly window: WindowRef;
+      readonly observationBasis?: "hold-occupied" | "hold-empty-inferred-complement";
+    }
   | {
       readonly kind: "extend-placeable-next";
       readonly additional: 1 | 2;
@@ -108,11 +112,14 @@ export interface SelectionAlternative {
   readonly fallback?: true;
   /** Source order matters: if two paths for one geometry match, the first supplies its search path. */
   readonly targets: readonly SelectionTargetPath[];
+  /** Search shared by the alternative, even if it materializes no targets. */
+  readonly search?: SelectionSearchPath;
   readonly dictionaryFormat?: QueueConditionText["format"];
 }
 
 export interface SelectionEntry {
   readonly id: string;
+  readonly branchId?: string;
   readonly sourceOrder: number;
   readonly applicability?: SelectionApplicability;
   /** Keep targets attached to alternatives. Cycle 2 uses minimum matching rank and all-matching fallback. */
@@ -171,5 +178,7 @@ export interface StructuredSelection {
 export interface SelectionPolicy {
   /** Owned by a registry bundle; routing, activation and catalog remain on that bundle. */
   readonly entries: readonly SelectionEntry[];
+  /** Override the data cycle passed to search, not the live cycle used for finalization. */
+  readonly setupCycle?: 8;
   readonly structured?: StructuredSelection;
 }

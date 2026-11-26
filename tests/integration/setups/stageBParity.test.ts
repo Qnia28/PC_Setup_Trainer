@@ -4,15 +4,18 @@ import { createBoard } from "../../../src/engine/board";
 import { PIECES, type Piece } from "../../../src/engine/types";
 import { candidateScore } from "../../../src/setups/core/candidates";
 import { sortedSignature } from "../../../src/setups/core/pieces";
-import { canonicalSetupGeometryId, isMirroredRuntimeVariant } from "../../../src/setups/core/setupIdentity";
+import { canonicalSetupGeometryId, canonicalSourceSetupId, isMirroredRuntimeVariant } from "../../../src/setups/core/setupIdentity";
+import { cycle1AdvancedQbMetaForSetup } from "../../../src/setups/cycle1AdvancedQbCatalog";
 import type { Cycle5AdvancedPolicyBundle } from "../../../src/setups/cycle5AdvancedPolicy";
 import { fitsCycle5BuildPool } from "../../../src/setups/cycle5Context";
+import { mirrorPiece } from "../../../src/setups/mirror";
 import { evaluateSelectionPolicy, type PolicyEvaluation } from "../../../src/setups/policy";
 import { cycle7Query, cycle7TwoSlotQueries, pieceSequences } from "../../../src/setups/policy/convert/windowSamples.testUtils";
 import {
   legacyRecommendationProgram, queryCatalog, querySetups, recommendationProgram,
   type RecommendationCatalogSearch, type SetupCandidate, type SetupQuery, type StagedRecommendationResult,
 } from "../../../src/setups/query";
+import { findBuildPlan } from "../../../src/setups/reachability";
 import { promotedRegistry } from "../../../src/setups/registry/promoted";
 import type { BundleRegistry } from "../../../src/setups/registry/types";
 
@@ -31,6 +34,8 @@ const registry: BundleRegistry = promotedRegistry()
       && (cycle === 2 || cycle === 5 || stageBCycles.some((value) => value === cycle))))
   .map((bundle) => ({ ...bundle, reportSource: true }));
 const cycle5Classes = [...new Set(registry.flatMap(({ cycle, route }) => cycle === 5 && route ? [route.classKey] : []))];
+const stageFRegistry = promotedRegistry().filter(({ cycle }) => cycle === 1 || cycle === 8)
+  .map((bundle) => ({ ...bundle, reportSource: true }));
 
 test.each(stageBCycles)("Cycle %i searches and stages match on both boards without BFS", (cycle) => {
   const { searches, stages, oqb, queues } = compareQueues(cycle, enumerateStageB(cycle));
@@ -134,7 +139,7 @@ test.each([["occupied", true], ["empty", false]] as const)("Cycle 7 HOLD %s pres
             }
           }
         };
-        stages += comparePrograms({ ...queue, cycle: 7, board }, registry, mode, salt, search).stages;
+        stages += comparePrograms({ ...queue, cycle: 7, board }, registry, mode, salt, { search }).stages;
       }
     }
   }
@@ -349,18 +354,170 @@ test("Cycle 5 selected draft keeps only the first buildable rule when rule IDs a
   expect(querySetups(query, selected).map(({ setup }) => setup.id)).toEqual(winnerIds);
 });
 
-test("production still uses the legacy searches for Cycle 1 advanced QB and Cycle 8 replacement", () => {
-  const states = [
-    { hold: "I", active: "O", next: ["J", "L", "S", "T", "Z"] },
-    { hold: "I", active: "I", next: ["O", "T", "J", "S", "Z"] },
-  ] as const;
-  for (const { hold, active, next } of states) {
-    const query: SetupQuery = { board: empty, cycle: 1, hold, active, next: [...next] };
-    const first = recommendationProgram(query).next().value;
-    expect(first).toMatchObject({ type: "search" });
-    if (!Array.isArray(first) && first.type === "search") expect(first.search.runner).toBeUndefined();
+test.each([["occupied", true], ["empty", false]] as const)("F1 Cycle 1 QB with HOLD %s preserves both searches", (basis, withHold) => {
+  const pairs = new Set<string>();
+  const fixedLeft = new Set<string>();
+  let searches = 0;
+  let stages = 0;
+  for (const first of PIECES) for (const last of PIECES) {
+    if (first === last) continue;
+    const [a, b, c, d, e] = PIECES.filter((piece) => piece !== first && piece !== last);
+    const queue: Queue = withHold ? { hold: a, active: b, next: [c, d, e, first, last, a] }
+      : { hold: null, active: a, next: [b, c, d, e, first, b] };
+    for (const board of boards) for (const mode of ["empty", "all"] as const) {
+      const search = (request: RecommendationCatalogSearch) => {
+        if (request.source?.kind !== "cycle1-advanced-qb") return;
+        pairs.add(first + last);
+        expect(request.query.next).toEqual(queue.next.slice(0, withHold ? 3 : 4));
+        for (const setup of request.catalog) {
+          if (cycle1AdvancedQbMetaForSetup(setup)?.ref.transformRule === "fixed-left-srs-exception") fixedLeft.add(setup.id);
+        }
+      };
+      const counts = comparePrograms({ ...queue, cycle: 1, board }, stageFRegistry, mode, 0, { search });
+      expect(counts).toMatchObject({ stages: 1, searches: 2 });
+      searches += counts.searches;
+      stages += counts.stages;
+    }
   }
-});
+  expect(pairs.size).toBe(42);
+  expect(fixedLeft.size).toBeGreaterThan(0);
+  console.info(`F1 Cycle 1 QB HOLD ${basis}: ${pairs.size} queues, ${stages} stages, ${searches} searches, ${fixedLeft.size} fixed-left forms.`);
+}, 180_000);
+
+test.each([
+  ["Iox", ["I", "O"], 1], ["Ljx", ["L", "J"], 2], ["Tx", ["T"], 2], ["unsupported", ["S", "Z"], 0],
+] as const)("F1 Cycle 8 %s preserves exact replacement routing and projected search order", (family, extras, baseSearches) => {
+  let classes = 0;
+  let stages = 0;
+  let searches = 0;
+  const reasons = new Set<string>();
+  for (const extra of extras) for (const replaced of PIECES) {
+    if (extra === replaced) continue;
+    classes++;
+    const rest = PIECES.filter((piece) => piece !== extra && piece !== replaced);
+    const states = [[extra, extra, ...rest], [rest[0], extra, ...rest.slice(1).reverse(), extra, replaced]];
+    for (const [hold, active, ...next] of states) for (const board of boards) for (const mode of ["empty", "all"] as const) {
+      const counts = comparePrograms({ cycle: 1, hold, active, next, board, maxCandidates: 1_000 }, stageFRegistry, mode, 0, {
+        search: (request) => {
+          expect(request.setupCycle).toBe(8);
+          expect(request.placeableNextCount).toBe(5);
+          expect(request.query.next).toEqual(next);
+        },
+        stage: ({ candidates }) => {
+          for (const candidate of candidates) for (const reason of candidate.reasons) reasons.add(reason);
+        },
+      });
+      expect(counts.stages).toBe(1);
+      expect(counts.searches).toBeGreaterThanOrEqual(baseSearches);
+      if (family !== "Tx") expect(counts.searches).toBe(baseSearches);
+      stages += counts.stages;
+      searches += counts.searches;
+    }
+  }
+  if (family === "Iox") {
+    expect(reasons).toContain("The source marks this exact class as non-recommended.");
+    expect(reasons).toContain("2L occurs with 33.33% source probability and proceeds to Cycle 5 TZ.");
+    expect(reasons).toContain("2L occurs with 33.33% source probability and proceeds to Cycle 5 TS.");
+  }
+  console.info(`F1 Cycle 8 ${family}: ${classes} classes, ${classes * 2} queues, ${stages} stages, ${searches} searches.`);
+}, 180_000);
+
+test("F1 Cycle 1 and replacement keep matched empty searches and first selected bundles", () => {
+  const standard = stageFRegistry.find(({ kind }) => kind === "structured")!;
+  const qb = stageFRegistry.find((bundle) => bundle.kind === "cycle1-advanced-qb")!;
+  const first = qb.policy.entries.find(({ orderedLastTwo }) => orderedLastTwo.join("") === "TZ")!;
+  const draft = { ...qb, bundleId: "draft:matched-empty-qb",
+    policy: { ...qb.policy, entries: [{ ...first, candidateGroups: [] }, first] } };
+  const noMatch = { ...draft, policy: { ...draft.policy, entries: [] } };
+  const normal: Queue = { hold: "I", active: "O", next: ["J", "L", "S", "T", "Z"] };
+  const iox = stageFRegistry.find((bundle) => bundle.kind === "cycle8-iox" && bundle.extraPiece === "I")!;
+  const ox = stageFRegistry.find((bundle) => bundle.kind === "cycle8-iox" && bundle.extraPiece === "O")!;
+  const ljx = stageFRegistry.find((bundle) => bundle.kind === "cycle8-ljx")!;
+  const tx = stageFRegistry.find((bundle) => bundle.kind === "cycle8-tx")!;
+  const emptyIox = { ...iox, catalog: [], bundleId: "draft:empty-iox" };
+  const emptyLjx = { ...ljx, catalog: [], bundleId: "draft:empty-ljx" };
+  const emptyTx = { ...tx, catalog: [], bundleId: "draft:empty-tx" };
+  const ioxQueue: Queue = { hold: "I", active: "I", next: ["O", "T", "J", "S", "Z", "L"] };
+  const ljxQueue: Queue = { hold: "L", active: "L", next: ["I", "T", "J", "S", "Z", "O"] };
+  const txQueue: Queue = { hold: "T", active: "T", next: ["J", "Z", "L", "O", "I", "S"] };
+  const cases: [Queue, BundleRegistry, string[]][] = [
+    [normal, [], []],
+    [normal, [standard, noMatch], [standard.bundleId]],
+    [normal, [standard, draft, qb], [draft.bundleId, qb.bundleId, standard.bundleId]],
+    [ioxQueue, [ox, ljx, tx, standard], []],
+    [ioxQueue, [ox, emptyIox, iox], [emptyIox.bundleId]],
+    [ljxQueue, [tx, standard], []],
+    [ljxQueue, [emptyLjx, ljx], [emptyLjx.bundleId, emptyLjx.bundleId]],
+    [txQueue, [ljx, standard], []],
+    [txQueue, [{ ...tx, active: false }, emptyTx, tx], [emptyTx.bundleId, emptyTx.bundleId]],
+  ];
+  let stages = 0;
+  let searches = 0;
+  for (const [queue, selected, expected] of cases) for (const board of boards) {
+    for (const maxCandidates of [undefined, 0, 1, -1]) {
+      const observed: string[] = [];
+      const counts = comparePrograms({ ...queue, cycle: 1, board, maxCandidates, includeAllForms: true }, selected, "all", 0, {
+        search: ({ source, catalog }) => {
+          observed.push(source!.bundleId);
+          if ([draft, emptyIox, emptyLjx, emptyTx].some(({ bundleId }) => bundleId === source?.bundleId)) {
+            expect(catalog).toEqual([]);
+          }
+        },
+      });
+      expect(observed).toEqual(expected);
+      stages += counts.stages;
+      searches += counts.searches;
+    }
+  }
+  console.info(`F1 selected bundles: ${cases.length} selections, ${stages} stages, ${searches} searches.`);
+}, 180_000);
+
+test("F1 Tx keeps the last QB/OQB metadata and resolves branches on real built plans", () => {
+  const tx = stageFRegistry.find((bundle) => bundle.kind === "cycle8-tx")!;
+  const { directQb, oqbPlans } = tx.policy.runtimePolicy;
+  const [slot, seven] = oqbPlans;
+  const lastDirect = { ...directQb[1], id: "selected:last-direct", postBuildHold: undefined };
+  const lastOqb = { ...slot, id: "selected:last-oqb", branches: slot.branches.filter(({ fallback }) => !fallback) };
+  const selected = { ...tx, bundleId: "draft:tx-last-matching-rule", policy: {
+    ...tx.policy, runtimePolicy: { ...tx.policy.runtimePolicy, directQb: [...directQb, lastDirect], oqbPlans: [...oqbPlans, lastOqb] },
+  } };
+  const targets = new Set([...directQb.flatMap(({ setupIds }) => setupIds), ...oqbPlans.map(({ preconditionSetupId }) => preconditionSetupId)]);
+  const direct: Queue = { hold: "T", active: "I", next: ["L", "T", "O", "J", "Z", "S"] };
+  const slotState: Queue = { hold: "T", active: "T", next: ["J", "Z", "L", "O", "I", "S", "T", "O"] };
+  const reflected: Queue = { hold: "T", active: "T", next: slotState.next.map(mirrorPiece) };
+  const noBranch: Queue = { ...slotState, next: slotState.next.slice(0, 5) };
+  const sevenState: Queue = { hold: "T", active: "T", next: ["L", "J", "O", "Z", "I", "S", "T", "O"] };
+  const cases = [
+    [direct, selected, lastDirect.id, "direct"],
+    [slotState, tx, slot.id, "next-bag-s"],
+    [reflected, tx, slot.id, "next-bag-s"],
+    [noBranch, tx, slot.id, "other"],
+    [slotState, selected, lastOqb.id, "next-bag-s"],
+    [noBranch, selected, lastOqb.id, null],
+    [sevenState, tx, seven.id, "to-iz-xyo"],
+  ] as const;
+  let stages = 0;
+  let searches = 0;
+  for (const [queue, bundle, ruleId, branchId] of cases) for (const includePendingOqb of [false, true]) {
+    const query: SetupQuery = { ...queue, cycle: 1, board: empty, includePendingOqb, includeAllForms: true };
+    const counts = comparePrograms(query, [bundle], "all", 0, {
+      respond: (request, annotations, mode, salt) => fakeSearch(request, annotations, mode, salt).flatMap((candidate) => {
+        if (!targets.has(canonicalSourceSetupId(candidate.setup))) return [];
+        const { board, active, hold, next } = request.query;
+        const plan = findBuildPlan(candidate.setup, board, active, hold, next, true, request.placeableNextCount);
+        return plan ? [{ ...candidate, plan }] : [];
+      }),
+      stage: ({ candidates }) => {
+        const candidate = candidates.find(({ policy }) => policy?.ruleId === ruleId);
+        const expected = includePendingOqb && branchId !== "direct" ? "precondition" : branchId;
+        expect(candidate?.policy?.branchId ?? null, `${ruleId}/${query.next.join("")}`).toBe(expected);
+      },
+    });
+    stages += counts.stages;
+    searches += counts.searches;
+  }
+  console.info(`F1 Tx built plans: ${cases.length} cases, ${stages} stages, ${searches} searches.`);
+}, 180_000);
 
 type Queue = Pick<SetupQuery, "hold" | "active" | "next">;
 function recordQueue(queues: Map<string, Queue>, hold: Piece | null, active: Piece, next: Piece[]) {
@@ -450,7 +607,11 @@ type ResponseMode = "empty" | "subset" | "all";
 
 function comparePrograms(
   query: SetupQuery, selected: BundleRegistry, mode: ResponseMode, salt: number,
-  observeSearch?: (search: RecommendationCatalogSearch) => void,
+  { search, stage, respond = fakeSearch }: {
+    search?: (search: RecommendationCatalogSearch) => void;
+    stage?: (result: StagedRecommendationResult) => void;
+    respond?: typeof fakeSearch;
+  } = {},
 ) {
   const legacy = legacyRecommendationProgram(query, selected);
   const recipe = recommendationProgram(query, selected);
@@ -467,20 +628,23 @@ function comparePrograms(
         evaluateSelectionPolicy(oldSearch.policy, setup, oldSearch.policyCatalog ?? oldSearch.catalog, oldSearch.policyPrefix));
       const newAnnotations = newSearch.catalog.map((setup) => newSearch.annotate?.(setup) ?? null);
       deepStrictEqual(searchFields(newSearch, newAnnotations), searchFields(oldSearch, oldAnnotations), label);
-      if (query.cycle === 2 || query.cycle === 5 || query.cycle === 7) {
+      if (query.cycle === 1 || query.cycle === 2 || query.cycle === 5 || query.cycle === 7) {
         deepStrictEqual(newSearch.policy, oldSearch.policy, label);
         deepStrictEqual(newSearch.policyPrefix, oldSearch.policyPrefix, label);
-        deepStrictEqual(newSearch.policyCatalog?.map(({ id }) => id), oldSearch.policyCatalog?.map(({ id }) => id), label);
+        if (query.cycle === 1) deepStrictEqual(newSearch.policyCatalog === oldSearch.policyCatalog, true, label);
+        else deepStrictEqual(newSearch.policyCatalog?.map(({ id }) => id), oldSearch.policyCatalog?.map(({ id }) => id), label);
       }
-      if (query.cycle === 7) {
+      if (query.cycle === 7 || (query.cycle === 1 && oldSearch.scoreForSetup)) {
         deepStrictEqual(newSearch.catalog, oldSearch.catalog, label);
         deepStrictEqual(newSearch.catalog.map((setup) => newSearch.scoreForSetup?.(setup)),
           oldSearch.catalog.map((setup) => oldSearch.scoreForSetup?.(setup)), label);
+      }
+      if (query.cycle === 7) {
         if (oldSearch.source?.kind === "cycle7-qb" || oldSearch.source?.kind === "cycle7-2plus2-qb") {
           expect(newSearch.query).toBe(query);
         }
       }
-      observeSearch?.(oldSearch);
+      search?.(oldSearch);
       counts.searches++;
       if (oldSearch.source?.kind === "cycle4-no-sz-oqb") counts.oqb++;
       if (oldSearch.source?.kind === "cycle5-advanced") counts.advanced++;
@@ -490,10 +654,11 @@ function comparePrograms(
         deepStrictEqual(newSearch.catalog.map((setup) => [setup.priority, setup.recommendationGroup]),
           oldSearch.catalog.map((setup) => [setup.priority, setup.recommendationGroup]), label);
       }
-      old = legacy.next(fakeSearch(oldSearch, oldAnnotations, mode, salt));
-      next = recipe.next(fakeSearch(newSearch, newAnnotations, mode, salt));
+      old = legacy.next(respond(oldSearch, oldAnnotations, mode, salt));
+      next = recipe.next(respond(newSearch, newAnnotations, mode, salt));
     } else if (old.value.type === "stage" && next.value.type === "stage") {
       deepStrictEqual(stageFields(next.value.result), stageFields(old.value.result), label);
+      stage?.(next.value.result);
       counts.stages++;
       if (query.cycle === 5) {
         counts.oqb += next.value.result.candidates.filter(({ policy }) => policy?.branchId === "precondition").length;

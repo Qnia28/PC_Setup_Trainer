@@ -1,21 +1,35 @@
 import type { SetupQuery } from "../query";
 import { THREE_P_CANDIDATE_LIMIT } from "../core/candidates";
 import { queueViewFor } from "../view/queueView";
-import type { CycleRecipe, FinalizeOperation, TierStep } from "./recipe";
+import type { CycleRecipe, FinalizeOperation, TierContext, RecipeRegistry, TierStep } from "./recipe";
 
 const sort = { op: "sort" } as const;
 const limit = { op: "limit-for-cycle" } as const;
 const slice8 = { op: "slice", defaultLimit: 8 } as const;
 const primary = { emit: "primary", tiers: ["standard"], complete: true } as const;
 
+const cycle8Iox = replacementRecipe([replacementTier("cycle8-iox", "iox")]);
+const cycle8Ljx = replacementRecipe([
+  replacementTier("cycle8-ljx", "ljx-4p", "general-4p"),
+  replacementTier("cycle8-ljx", "ljx-3p", "general-3p"),
+]);
+const cycle8Tx = replacementRecipe([
+  replacementTier("cycle8-tx", "tx-4p", "general-4p", "tx-4p"),
+  replacementTier("cycle8-tx", "tx-3p", "general-3p", "tx-3p"),
+  replacementTier("cycle8-tx", "tx-qb", "qb", "tx-qb"),
+  replacementTier("cycle8-tx", "tx-oqb", "oqb", "tx-oqb"),
+]);
+
 const cycle1: CycleRecipe = {
   view: (query) => {
     const view = queueViewFor(query);
-    return view?.windows["new-bag"] ? view : null;
+    return view?.replacement || view?.windows["new-bag"] ? view : null;
   },
   steps: [
+    { named: "cycle1-replacement", route: routeReplacement },
+    { tier: "advanced", from: { kind: "cycle1-advanced-qb", route: "none" }, select: "all-buildable" },
     { tier: "standard", from: { kind: "structured", route: "none" }, select: "all-buildable", finalize: [sort, limit] },
-    primary,
+    { ...primary, tiers: ["advanced", "standard"], finalize: [sort, limit], finalizeIfApplicable: "advanced" },
   ],
 };
 
@@ -127,6 +141,34 @@ const cycle7: CycleRecipe = {
 };
 
 export const stageBRecipes = { 1: cycle1, 2: cycle2, 3: cycle3, 4: cycle4, 5: cycle5, 6: cycle6, 7: cycle7 };
+
+function replacementTier(
+  kind: "cycle8-iox" | "cycle8-ljx" | "cycle8-tx",
+  tier: string,
+  family?: TierStep["family"],
+  scorePrefix?: TierStep["scorePrefix"],
+): TierStep {
+  return { tier, from: { kind, route: "none", take: "first" }, family, select: "all-buildable", scorePrefix };
+}
+
+function replacementRecipe(tiers: readonly TierStep[]): CycleRecipe {
+  return {
+    view: queueViewFor,
+    steps: [...tiers, { ...primary, tiers: tiers.map(({ tier }) => tier), finalize: [limit] }],
+  };
+}
+
+function routeReplacement({ view }: TierContext, registry: RecipeRegistry) {
+  const { extraPiece } = view.replacement!;
+  switch (extraPiece) {
+    case "I":
+    case "O": return { view, recipe: cycle8Iox, registry: registry.filter((bundle) => bundle.extraPiece === extraPiece) };
+    case "L":
+    case "J": return { view, recipe: cycle8Ljx };
+    case "T": return { view, recipe: cycle8Tx };
+    default: return null;
+  }
+}
 
 function classifiedView(query: SetupQuery) {
   const view = queueViewFor(query);

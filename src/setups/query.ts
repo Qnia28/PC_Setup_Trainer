@@ -698,7 +698,7 @@ function* recommendationProgramDuringMigration(
   useRecipes: boolean,
 ): RecommendationProgram {
   const { cycle } = query;
-  if (useRecipes && (cycle === 2 || cycle === 3 || cycle === 4 || cycle === 5 || cycle === 6 || cycle === 7)) {
+  if (useRecipes) {
     return yield* runRecipe(query, adaptStageBRegistry(registry), stageBRecipes[cycle]);
   }
   if (query.cycle === 1) {
@@ -963,7 +963,6 @@ function* recommendationProgramDuringMigration(
       yield createStageOperation("primary", candidates, true);
       return candidates;
     }
-    if (useRecipes) return yield* runRecipe(query, adaptStageBRegistry(registry), stageBRecipes[1]);
   }
   if (query.cycle === 4 && isBoardEmpty(query.board)) {
     const oqbBundle = bundlesFor(registry, 4, "cycle4-no-sz-oqb")[0];
