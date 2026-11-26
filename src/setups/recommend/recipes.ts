@@ -1,6 +1,7 @@
 import type { SetupQuery } from "../query";
 import { THREE_P_CANDIDATE_LIMIT } from "../core/candidates";
 import { queueViewFor } from "../view/queueView";
+import { cycle2QbSelector, cycle5AdvancedSelector } from "./classSelection";
 import type { CycleRecipe, FinalizeOperation, TierContext, RecipeFor, RecipeRegistry, TierStep } from "./recipe";
 
 const sort = { op: "sort" } as const;
@@ -35,7 +36,7 @@ const cycle1: CycleRecipe = {
 
 const cycle2Qb = {
   tier: "qb",
-  from: { kind: "cycle2-qb", route: "none" },
+  from: cycle2QbSelector,
   select: "specific-else-fallback",
   scorePrefix: "cycle2-qb",
   finalizePerSearch: [sort, slice8],
@@ -102,7 +103,7 @@ const cycle5: CycleRecipe = {
   steps: [
     {
       tier: "advanced",
-      from: { kind: "cycle5-advanced", route: "class-or-none" },
+      from: cycle5AdvancedSelector,
       select: "first-buildable-matching-rule",
       scorePrefix: "cycle5-advanced",
     },

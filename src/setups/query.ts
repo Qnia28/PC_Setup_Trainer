@@ -2,7 +2,7 @@ import type { Board, Cycle, Piece } from "../engine/types";
 import { formatPieceSetForDisplay } from "../engine/pieceDisplay";
 import { compareScores, deduplicateCandidates, limitSetupCandidatesForCycle } from "./core/candidates";
 import type { Cycle5AdvancedDirectRule } from "./cycle5AdvancedPolicy";
-import { cycle5QueueContext, fitsCycle5BuildPool } from "./cycle5Context";
+import { fitsCycle5BuildPool } from "./cycle5Context";
 import type { BuildPlan, CooperativeSearchControl } from "./reachability";
 import { querySetupsWith, runRecipe, type RecommendationProgram } from "./recommend/executor";
 import { recipeForQuery } from "./recommend/recipes";
@@ -11,6 +11,7 @@ import { searchCatalog, searchCatalogCooperative } from "./recommend/search";
 import { promotedRegistry } from "./registry/promoted";
 import type { BundleRegistry, RecommendationSourceIdentity } from "./registry/types";
 import type { SetupVariant } from "./schema";
+import { queueViewFor } from "./view/queueView";
 
 export {
   candidateScore,
@@ -95,18 +96,19 @@ export function queryCycle5ClassCatalog(
   query: SetupQuery,
 ): SetupCandidate[] {
   if (query.cycle !== 5) return [];
-  const context = cycle5QueueContext(query);
-  if (!context || context.classificationMode === "duplicate-pair-unsupported") return [];
+  const view = queueViewFor(query);
+  if (!view?.classKey) return [];
+  const { pieces, searchNext, placeableNextCount } = view.build;
 
   const catalog = classCatalog.filter((setup) =>
     setup.cycle === 5
       && setup.runtimeEligible !== false
-      && fitsCycle5BuildPool(setup, context.buildPieces));
-  const classLabel = formatPieceSetForDisplay(context.classPieces, "/");
+      && fitsCycle5BuildPool(setup, pieces));
+  const classLabel = formatPieceSetForDisplay(pieces.slice(0, 2), "/");
   const candidates = searchCatalog({
     catalog,
-    query: { ...query, next: context.searchNext },
-    placeableNextCount: context.placeableNextCount,
+    query: { ...query, next: [...searchNext] },
+    placeableNextCount,
   }).map((candidate) => ({
     ...candidate,
     reasons: [

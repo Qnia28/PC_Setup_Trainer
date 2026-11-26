@@ -13,6 +13,7 @@ import type { SelectionEntry } from "../policy/selectionIr";
 import type { SetupCandidate, SetupQuery, StagedRecommendationResult } from "../query";
 import type { CooperativeSearchControl } from "../reachability";
 import type { SetupVariant } from "../schema";
+import { selectRecipeBundles } from "./classSelection";
 import type {
   CycleRecipe, FinalizeOperation, RecipeBundle, RecipeFor, RecipeRegistry, ScorePrefixId,
   TierContext, TierMatch, TierSearch, TierStep,
@@ -141,19 +142,7 @@ function prepareTier(
   const { from, tier, advanced3p } = step;
   const { view, query } = context;
   if (typeof step.select === "object" && !isBoardEmpty(query.board)) return { plans: [], applicable: false };
-  const matching = registry.filter((bundle) =>
-    bundle.active && bundle.cycle === view.dataCycle && bundle.kind === from.kind
-    && (from.role === undefined || from.role === (bundle.role ?? "standard")));
-  const classBundles = () => matching.filter(({ route }) => route && route.classKey === view.classKey);
-  const routeLessBundles = () => matching.filter(({ route }) => !route);
-  let bundles: RecipeBundle[];
-  switch (from.route) {
-    case "none": bundles = routeLessBundles(); break;
-    case "class": bundles = classBundles(); break;
-    case "class-then-none": bundles = [...classBundles(), ...routeLessBundles()]; break;
-    case "class-or-none": bundles = matching.filter(({ route }) => !route || route.classKey === view.classKey); break;
-  }
-  if (from.take === "first") bundles = bundles.slice(0, 1);
+  const bundles = selectRecipeBundles(registry, view.dataCycle, from, view.classKey);
   const prepared = bundles.flatMap((bundle) => {
     const plans = bundle.prepare(context, step.family);
     return plans ? [{ bundle, plans }] : [];

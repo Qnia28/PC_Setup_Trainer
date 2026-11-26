@@ -2,14 +2,17 @@ import { PIECES } from "../engine/types";
 import { setupPolicyForCycle, setupsForCycle2General, setupsForCycle2Advanced3P, setupsForCycle3Class,
   setupsForCycle4Class, setupsForCycle5Class, setupsForCycle6Class } from "../setups/catalog";
 import { fitsCycle2BuildPool } from "../setups/cycle2Context";
-import { cycle2AdvancedQbClass } from "../setups/cycle2AdvancedQb";
-import { cycle2AdvancedQbRuntimeBundle } from "../setups/cycle2AdvancedQbCatalog";
-import { promotedCycle5AdvancedBundleForPair } from "../setups/cycle5AdvancedCatalog";
+import { piecePairKey, sortedSignature } from "../setups/core/pieces";
+import { cycle2AdvancedQbRegistryEntry } from "../setups/cycle2AdvancedQbCatalog";
+import { promotedCycle5AdvancedEntries } from "../setups/cycle5AdvancedCatalog";
 import { expandEquivalentPlacementVariants } from "../setups/placementVariants";
 import { mirrorSetup } from "../setups/mirror";
+import { cycle2QbSelector, cycle5AdvancedSelector, indexCycle2QbPaths, selectRecipeBundles } from "../setups/recommend/classSelection";
 import type { SetupVariant } from "../setups/schema";
 import { canonicalId, type DictionaryEntry } from "./model";
 import type { DictionarySearchInput } from "./searchInput";
+
+let cycle2QbPaths: ReturnType<typeof indexCycle2QbPaths> | undefined;
 
 /** Catalog membership only. No queue order, future observation, or BFS claim is made. */
 export function searchDictionaryClass(entries: DictionaryEntry[], query: Extract<DictionarySearchInput, { kind: "class" }>): DictionaryEntry[] {
@@ -28,23 +31,27 @@ export function searchDictionaryClass(entries: DictionaryEntry[], query: Extract
     const key = canonicalId(setup), forms = bySource.get(key) ?? [];
     forms.push(setup); bySource.set(key, forms);
   }
-  const qb2 = pc === 2 ? cycle2AdvancedQbRuntimeBundle() : null;
-  const qb2Class = qb2 ? cycle2AdvancedQbClass(qb2.policy, pieces) : null;
-  const qb5 = pc === 5 ? promotedCycle5AdvancedBundleForPair(pieces) : null;
+  const [qb2] = pc === 2 ? selectRecipeBundles([cycle2AdvancedQbRegistryEntry], 2, cycle2QbSelector) : [];
+  const qb2Paths = qb2 ? (cycle2QbPaths ??= indexCycle2QbPaths(qb2)).get(sortedSignature(pieces)) : undefined;
+  const [qb5] = pc === 5 ? selectRecipeBundles(promotedCycle5AdvancedEntries, 5, cycle5AdvancedSelector, piecePairKey(pieces)) : [];
+  // The class catalog also contains forms that no initial IR target recommends.
   const qb5Ids = new Set(qb5?.catalog.map(setup => setup.id));
+  const qb5Mirrored = qb5?.route?.sourceDirection === "horizontal-runtime-mirror";
   return entries.filter(entry => entry.dataCycle === pc).flatMap(entry => {
     let forms: SetupVariant[] = [];
-    if (pc === 2 && entry.kind === "QB" && qb2 && qb2Class) {
+    if (pc === 2 && entry.kind === "QB" && qb2Paths) {
       for (const form of entry.forms) {
-        const policy = qb2.policy.entries.find(item => item.setupId === canonicalId(form));
-        if (!policy || policy.runtimeEnabled === false || policy.sourcePool !== qb2Class.sourcePool) continue;
+        const sourceId = canonicalId(form);
+        const paths = qb2Paths.filter(({ target }) => target.setupId === sourceId);
+        if (!paths.length) continue;
         const physical = expandEquivalentPlacementVariants([form]);
-        forms.push(...(qb2Class.mirroredClass ? physical.map(mirrorSetup) : physical));
-        if (qb2Class.selfMirroredClass && policy.runtimeCondition.automaticMirror !== false) forms.push(...physical.map(mirrorSetup));
+        for (const { target } of paths) {
+          forms.push(...(target.direction === "mirror" ? physical.map(mirrorSetup) : physical));
+        }
       }
     } else if (pc === 5 && entry.kind !== "General") {
-      if (qb5 && entry.forms.some(form => qb5Ids.has(canonicalId(form)))) {
-        forms = entry.forms.map(form => qb5.runtimeMirror ? mirrorSetup(form) : form);
+      if (entry.forms.some(form => qb5Ids.has(canonicalId(form)))) {
+        forms = qb5Mirrored ? entry.forms.map(mirrorSetup) : entry.forms;
       }
     } else {
       forms = entry.forms.flatMap(form => bySource.get(canonicalId(form)) ?? []);

@@ -14,10 +14,9 @@ import { fitsCycle7BuildPool } from "../cycle7Context";
 import {
   cycle8TxPostBuildPredicateMatches, cycle8TxQueueAfterBuildPlan, cycle8TxSourceQueueState, type Cycle8TxExactClass,
 } from "../cycle8TxCatalog";
-import { mirrorPiece, mirrorSetup, setupGeometryKey } from "../mirror";
+import { mirrorPiece, mirrorSetup } from "../mirror";
 import { expandEquivalentPlacementVariants } from "../placementVariants";
 import { convertCycle1AdvancedQb } from "../policy/convert/cycle1AdvancedQb";
-import { convertCycle2Qb } from "../policy/convert/cycle2Qb";
 import { convertCycle4NoSzOqb } from "../policy/convert/cycle4NoSzOqb";
 import { convertCycle5Advanced } from "../policy/convert/cycle5Advanced";
 import { convertCycle7Advanced4p } from "../policy/convert/cycle7Advanced4p";
@@ -41,6 +40,7 @@ import type { BundleOf, BundleRegistry } from "../registry/types";
 import { expandBoxSetups } from "../rotation";
 import type { SetupVariant } from "../schema";
 import type { QueueView } from "../view/types";
+import { indexCycle2QbPaths, type Cycle2QbPath } from "./classSelection";
 import type { RecipeBundle, RecipeRegistry, TierContext, TierMatch, TierSearch, TierStep } from "./recipe";
 import type { RecommendationCatalogSearch } from "./search";
 import { evaluateStructuredAnnotation } from "./structuredAnnotation";
@@ -183,12 +183,6 @@ function adaptStructured(bundle: BundleOf<"structured">): RecipeBundle {
   };
 }
 
-type Cycle2QbPath = {
-  entry: SelectionEntry;
-  target: SelectionTargetPath;
-  geometries: () => readonly { setup: SetupVariant; key: string }[];
-};
-
 function adaptCycle2Qb(bundle: BundleOf<"cycle2-qb">): RecipeBundle {
   let byPool: ReturnType<typeof indexCycle2QbPaths> | undefined;
   return {
@@ -204,32 +198,6 @@ function adaptCycle2Qb(bundle: BundleOf<"cycle2-qb">): RecipeBundle {
       return plan ? [plan] : null;
     },
   };
-}
-
-function indexCycle2QbPaths(bundle: BundleOf<"cycle2-qb">) {
-  const byId = new Map(bundle.catalog.map((setup) => [setup.id, setup]));
-  const byPool = new Map<string, Cycle2QbPath[]>();
-  for (const entry of convertCycle2Qb(bundle).entries) {
-    // This converter attaches the same class/direction targets to every alternative.
-    for (const target of entry.alternatives[0]?.targets ?? []) {
-      const source = byId.get(target.setupId);
-      if (!source || source.placements.length !== target.expectedPlacementCount) continue;
-      let projected: ReturnType<Cycle2QbPath["geometries"]> | undefined;
-      const path: Cycle2QbPath = {
-        entry, target,
-        geometries: () => projected ??= expandEquivalentPlacementVariants([source]).flatMap((setup) => expandBoxSetups([{
-          ...(target.direction === "mirror" ? mirrorSetup(setup) : setup),
-          recommendationGroup: `cycle2-advanced-qb:${target.setupId}`,
-        }])).map((setup) => ({ setup, key: setupGeometryKey(setup) })),
-      };
-      for (const pool of target.applicability!.classKeys!) {
-        const paths = byPool.get(pool);
-        if (paths) paths.push(path);
-        else byPool.set(pool, [path]);
-      }
-    }
-  }
-  return byPool;
 }
 
 function prepareCycle2QbSearch(

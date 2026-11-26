@@ -64,9 +64,12 @@ describe("replay recommendation presentation", () => {
   it.each([
     [input(1, "I", null, ["J", "L", "O", "S", "T"]), "1st"],
     [input(2, "I", "T", ["L", "J", "O", "S", "Z"]), "TILJ 2nd"],
+    [input(2, "T", null, ["O", "I", "L"]), "TOIL 2nd"],
     [input(3, "I", "T", ["J", "L", "O", "S", "Z"]), "T 3rd"],
     [input(4, "I", null, ["O", "S", "T", "Z", "J"]), "no LJ 4th"],
+    [input(4, "I", null, ["O", "S", "T", "I", "J"]), "4th"],
     [input(5, "S", "L", ["I", "J", "O", "T", "Z"]), "LS 5th"],
+    [input(5, "L", "L", ["I", "J", "O", "T", "Z"]), "5th"],
     [input(6, "I", null, ["J", "L", "O", "S", "T"]), "no Z 6th"],
     [input(7, "S", "L", ["Z", "I", "J", "O", "T"]), "LSZ 7th"],
   ] as Array<[ReplayRecommendationInput, string]>)

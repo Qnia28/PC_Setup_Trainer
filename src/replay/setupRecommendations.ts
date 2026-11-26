@@ -4,14 +4,10 @@ import {
   type SetupCandidate,
 } from "../setups/query";
 import { formatPieceSetForDisplay } from "../engine/pieceDisplay";
-import { cycle2QueueContext } from "../setups/cycle2Context";
-import { cycle3QueueContext } from "../setups/cycle3Context";
+import type { Piece } from "../engine/types";
 import { cycle4ClassLabel } from "../setups/cycle4Catalog";
-import { cycle4QueueContext } from "../setups/cycle4Context";
-import { cycle5QueueContext } from "../setups/cycle5Context";
-import { cycle6QueueContext } from "../setups/cycle6Context";
-import { cycle7QueueContext } from "../setups/cycle7Context";
 import { recommendationSetupLabel } from "../setups/recommendationLabel";
+import { queueViewFor } from "../setups/view/queueView";
 import type { ReplayRecommendationInput } from "./recommendationController";
 
 export type ReplayRecommendationSectionKind = "all" | "four-plus" | "three" | "other" | "qb";
@@ -32,39 +28,24 @@ export interface ReplaySetupRecommendationResult {
 
 const CYCLE_ORDINALS = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th"] as const;
 
-/** Uses the same production queue contexts that select each cycle's setup catalog. */
 export function replayRecommendationContextLabel(input: ReplayRecommendationInput): string {
   const ordinal = CYCLE_ORDINALS[input.cycle];
   if (input.cycle === 1) return ordinal;
-  if (input.cycle === 2) {
-    const context = cycle2QueueContext(input);
-    return context ? `${formatPieceSetForDisplay(context.buildPieces)} ${ordinal}` : ordinal;
+  const view = queueViewFor(input);
+  if (!view) return ordinal;
+
+  const { build, classKey } = view;
+  switch (input.cycle) {
+    case 2:
+    case 7: return `${formatPieceSetForDisplay(build.pieces)} ${ordinal}`;
+    case 3: return classKey ? `${classKey} ${ordinal}` : ordinal;
+    case 4: {
+      const label = classKey && cycle4ClassLabel([...classKey] as Piece[]);
+      return label ? `no ${label} ${ordinal}` : ordinal;
+    }
+    case 5: return classKey ? `${formatPieceSetForDisplay(build.pieces.slice(0, 2))} ${ordinal}` : ordinal;
+    case 6: return classKey ? `no ${classKey} ${ordinal}` : ordinal;
   }
-  if (input.cycle === 3) {
-    const context = cycle3QueueContext(input);
-    return context ? `${context.classPiece} ${ordinal}` : ordinal;
-  }
-  if (input.cycle === 4) {
-    const context = cycle4QueueContext(input);
-    const classLabel = context?.classificationMode === "normal-missing-pair"
-      ? cycle4ClassLabel(context.missingPieces)
-      : undefined;
-    return classLabel ? `no ${classLabel} ${ordinal}` : ordinal;
-  }
-  if (input.cycle === 5) {
-    const context = cycle5QueueContext(input);
-    const classLabel = context?.classificationMode === "normal-distinct-pair"
-      ? formatPieceSetForDisplay(context.classPieces)
-      : "";
-    return classLabel ? `${classLabel} ${ordinal}` : ordinal;
-  }
-  if (input.cycle === 6) {
-    const context = cycle6QueueContext(input);
-    const missing = context?.classificationMode === "unique-no-piece" ? context.classPieces[0] : undefined;
-    return missing ? `no ${missing} ${ordinal}` : ordinal;
-  }
-  const context = cycle7QueueContext(input);
-  return context ? `${formatPieceSetForDisplay(context.buildPieces)} ${ordinal}` : ordinal;
 }
 
 export function buildReplayRecommendationSections(
