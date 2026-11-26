@@ -13,7 +13,9 @@ const LABEL_WORDS: ReadonlyArray<readonly [string, string]> = [
 
 export function dictionaryLabel(value: string): string {
   let label = value.replace(/([TILJOSZ])가 ([TILJOSZ])보다 빠를 경우/g, "$1 before $2")
-    .replace(/([TILJOSZ])(?:가|이) 나올 경우/g, "$1 next");
+    .replace(/([TILJOSZ])(?:가|이) 나올 경우/g, "$1 next")
+    .replace(/([TILJOSZ])(?:가|이) 보일 경우/g, "$1 visible")
+    .replace(/([TILJOSZ]), ([TILJOSZ]) 둘 다 보이지 않는 경우/g, "Neither $1 nor $2 visible");
   for (const [source, english] of LABEL_WORDS) label = label.split(source).join(english);
   return label;
 }
