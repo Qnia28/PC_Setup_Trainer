@@ -40,6 +40,8 @@ export interface SelectionTargetPath {
   readonly setupId: string;
   /** Match inherited policy ID, canonical geometry ID, or exact physical ID respectively. */
   readonly binding: "source" | "geometry" | "exact";
+  /** Additional canonical physical geometry check after projecting a source record. */
+  readonly geometryId?: string;
   readonly applicability?: SelectionApplicability;
   readonly queueBasis: SelectionQueueBasis;
   readonly direction: GeometryDirection;
@@ -49,7 +51,10 @@ export interface SelectionTargetPath {
   readonly boxMode?: "all-wall-minimals";
   readonly when?: QueueCondition;
   readonly expectedPlacementCount?: number;
+  /** Cycle 5 OQB precondition: check the placement count and piece multiset, not the ordinary build-pool gate. */
+  readonly buildPool?: "piece-multiset-only";
   readonly search?: SelectionSearchPath;
+  readonly priority?: number;
   readonly solveRate?: number;
   readonly sourceOrder?: number;
   readonly family?: "general-4p" | "general-3p" | "qb" | "oqb" | "two-line-pc";
@@ -63,6 +68,7 @@ export interface SelectionTargetPath {
 }
 
 export interface SelectionAnnotations {
+  readonly displayName?: string;
   readonly conditionLabel?: string;
   readonly guidance?: string;
   readonly recommendationLabel?: string;
@@ -96,6 +102,8 @@ export interface SelectionAnnotations {
 export interface SelectionAlternative {
   /** Evaluate in each target path's queue basis; a ranker also sees the emitted direction. */
   readonly when: QueueCondition;
+  /** Basis for a condition with no geometry target, e.g. a terminal queue annotation. */
+  readonly queueBasis?: SelectionQueueBasis;
   readonly rank: SelectionRank;
   readonly fallback?: true;
   /** Source order matters: if two paths for one geometry match, the first supplies its search path. */
@@ -111,7 +119,7 @@ export interface SelectionEntry {
   readonly alternatives: readonly SelectionAlternative[];
   readonly annotate?: SelectionAnnotations;
   readonly then?: OqbPlan;
-  /** Cycle 5 terminal annotation: not an initial geometry and cannot win buildable selection. */
+  /** Cycle 5 terminal annotation: legacy matching lists it even with no matching ref; never search or select it. */
   readonly directTwoLinePc?: true;
   /** Cycle 4: empty board, Box present in the ordinary search catalog but absent from raw results. */
   readonly gate?: { readonly kind: "box-family-unbuildable"; readonly family: string };

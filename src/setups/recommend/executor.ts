@@ -270,7 +270,7 @@ function storeTier(
   for (const id of [step.tier, ...(step.advanced3p ? [step.advanced3p.tier] : [])]) {
     const output = batches.filter(({ plan }) => plan.tier === id);
     const candidates = output.flatMap((batch) => finalize(
-      selectCandidates(batch, step, winners.get(batch.plan.bundle)?.id, suppressedIds),
+      selectCandidates(batch, step, winners.get(batch.plan.bundle), suppressedIds),
       step.finalizePerSearch,
       query,
     ));
@@ -281,12 +281,12 @@ function storeTier(
 function selectCandidates(
   { plan, raw }: Batch,
   { select, scorePrefix }: TierStep,
-  winner: string | undefined,
+  winner: SelectionEntry | undefined,
   suppressedIds: ReadonlySet<string>,
 ): SetupCandidate[] {
   const matchById = new Map<string, TierMatch>();
   for (const match of plan.matches ?? []) {
-    if (select === "first-buildable-matching-rule" && match.entry.id !== winner) continue;
+    if (select === "first-buildable-matching-rule" && match.entry !== winner) continue;
     if (!matchById.has(match.setupId)) matchById.set(match.setupId, match);
   }
   const useFallback = select === "specific-else-fallback" && !raw.some(({ setup }) => {

@@ -52,7 +52,26 @@ const cycle6: CycleRecipe = {
   ],
 };
 
-export const stageBRecipes = { 1: cycle1, 3: cycle3, 4: cycle4, 6: cycle6 };
+const cycle5: CycleRecipe = {
+  view: classifiedView,
+  steps: [
+    {
+      tier: "advanced",
+      from: { kind: "cycle5-advanced", route: "class-or-none" },
+      select: "first-buildable-matching-rule",
+      scorePrefix: "cycle5-advanced",
+    },
+    {
+      tier: "standard",
+      from: { kind: "structured", route: "class-or-none" },
+      select: "all-buildable",
+      finalize: [sort, { op: "deduplicate", preserveHighestBuildableStages: true }, limit],
+    },
+    { ...primary, tiers: ["advanced", "standard"], finalize: [sort, limit], finalizeIfApplicable: "advanced" },
+  ],
+};
+
+export const stageBRecipes = { 1: cycle1, 3: cycle3, 4: cycle4, 5: cycle5, 6: cycle6 };
 
 function classifiedView(query: SetupQuery) {
   const view = queueViewFor(query);
