@@ -10,14 +10,14 @@ import {
 } from "../core/candidates";
 import { canonicalSourceSetupId } from "../core/setupIdentity";
 import type { SelectionEntry } from "../policy/selectionIr";
-import type { SetupCandidate, SetupQuery, StagedRecommendationResult } from "../query";
+import type { RecommendationCatalogSearch, SetupCandidate, SetupQuery, StagedRecommendationResult } from "../query";
 import type { CooperativeSearchControl } from "../reachability";
 import type { SetupVariant } from "../schema";
 import type {
   CycleRecipe, FinalizeOperation, RecipeBundle, RecipeFor, RecipeRegistry, ScorePrefixId,
   TierContext, TierMatch, TierSearch, TierStep,
 } from "./recipe";
-import { searchCatalog, searchCatalogCooperative, type RecommendationCatalogSearch } from "./search";
+import { searchCatalog, searchCatalogCooperative } from "./search";
 
 export type RecommendationProgramOperation =
   | { type: "search"; search: RecommendationCatalogSearch & { runner: "recipe" } }
@@ -211,7 +211,7 @@ function* searchRanks(plans: PreparedSearch[]): SearchProgram<Batch[]> {
     for (const plan of plans) {
       const ids = new Set(plan.matches?.filter((match) => match.rank === rank).map(({ setupId }) => setupId));
       const catalog = plan.search.catalog.filter(({ id }) => ids.has(id));
-      if (catalog.length > 0) atRank.push(yield* searchBatch(plan, catalog));
+      if (catalog.length > 0) atRank.push(yield* searchBatch(plan, catalog, catalog));
     }
     if (atRank.some(({ raw }) => raw.length > 0)) return atRank;
   }

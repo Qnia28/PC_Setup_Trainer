@@ -1,7 +1,8 @@
 import { formatPieceSetForDisplay } from "../../engine/pieceDisplay";
 import type { Piece } from "../../engine/types";
+import { candidateScore } from "../core/candidates";
 import { fitsPieceMultiset, piecePairKey, sortedSignature } from "../core/pieces";
-import { canonicalSourceSetupId, isMirroredRuntimeVariant } from "../core/setupIdentity";
+import { canonicalSetupGeometryId, canonicalSourceSetupId, isMirroredRuntimeVariant } from "../core/setupIdentity";
 import { fitsCycle2BuildPool } from "../cycle2Context";
 import { fitsCycle3BuildPool } from "../cycle3Context";
 import { cycle4ClassLabel } from "../cycle4Catalog";
@@ -9,15 +10,23 @@ import { fitsCycle4BuildPool } from "../cycle4Context";
 import { cycle5AdvancedRecommendationLabel } from "../cycle5AdvancedPolicy";
 import { fitsCycle5BuildPool } from "../cycle5Context";
 import { fitsCycle6BuildPool } from "../cycle6Context";
+import { fitsCycle7BuildPool } from "../cycle7Context";
 import { mirrorPiece, mirrorSetup, setupGeometryKey } from "../mirror";
 import { expandEquivalentPlacementVariants } from "../placementVariants";
 import { convertCycle2Qb } from "../policy/convert/cycle2Qb";
 import { convertCycle4NoSzOqb } from "../policy/convert/cycle4NoSzOqb";
 import { convertCycle5Advanced } from "../policy/convert/cycle5Advanced";
+import { convertCycle7Advanced4p } from "../policy/convert/cycle7Advanced4p";
+import { convertCycle7Qb } from "../policy/convert/cycle7Qb";
+import { convertCycle7TwoPlusTwo } from "../policy/convert/cycle7TwoPlusTwo";
 import { convertStructured } from "../policy/convert/structured";
+import { rankCycle7Qb } from "../policy/cycle7QbRankers";
 import { evaluateCondition, resolveWindow } from "../policy/evaluateCondition";
 import type { QueueCondition } from "../policy/queueCondition";
-import type { SelectionEntry, SelectionQueueBasis, SelectionTargetPath, StructuredSelection } from "../policy/selectionIr";
+import type {
+  SelectionApplicability, SelectionEntry, SelectionPolicy, SelectionQueueBasis, SelectionRank, SelectionTargetPath,
+  StructuredSelection,
+} from "../policy/selectionIr";
 import type { RecommendationCatalogSearch, SetupCandidate } from "../query";
 import { catalogForBundle } from "../registry/projection";
 import type { BundleOf, BundleRegistry } from "../registry/types";
@@ -37,6 +46,9 @@ export function adaptStageBRegistry(registry: BundleRegistry): RecipeRegistry {
     if (bundle.kind === "cycle2-qb") return [adaptCycle2Qb(bundle)];
     if (bundle.kind === "cycle4-no-sz-oqb") return [adaptCycle4Oqb(bundle)];
     if (bundle.kind === "cycle5-advanced") return [adaptCycle5Advanced(bundle)];
+    if (bundle.kind === "cycle7-qb") return [adaptCycle7Qb(bundle)];
+    if (bundle.kind === "cycle7-2plus2-qb") return [adaptCycle7TwoPlusTwo(bundle)];
+    if (bundle.kind === "cycle7-advanced-4p") return [adaptCycle7Advanced4p(bundle)];
     if (bundle.kind !== "structured") return [];
     switch (bundle.cycle) {
       case 1:
@@ -44,7 +56,8 @@ export function adaptStageBRegistry(registry: BundleRegistry): RecipeRegistry {
       case 3:
       case 4:
       case 5:
-      case 6: return [adaptStructured(bundle)];
+      case 6:
+      case 7: return [adaptStructured(bundle)];
       default: return [];
     }
   });
@@ -65,7 +78,8 @@ function adaptStructured(bundle: BundleOf<"structured">): RecipeBundle {
         : cycle === 3 ? policyCatalog.filter((setup) => fitsCycle3BuildPool(setup, buildPool))
           : cycle === 4 ? projected.filter((setup) => fitsCycle4BuildPool(setup, buildPool))
           : cycle === 5 ? projected.filter((setup) => setup.cycle === 5 && fitsCycle5BuildPool(setup, buildPool))
-          : cycle === 6 ? projected.filter((setup) => fitsCycle6BuildPool(setup, buildPool)) : projected;
+          : cycle === 6 ? projected.filter((setup) => fitsCycle6BuildPool(setup, buildPool))
+          : cycle === 7 ? projected.filter((setup) => fitsCycle7BuildPool(setup, buildPool, policy)) : projected;
       const following = cycle === 2 && query.hold !== null
         ? resolveWindow(view.windows, { base: "following-bag", length: 3 }) : undefined;
       const windows = cycle === 2 ? { ...view.windows, "following-bag": following } : view.windows;
@@ -400,5 +414,192 @@ function decorateCycle5Advanced(
       acceptedLocations: [...postBuildAvailability.acceptedLocations],
     } } : {}),
     ...(recommendationLabel ? { recommendationLabel } : {}),
+  };
+}
+
+function adaptCycle7Qb(bundle: BundleOf<"cycle7-qb">): RecipeBundle {
+  let ir: SelectionPolicy | undefined;
+  const projected = new Map<string, ReturnType<typeof projectCycle7QbClass>>();
+  return {
+    ...bundle,
+    prepare: ({ query, view }) => {
+      const { windows, build } = view;
+      const { entries } = ir ??= convertCycle7Qb(bundle);
+      if (!entries.length || !requiredWindowsVisible(entries[0].applicability, windows)) return null;
+      const pool = sortedSignature(build.pieces);
+      let paths = projected.get(pool);
+      if (!paths) {
+        paths = projectCycle7QbClass(bundle, entries, pool);
+        projected.set(pool, paths);
+      }
+      const catalog: SetupVariant[] = [];
+      const matches: TierMatch[] = [];
+      const displayNames = new Map<TierMatch, string>();
+      for (const { setup, entry, alternatives } of paths) {
+        for (const { when, rank: spec, target } of alternatives) {
+          const reflect = target.queueBasis.direction === "reflected";
+          if (!requiredWindowsVisible(target.applicability, windows)
+            || evaluateCondition(when, windows, { reflect }) !== "matched") continue;
+          const window = resolveWindow(windows, spec.window, reflect)!;
+          const rank = rankCycle7Qb({ rankerId: spec.id, direction: target.direction, window });
+          if (rank === "ineligible") continue;
+          const match: TierMatch = { setupId: setup.id, entry, rank };
+          catalog.push(setup);
+          matches.push(match);
+          displayNames.set(match, target.annotate!.displayName!);
+          break;
+        }
+      }
+      if (!catalog.length) return null;
+      return [{
+        search: { catalog, query, placeableNextCount: build.placeableNextCount },
+        matches,
+        decorate: (candidate, match) => ({
+          ...candidate,
+          setup: { ...candidate.setup, displayName: displayNames.get(match!)! },
+          qbCondition: match!.entry.annotate?.conditionLabel,
+          reasons: [
+            `${pool} Cycle 7 QB · ${match!.entry.annotate?.guidance ?? "QB condition"}`,
+            "Builds only the source QB's initial 3P baseline; continuation guidance is currently deferred.",
+            ...candidate.reasons,
+          ],
+        }),
+      }];
+    },
+  };
+}
+
+function requiredWindowsVisible(applicability: SelectionApplicability | undefined, windows: QueueView["windows"]) {
+  return applicability?.requiredWindows?.every(({ window, distinct }) => {
+    const pieces = resolveWindow(windows, window);
+    return pieces !== undefined && (!distinct || new Set(pieces).size === pieces.length);
+  }) ?? true;
+}
+
+function projectCycle7QbClass(bundle: BundleOf<"cycle7-qb">, entries: readonly SelectionEntry[], pool: string) {
+  const sources = new Map(bundle.catalog.map((setup) => [setup.id, setup]));
+  type RankedPath = { target: SelectionTargetPath; when: QueueCondition; rank: Exclude<SelectionRank, number> };
+  const bySource = new Map<string, { entry: SelectionEntry; alternatives: RankedPath[] }>();
+  const catalog = expandBoxSetups(entries.flatMap((entry) => {
+    const alternatives = entry.alternatives.flatMap<RankedPath>(({ when, rank, targets }) =>
+      typeof rank === "number" ? [] : targets
+        .filter(({ applicability }) => applicability?.classKeys?.includes(pool))
+        .map((target) => ({ target, when, rank })));
+    const first = entry.alternatives[0].targets[0];
+    if (!bySource.has(first.setupId)) bySource.set(first.setupId, { entry, alternatives });
+    if (!alternatives.length) return [];
+    const physical = expandEquivalentPlacementVariants([sources.get(first.setupId)!]);
+    return [...new Set(alternatives.map(({ target }) => target.transform))].flatMap((transform) =>
+      transform === "mirror-x" ? physical.map(mirrorSetup) : physical);
+  }));
+  return catalog.flatMap((setup) => {
+    const source = bySource.get(canonicalSourceSetupId(setup));
+    if (!source) return [];
+    const direction = isMirroredRuntimeVariant(setup) ? "mirror" : "source";
+    const geometry = canonicalSetupGeometryId(setup.id);
+    const alternatives = source.alternatives.filter(({ target }) => target.direction === direction
+      && (target.geometryId === undefined || target.geometryId === geometry));
+    return alternatives.length ? [{ setup, entry: source.entry, alternatives }] : [];
+  });
+}
+
+function adaptCycle7TwoPlusTwo(bundle: BundleOf<"cycle7-2plus2-qb">): RecipeBundle {
+  let ir: SelectionPolicy | undefined;
+  return {
+    ...bundle,
+    prepare: ({ query, view }) => {
+      const { entries } = ir ??= convertCycle7TwoPlusTwo(bundle);
+      const byId = new Map(entries.flatMap((entry) => entry.alternatives.flatMap(({ when, targets }) =>
+        evaluateCondition(when, view.windows) === "matched"
+          ? targets.map((target) => [target.setupId, { target, entry }] as const) : [])));
+      if (!byId.size) return null;
+      const catalog = bundle.catalog.filter(({ id }) => byId.has(id));
+      const path = byId.get(catalog[0].id)!.target.search!;
+      if (path.kind !== "extend-placeable-next") return null;
+      return [{
+        search: {
+          catalog, query, policy: bundle.policy, policyCatalog: bundle.catalog, annotate: () => null,
+          placeableNextCount: view.build.placeableNextCount + path.additional,
+          scoreForSetup: (setup) => {
+            const { target, entry } = byId.get(setup.id)!;
+            return [-target.priority!, -entry.annotate!.goodSavePercent!, entry.sourceOrder, ...candidateScore(setup)];
+          },
+        },
+        decorate: (candidate) => {
+          const { conditionLabel, displayName, recommendationLabel, goodSavePercent, autoSelect } =
+            byId.get(candidate.setup.id)!.entry.annotate!;
+          return {
+            ...candidate,
+            setup: { ...candidate.setup, displayName: displayName! },
+            qbCondition: conditionLabel,
+            recommendationLabel,
+            goodSavePercent,
+            autoSelect,
+            reasons: [
+              displayName!, "Cycle 7 QB: 2 prior pieces + 2 next-bag pieces; retain prior T.",
+              `Source-entry Good Save: ${goodSavePercent}%.`, ...candidate.reasons,
+            ],
+          };
+        },
+      }];
+    },
+  };
+}
+
+function adaptCycle7Advanced4p(bundle: BundleOf<"cycle7-advanced-4p">): RecipeBundle {
+  let ir: SelectionPolicy | undefined;
+  let structured: SelectionPolicy | undefined;
+  let byId: Map<string, SetupVariant> | undefined;
+  return {
+    ...bundle,
+    prepare: ({ query, view }) => {
+      const { windows, build } = view;
+      const policyCatalog = catalogForBundle(bundle);
+      byId ??= new Map(policyCatalog.map((setup) => [setup.id, setup]));
+      const { entries } = ir ??= convertCycle7Advanced4p(bundle);
+      const groups = new Map<number, {
+        catalog: SetupVariant[];
+        metadata: Map<string, { rate?: number; saved?: Piece }>;
+      }>();
+      for (const entry of entries) {
+        const [target] = entry.alternatives.find(({ when }) => evaluateCondition(when, windows) === "matched")?.targets ?? [];
+        if (target?.search?.kind !== "extend-placeable-next") continue;
+        const { additional, savedPieceWindow } = target.search;
+        const cap = build.placeableNextCount + additional;
+        let group = groups.get(cap);
+        if (!group) {
+          group = { catalog: [], metadata: new Map() };
+          groups.set(cap, group);
+        }
+        group.catalog.push(byId.get(target.setupId)!);
+        group.metadata.set(target.setupId, {
+          rate: entry.annotate?.goodCycle8EntryRate,
+          saved: savedPieceWindow ? resolveWindow(windows, savedPieceWindow)?.[0] : undefined,
+        });
+      }
+      if (!groups.size) return null;
+      structured ??= convertStructured({ ...bundle, kind: "structured" });
+      return [...groups].map(([placeableNextCount, { catalog, metadata }]) => ({
+        search: {
+          catalog, query: { ...query, next: [...build.searchNext] }, placeableNextCount,
+          policy: bundle.policy, policyCatalog,
+          annotate: (setup) => evaluateStructuredAnnotation(structured, setup, policyCatalog, windows),
+          scoreForSetup: (setup) => [-(metadata.get(setup.id)!.rate ?? 0), ...candidateScore(setup)],
+        },
+        decorate: (candidate) => {
+          const { rate, saved } = metadata.get(candidate.setup.id)!;
+          return {
+            ...candidate,
+            goodCycle8EntryRate: rate,
+            reasons: [
+              "Advanced 4P setup built from the previous bag's three pieces and the selected fourth piece.",
+              ...(saved ? [`HOLD the first ${saved} from the next bag and place NEXT[1].`] : []),
+              ...(rate === undefined ? [] : [`Documented good Cycle 8 entry rate: ${rate}%.`]),
+              ...candidate.reasons,
+            ],
+          };
+        },
+      }));
+    },
   };
 }

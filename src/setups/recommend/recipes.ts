@@ -102,7 +102,31 @@ const cycle5: CycleRecipe = {
   ],
 };
 
-export const stageBRecipes = { 1: cycle1, 2: cycle2, 3: cycle3, 4: cycle4, 5: cycle5, 6: cycle6 };
+const cycle7: CycleRecipe = {
+  view: queueViewFor,
+  steps: [
+    {
+      tier: "qb", from: { kind: "cycle7-qb", route: "none" },
+      select: "first-buildable-rank", scorePrefix: "cycle7-qb", finalize: [sort],
+    },
+    {
+      tier: "2plus2", from: { kind: "cycle7-2plus2-qb", route: "none" },
+      select: "all-buildable", scorePrefix: "cycle7-2plus2", finalizePerSearch: [sort], finalize: [sort],
+    },
+    { tier: "standard", from: { kind: "structured", route: "none" }, select: "all-buildable", finalize: [sort] },
+    { emit: "primary", tiers: ["qb", "standard", "2plus2"], complete: false, autoSelectOnly: true, finalize: [limit] },
+    {
+      tier: "advanced", from: { kind: "cycle7-advanced-4p", route: "none" },
+      select: "all-buildable", scorePrefix: "cycle7-advanced-4p", finalize: [sort],
+    },
+    {
+      emit: "secondary", tiers: ["qb", "standard", "advanced", "2plus2"],
+      complete: true, autoSelectOnly: true, finalize: [limit],
+    },
+  ],
+};
+
+export const stageBRecipes = { 1: cycle1, 2: cycle2, 3: cycle3, 4: cycle4, 5: cycle5, 6: cycle6, 7: cycle7 };
 
 function classifiedView(query: SetupQuery) {
   const view = queueViewFor(query);
