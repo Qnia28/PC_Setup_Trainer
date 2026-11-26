@@ -223,7 +223,7 @@ function* searchOiszPriority(plans: PreparedSearch[], { view }: TierContext): Se
   const priority: Batch[] = [];
   for (const plan of plans) {
     const catalog = isOisz ? plan.search.catalog.filter((setup) => setup.priority === 100) : [];
-    priority.push(catalog.length > 0 ? yield* searchBatch(plan, catalog) : { plan, catalog, raw: [] });
+    priority.push(catalog.length > 0 ? yield* searchBatch(plan, catalog, catalog) : { plan, catalog, raw: [] });
   }
   return priority;
 }
@@ -233,14 +233,19 @@ function* finishPrioritySearch(priority: Batch[]): SearchProgram<Batch[]> {
   for (const { plan, catalog, raw } of priority) {
     const priorityIds = new Set(catalog.map(({ id }) => id));
     const remaining = plan.search.catalog.filter(({ id }) => !priorityIds.has(id));
-    const later = remaining.length > 0 ? yield* searchBatch(plan, remaining) : undefined;
+    const later = remaining.length > 0 ? yield* searchBatch(plan, remaining, remaining) : undefined;
     completed.push({ plan, catalog: [...catalog, ...remaining], raw: [...raw, ...(later?.raw ?? [])] });
   }
   return completed;
 }
 
-function* searchBatch(plan: PreparedSearch, catalog: readonly SetupVariant[]): SearchProgram<Batch> {
-  const raw = yield { type: "search", search: { ...plan.search, catalog, runner: "recipe" } };
+function* searchBatch(
+  plan: PreparedSearch, catalog: readonly SetupVariant[], policyCatalog?: readonly SetupVariant[],
+): SearchProgram<Batch> {
+  const raw = yield {
+    type: "search",
+    search: { ...plan.search, catalog, ...(policyCatalog && { policyCatalog }), runner: "recipe" },
+  };
   return { plan, catalog, raw };
 }
 

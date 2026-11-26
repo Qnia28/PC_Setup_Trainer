@@ -1,15 +1,17 @@
 import { formatPieceSetForDisplay } from "../../engine/pieceDisplay";
 import type { Piece } from "../../engine/types";
-import { fitsPieceMultiset, piecePairKey } from "../core/pieces";
+import { fitsPieceMultiset, piecePairKey, sortedSignature } from "../core/pieces";
 import { canonicalSourceSetupId, isMirroredRuntimeVariant } from "../core/setupIdentity";
+import { fitsCycle2BuildPool } from "../cycle2Context";
 import { fitsCycle3BuildPool } from "../cycle3Context";
 import { cycle4ClassLabel } from "../cycle4Catalog";
 import { fitsCycle4BuildPool } from "../cycle4Context";
 import { cycle5AdvancedRecommendationLabel } from "../cycle5AdvancedPolicy";
 import { fitsCycle5BuildPool } from "../cycle5Context";
 import { fitsCycle6BuildPool } from "../cycle6Context";
-import { mirrorPiece, mirrorSetup } from "../mirror";
+import { mirrorPiece, mirrorSetup, setupGeometryKey } from "../mirror";
 import { expandEquivalentPlacementVariants } from "../placementVariants";
+import { convertCycle2Qb } from "../policy/convert/cycle2Qb";
 import { convertCycle4NoSzOqb } from "../policy/convert/cycle4NoSzOqb";
 import { convertCycle5Advanced } from "../policy/convert/cycle5Advanced";
 import { convertStructured } from "../policy/convert/structured";
@@ -19,6 +21,7 @@ import type { SelectionEntry, SelectionQueueBasis, SelectionTargetPath, Structur
 import type { RecommendationCatalogSearch, SetupCandidate } from "../query";
 import { catalogForBundle } from "../registry/projection";
 import type { BundleOf, BundleRegistry } from "../registry/types";
+import { expandBoxSetups } from "../rotation";
 import type { SetupVariant } from "../schema";
 import type { QueueView } from "../view/types";
 import type { RecipeBundle, RecipeRegistry, TierContext, TierMatch, TierSearch } from "./recipe";
@@ -31,11 +34,13 @@ export function adaptStageBRegistry(registry: BundleRegistry): RecipeRegistry {
   if (cached) return cached;
   const adapted = registry.flatMap<RecipeBundle>((bundle) => {
     if (!bundle.active) return [];
+    if (bundle.kind === "cycle2-qb") return [adaptCycle2Qb(bundle)];
     if (bundle.kind === "cycle4-no-sz-oqb") return [adaptCycle4Oqb(bundle)];
     if (bundle.kind === "cycle5-advanced") return [adaptCycle5Advanced(bundle)];
     if (bundle.kind !== "structured") return [];
     switch (bundle.cycle) {
       case 1:
+      case 2:
       case 3:
       case 4:
       case 5:
@@ -56,18 +61,22 @@ function adaptStructured(bundle: BundleOf<"structured">): RecipeBundle {
       const projected = catalogForBundle(bundle);
       const buildPool = [...view.build.pieces];
       const policyCatalog = cycle === 3 ? cycle3InitialCatalog(projected, ir.structured, view.windows) : projected;
-      const catalog = cycle === 3 ? policyCatalog.filter((setup) => fitsCycle3BuildPool(setup, buildPool))
-        : cycle === 4 ? projected.filter((setup) => fitsCycle4BuildPool(setup, buildPool))
+      const catalog = cycle === 2 ? projected.filter((setup) => fitsCycle2BuildPool(setup, buildPool, policy))
+        : cycle === 3 ? policyCatalog.filter((setup) => fitsCycle3BuildPool(setup, buildPool))
+          : cycle === 4 ? projected.filter((setup) => fitsCycle4BuildPool(setup, buildPool))
           : cycle === 5 ? projected.filter((setup) => setup.cycle === 5 && fitsCycle5BuildPool(setup, buildPool))
           : cycle === 6 ? projected.filter((setup) => fitsCycle6BuildPool(setup, buildPool)) : projected;
+      const following = cycle === 2 && query.hold !== null
+        ? resolveWindow(view.windows, { base: "following-bag", length: 3 }) : undefined;
+      const windows = cycle === 2 ? { ...view.windows, "following-bag": following } : view.windows;
       const search: RecommendationCatalogSearch = {
         catalog,
         query: { ...query, next: [...view.build.searchNext] },
         placeableNextCount: view.build.placeableNextCount,
-        annotate: policy ? (setup) => evaluateStructuredAnnotation(ir, setup, policyCatalog, view.windows) : undefined,
+        annotate: policy ? (setup) => evaluateStructuredAnnotation(ir, setup, policyCatalog, windows) : undefined,
         // Positional search consumers still read the legacy policy fields during migration.
         policy,
-        policyPrefix: cycle === 3 ? [...view.windows["new-bag"]!] : undefined,
+        policyPrefix: following ? [...following] : cycle === 3 ? [...view.windows["new-bag"]!] : undefined,
         policyCatalog: cycle === 1 ? undefined : policyCatalog,
       };
       return [{
@@ -78,6 +87,108 @@ function adaptStructured(bundle: BundleOf<"structured">): RecipeBundle {
           : cycle === 6 && route ? withReason(`Classified as Cycle 6 No ${route.classKey} from the first six pieces.`)
             : undefined,
       }];
+    },
+  };
+}
+
+type Cycle2QbPath = {
+  entry: SelectionEntry;
+  target: SelectionTargetPath;
+  geometries: () => readonly { setup: SetupVariant; key: string }[];
+};
+
+function adaptCycle2Qb(bundle: BundleOf<"cycle2-qb">): RecipeBundle {
+  let byPool: ReturnType<typeof indexCycle2QbPaths> | undefined;
+  return {
+    ...bundle,
+    prepare: ({ query, view }) => {
+      const pool = sortedSignature(view.build.pieces);
+      const paths = (byPool ??= indexCycle2QbPaths(bundle)).get(pool);
+      if (!paths || !paths[0].entry.applicability!.requiredWindows!.every(({ window, distinct }) => {
+        const pieces = resolveWindow(view.windows, window);
+        return pieces && (!distinct || new Set(pieces).size === pieces.length);
+      })) return null;
+      const plan = prepareCycle2QbSearch(query, view, pool, paths);
+      return plan ? [plan] : null;
+    },
+  };
+}
+
+function indexCycle2QbPaths(bundle: BundleOf<"cycle2-qb">) {
+  const byId = new Map(bundle.catalog.map((setup) => [setup.id, setup]));
+  const byPool = new Map<string, Cycle2QbPath[]>();
+  for (const entry of convertCycle2Qb(bundle).entries) {
+    // This converter attaches the same class/direction targets to every alternative.
+    for (const target of entry.alternatives[0]?.targets ?? []) {
+      const source = byId.get(target.setupId);
+      if (!source || source.placements.length !== target.expectedPlacementCount) continue;
+      let projected: ReturnType<Cycle2QbPath["geometries"]> | undefined;
+      const path: Cycle2QbPath = {
+        entry, target,
+        geometries: () => projected ??= expandEquivalentPlacementVariants([source]).flatMap((setup) => expandBoxSetups([{
+          ...(target.direction === "mirror" ? mirrorSetup(setup) : setup),
+          recommendationGroup: `cycle2-advanced-qb:${target.setupId}`,
+        }])).map((setup) => ({ setup, key: setupGeometryKey(setup) })),
+      };
+      for (const pool of target.applicability!.classKeys!) {
+        const paths = byPool.get(pool);
+        if (paths) paths.push(path);
+        else byPool.set(pool, [path]);
+      }
+    }
+  }
+  return byPool;
+}
+
+function prepareCycle2QbSearch(
+  query: TierContext["query"], { windows, build }: QueueView, pool: string, paths: readonly Cycle2QbPath[],
+): TierSearch | null {
+  const ordered = paths.flatMap((path) => {
+    const { entry, target } = path;
+    const options = { reflect: target.queueBasis.direction === "reflected" };
+    if (target.when && evaluateCondition(target.when, windows, options) !== "matched") return [];
+    const alternatives = entry.alternatives.filter(({ when }) => evaluateCondition(when, windows, options) === "matched");
+    if (!alternatives.length) return [];
+    return [{
+      ...path,
+      rank: Math.min(...alternatives.map(({ rank }) => rank as number)),
+      fallback: alternatives.every(({ fallback }) => fallback === true),
+    }];
+  }).sort((a, b) => a.rank - b.rank || a.entry.sourceOrder - b.entry.sourceOrder
+    || a.target.setupId.localeCompare(b.target.setupId));
+
+  const catalog: SetupVariant[] = [];
+  const matches: TierMatch[] = [];
+  const annotations = new Map<TierMatch, NonNullable<SelectionTargetPath["annotate"]>>();
+  const seen = new Set<string>();
+  for (const { entry, target, rank, fallback, geometries } of ordered) {
+    for (const { setup, key } of geometries()) {
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const match: TierMatch = { setupId: setup.id, entry, rank, fallback: fallback ? true : undefined };
+      catalog.push(setup);
+      matches.push(match);
+      annotations.set(match, target.annotate!);
+    }
+  }
+  if (!catalog.length) return null;
+  return {
+    search: { catalog, query: { ...query, next: [...build.searchNext] }, placeableNextCount: build.placeableNextCount },
+    matches,
+    decorate: (candidate, match) => {
+      const { conditionLabel, saveTargets } = annotations.get(match!)!;
+      const guidance = match!.entry.annotate?.guidance;
+      return {
+        ...candidate,
+        reasons: [
+          `${pool} Cycle 2 QB · ${conditionLabel}`,
+          ...(guidance ? [guidance] : []),
+          "Builds only the source QB's initial 3P/4P baseline; continuation guidance is currently deferred.",
+          ...candidate.reasons,
+        ],
+        qbCondition: conditionLabel,
+        qbSaveTargets: [...saveTargets!],
+      };
     },
   };
 }

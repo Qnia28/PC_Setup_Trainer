@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import { createBoard } from "../../../src/engine/board";
 import { PIECES, type Piece } from "../../../src/engine/types";
 import { candidateScore } from "../../../src/setups/core/candidates";
+import { sortedSignature } from "../../../src/setups/core/pieces";
 import type { Cycle5AdvancedPolicyBundle } from "../../../src/setups/cycle5AdvancedPolicy";
 import { fitsCycle5BuildPool } from "../../../src/setups/cycle5Context";
 import { evaluateSelectionPolicy, type PolicyEvaluation } from "../../../src/setups/policy";
@@ -23,8 +24,8 @@ nonEmpty[0][0] = "I";
 const boards = [empty, nonEmpty];
 const registry: BundleRegistry = promotedRegistry()
   .filter(({ kind, cycle }) =>
-    (kind === "structured" || kind === "cycle4-no-sz-oqb" || kind === "cycle5-advanced")
-    && (cycle === 5 || stageBCycles.some((value) => value === cycle)))
+    (kind === "structured" || kind === "cycle2-qb" || kind === "cycle4-no-sz-oqb" || kind === "cycle5-advanced")
+    && (cycle === 2 || cycle === 5 || stageBCycles.some((value) => value === cycle)))
   .map((bundle) => ({ ...bundle, reportSource: true }));
 const cycle5Classes = [...new Set(registry.flatMap(({ cycle, route }) => cycle === 5 && route ? [route.classKey] : []))];
 
@@ -34,6 +35,14 @@ test.each(stageBCycles)("Cycle %i searches and stages match on both boards witho
   if (cycle === 4) expect(oqb).toBeGreaterThan(0);
   console.info(`Cycle ${cycle}: ${queues} queues, ${stages} board/responder runs, ${searches} searches (${oqb} OQB searches).`);
 }, 300_000);
+
+test.each(["OISZ", "other"] as const)("Cycle 2 %s pools preserve both recommendation stages", (group) => {
+  const { pools, queues } = enumerateCycle2(group === "OISZ");
+  const counts = compareQueues(2, queues);
+  expect(counts.qb).toBeGreaterThan(0);
+  console.info(`Cycle 2 ${group}: ${pools} pools, ${counts.queues} queues, ${counts.runs} board/responder runs, `
+    + `${counts.stages} stages, ${counts.searches} searches (${counts.qb} QB, ${counts.priorityQb} priority).`);
+}, 180_000);
 
 test.each(cycle5Classes)("Cycle 5 %s searches and stages match on both boards without BFS", (classKey) => {
   const [hold, active] = [...classKey] as [Piece, Piece];
@@ -66,12 +75,17 @@ test("Cycle 5 rejects unsupported class and incomplete or invalid NEXT windows",
   console.info(`Cycle 5 unsupported: ${counts.queues} queues, ${counts.stages} board/responder runs, 0 searches.`);
 });
 
-function compareQueues(cycle: StageBCycle | 5, queues: Map<string, Queue>) {
+function compareQueues(cycle: StageBCycle | 2 | 5, queues: Map<string, Queue>) {
   let searches = 0;
   let stages = 0;
+  let expectedStages = 0;
   let oqb = 0;
   let advanced = 0;
+  let qb = 0;
+  let priorityQb = 0;
   for (const queue of queues.values()) {
+    const twoStages = cycle === 2 && queue.next.length >= (queue.hold === null ? 3 : 2);
+    expectedStages += twoStages ? 2 : 1;
     const salt = hash(`${queue.hold ?? "-"}/${queue.active}/${queue.next.join("")}`);
     for (const board of boards) {
       const query = { ...queue, board, cycle };
@@ -81,11 +95,13 @@ function compareQueues(cycle: StageBCycle | 5, queues: Map<string, Queue>) {
         stages += counts.stages;
         oqb += counts.oqb;
         advanced += counts.advanced;
+        qb += counts.qb;
+        priorityQb += counts.priorityQb;
       }
     }
   }
-  expect(stages).toBe(queues.size * boards.length * 2);
-  return { searches, stages, oqb, advanced, queues: queues.size };
+  expect(stages).toBe(expectedStages * boards.length * 2);
+  return { searches, stages, oqb, advanced, qb, priorityQb, queues: queues.size, runs: queues.size * boards.length * 2 };
 }
 
 test("also agrees for board and limit edge cases with missing or single selected bundles", () => {
@@ -96,6 +112,42 @@ test("also agrees for board and limit edge cases with missing or single selected
     for (const board of boards) {
       for (const maxCandidates of [0, 1, -1]) {
         comparePrograms({ ...query, board, maxCandidates, includeAllForms: true }, selected, "subset", 1);
+      }
+    }
+  }
+});
+
+test("Cycle 2 selected bundles preserve OISZ priority and reselect with runtime-disabled QB entries", () => {
+  const query: SetupQuery = { cycle: 2, hold: "O", active: "I", next: ["S", "Z", "I", "O", "L"], board: empty };
+  const standard = registry.find((bundle) => bundle.kind === "structured" && bundle.cycle === 2 && !bundle.role)!;
+  const advanced = registry.find((bundle) => bundle.kind === "structured" && bundle.cycle === 2 && bundle.role === "advanced-3p")!;
+  const promoted = registry.find((bundle) => bundle.kind === "cycle2-qb")!;
+  const [priority, specific] = promoted.policy.entries.filter(({ sourcePool }) => sourcePool === "OISZ");
+  const draft = {
+    ...promoted,
+    active: true,
+    bundleId: "draft:cycle2-stage-d",
+    catalog: promoted.catalog.filter(({ id }) => id === priority.setupId || id === specific.setupId)
+      .map((setup) => setup.id === priority.setupId ? { ...setup, priority: 100 } : setup),
+    policy: {
+      ...promoted.policy,
+      entries: [
+        { ...priority, runtimeCondition: { automaticMirror: false, includeNextBagPatterns: ["All Other Cases"] } },
+        { ...specific, runtimeEnabled: false, runtimeCondition: {
+          automaticMirror: false, includeNextBagPatterns: ["I", "=IOL", "All Other Cases"], guidance: "Draft QB guidance.",
+        } },
+      ],
+    },
+  };
+  const included = { ...draft, includeRuntimeDisabled: true };
+  const excludedCounts = comparePrograms(query, [draft], "all", 0);
+  const includedCounts = comparePrograms(query, [included], "all", 0);
+  expect(excludedCounts).toMatchObject({ searches: 1, stages: 2, qb: 1, priorityQb: 1 });
+  expect(includedCounts).toMatchObject({ searches: 2, stages: 2, qb: 2, priorityQb: 1 });
+  for (const selected of [[], [standard], [advanced], [advanced, included, standard, draft]]) {
+    for (const board of boards) {
+      for (const maxCandidates of [undefined, 0, 1, -1]) {
+        comparePrograms({ ...query, board, maxCandidates, includeAllForms: true }, selected, "all", 0);
       }
     }
   }
@@ -198,6 +250,38 @@ function recordQueue(queues: Map<string, Queue>, hold: Piece | null, active: Pie
   queues.set(`${hold ?? "-"}/${active}/${next.join("")}`, { hold, active, next });
 }
 
+function enumerateCycle2(oisz: boolean) {
+  const pools = new Set(permutations.map((bag) => sortedSignature(bag.slice(0, 4))));
+  const prefixes = [...new Set(permutations.map((bag) => bag.slice(0, 3).join("")))].map((prefix) => [...prefix] as Piece[]);
+  const queues = new Map<string, Queue>();
+  let coveredPools = 0;
+  for (const pool of pools) {
+    if ((pool === "IOSZ") !== oisz) continue;
+    coveredPools++;
+    const orders = orderedBags([], [...pool] as Piece[]);
+    // The converter already checks the full cross-product. Keep it for OISZ,
+    // and rotate build order through every ordered prefix for the other pools.
+    for (const [index, prefix] of prefixes.entries()) {
+      for (const [hold, active, a, b] of oisz ? orders : [orders[index % orders.length]]) {
+        recordQueue(queues, hold, active, [a, b, ...prefix]);
+      }
+    }
+    for (const [index, [a, b, c, d]] of orders.entries()) {
+      const prefix = prefixes[index];
+      const extra = PIECES.find((piece) => !prefix.includes(piece))!;
+      const withHold = [c, d, ...prefix, extra];
+      const noHold = [b, c, d, ...prefix];
+      for (let length = 0; length <= 6; length++) {
+        recordQueue(queues, null, a, noHold.slice(0, length));
+        if (length !== 5) recordQueue(queues, a, b, withHold.slice(0, length));
+      }
+      recordQueue(queues, a, b, [c, d, prefix[0], prefix[0], prefix[1]]);
+      recordQueue(queues, a, b, [c, c, ...prefix]);
+    }
+  }
+  return { pools: coveredPools, queues };
+}
+
 function enumerateStageB(cycle: StageBCycle): Map<string, Queue> {
   const queues = new Map<string, Queue>();
   const record = (hold: Piece | null, active: Piece, next: Piece[]) => recordQueue(queues, hold, active, next);
@@ -252,7 +336,7 @@ function comparePrograms(query: SetupQuery, selected: BundleRegistry, mode: Resp
   const recipe = recommendationProgram(query, selected);
   let old = legacy.next();
   let next = recipe.next();
-  const counts = { searches: 0, stages: 0, oqb: 0, advanced: 0 };
+  const counts = { searches: 0, stages: 0, oqb: 0, advanced: 0, qb: 0, priorityQb: 0 };
   const label = `Cycle ${query.cycle} ${query.hold ?? "-"}/${query.active}/${query.next.join("")}, ${mode}`;
   while (!old.done && !next.done) {
     if (old.value.type === "search" && next.value.type === "search") {
@@ -263,7 +347,7 @@ function comparePrograms(query: SetupQuery, selected: BundleRegistry, mode: Resp
         evaluateSelectionPolicy(oldSearch.policy, setup, oldSearch.policyCatalog ?? oldSearch.catalog, oldSearch.policyPrefix));
       const newAnnotations = newSearch.catalog.map((setup) => newSearch.annotate?.(setup) ?? null);
       deepStrictEqual(searchFields(newSearch, newAnnotations), searchFields(oldSearch, oldAnnotations), label);
-      if (query.cycle === 5) {
+      if (query.cycle === 2 || query.cycle === 5) {
         deepStrictEqual(newSearch.policy, oldSearch.policy, label);
         deepStrictEqual(newSearch.policyPrefix, oldSearch.policyPrefix, label);
         deepStrictEqual(newSearch.policyCatalog?.map(({ id }) => id), oldSearch.policyCatalog?.map(({ id }) => id), label);
@@ -271,6 +355,12 @@ function comparePrograms(query: SetupQuery, selected: BundleRegistry, mode: Resp
       counts.searches++;
       if (oldSearch.source?.kind === "cycle4-no-sz-oqb") counts.oqb++;
       if (oldSearch.source?.kind === "cycle5-advanced") counts.advanced++;
+      if (oldSearch.source?.kind === "cycle2-qb") {
+        counts.qb++;
+        if (counts.stages === 0) counts.priorityQb++;
+        deepStrictEqual(newSearch.catalog.map((setup) => [setup.priority, setup.recommendationGroup]),
+          oldSearch.catalog.map((setup) => [setup.priority, setup.recommendationGroup]), label);
+      }
       old = legacy.next(fakeSearch(oldSearch, oldAnnotations, mode, salt));
       next = recipe.next(fakeSearch(newSearch, newAnnotations, mode, salt));
     } else if (old.value.type === "stage" && next.value.type === "stage") {
@@ -323,9 +413,9 @@ function fakeSearch(
 }
 
 function candidateFields(candidates: SetupCandidate[]) {
-  return candidates.map(({ setup, score, policy, reasons, qbCondition, recommendationLabel, postBuildAvailability, recommendationSource }) => ({
+  return candidates.map(({ setup, score, policy, reasons, qbCondition, qbSaveTargets, recommendationLabel, postBuildAvailability, recommendationSource }) => ({
     id: setup.id, solveRate: setup.solveRate, bestsave: setup.bestsave, score, policy, reasons, qbCondition,
-    recommendationLabel, postBuildAvailability, recommendationSource,
+    qbSaveTargets, recommendationLabel, postBuildAvailability, recommendationSource,
   }));
 }
 

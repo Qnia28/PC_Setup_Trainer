@@ -698,7 +698,7 @@ function* recommendationProgramDuringMigration(
   useRecipes: boolean,
 ): RecommendationProgram {
   const { cycle } = query;
-  if (useRecipes && (cycle === 3 || cycle === 4 || cycle === 5 || cycle === 6)) {
+  if (useRecipes && (cycle === 2 || cycle === 3 || cycle === 4 || cycle === 5 || cycle === 6)) {
     return yield* runRecipe(query, adaptStageBRegistry(registry), stageBRecipes[cycle]);
   }
   if (query.cycle === 1) {

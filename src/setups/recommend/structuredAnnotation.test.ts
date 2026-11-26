@@ -61,4 +61,4 @@ it("matches legacy annotations for every promoted structured setup and observed 
   console.info(`Structured annotation (${bundles.length} routes): ${[...casesByCycle]
     .map(([cycle, { setups, comparisons }]) => `C${cycle}: ${setups} setups × route prefixes = ${comparisons}`)
     .join("; ")}`);
-});
+}, 60_000);
