@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createBoard, placeCells } from "../../../src/engine/board";
+import type { Piece } from "../../../src/engine/types";
+import { canonicalSourceSetupId } from "../../../src/setups/core/setupIdentity";
 import { cycle8TxQueueAfterBuildPlan } from "../../../src/setups/cycle8TxCatalog";
 import { resolveOqbProgress } from "../../../src/setups/oqbProgress";
-import { querySetups } from "../../../src/setups/query";
+import { querySetups, recommendationProgram } from "../../../src/setups/query";
 
 describe("Cycle 8 T>X recommendation integration", () => {
   it("routes an exact T>S replacement window to Cycle 8 and keeps OQB staged", () => {
@@ -50,5 +52,28 @@ describe("Cycle 8 T>X recommendation integration", () => {
       active: "S",
       next: ["T", "I", "J", "L", "O", "Z"],
     })).toEqual([]);
+  });
+
+  it("applies the T-[TIL]! QB window to HOLD and ACTIVE/NEXT[0:1]", () => {
+    const scheduledQb = (next: Piece[]) => {
+      const program = recommendationProgram({ cycle: 1, board: createBoard(), hold: "T", active: "I", next });
+      for (let step = program.next(); !step.done; step = program.next([])) {
+        if (step.value.type === "search" && step.value.search.catalog.some((setup) =>
+          canonicalSourceSetupId(setup) === "geometry-cycle-8-tx-item-075-f000")) return true;
+      }
+      return false;
+    };
+    expect(scheduledQb(["L", "T", "O", "J", "Z", "S"])).toBe(true);
+    expect(scheduledQb(["O", "T", "L", "J", "Z", "S"])).toBe(false);
+  });
+
+  it("mirrors the staged S observation to Z for an exact T>Z queue", () => {
+    const candidates = querySetups({
+      cycle: 1, board: createBoard(), hold: "T", active: "T",
+      next: ["L", "S", "J", "O", "I", "Z", "T", "O"],
+    });
+    const oqb = candidates.find(({ policy }) => policy?.ruleId === "cycle8-tx-tjz-l-oqb");
+    expect(oqb?.policy?.branchId).toBe("next-bag-s");
+    expect(oqb?.setup.id).toContain("--mirror");
   });
 });

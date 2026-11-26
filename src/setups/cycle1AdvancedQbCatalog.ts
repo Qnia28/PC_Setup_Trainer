@@ -3,8 +3,6 @@ import rawCatalog from "../../setups/QB/cycle-1-advanced-qb-setups.json";
 import rawPolicy from "../../setups/QB/cycle-1-advanced-qb-policy.json";
 import type { Piece } from "../engine/types";
 import type { Cycle1QueueContext } from "./cycle1Context";
-import { mirrorSetup } from "./mirror";
-import { expandBoxSetups } from "./rotation";
 import type { SetupQuery } from "./query";
 import type { BundleOf } from "./registry/types";
 import type { SetupVariant } from "./schema";
@@ -90,18 +88,9 @@ export interface Cycle1AdvancedQbObservation {
   placeableNextCount: number;
 }
 
-interface MaterializedSetupMeta {
-  entry: Cycle1AdvancedQbEntry;
-  ref: Cycle1AdvancedQbSetupRef;
-}
-
 const manifest = rawManifest as Cycle1AdvancedQbManifest;
 const sourceCatalog = rawCatalog as unknown as SetupVariant[];
 const policy = rawPolicy as unknown as Cycle1AdvancedQbPolicy;
-const sourceById = new Map(sourceCatalog.map((setup) => [setup.id, setup]));
-const entryByOrder = new Map(policy.entries.map((entry) => [entry.orderedLastTwo.join(""), entry]));
-const catalogCache = new WeakMap<Cycle1AdvancedQbEntry, SetupVariant[]>();
-const materializedMeta = new WeakMap<SetupVariant, MaterializedSetupMeta>();
 
 function exactCoverage(actual: readonly string[], expected: readonly string[]): boolean {
   return actual.length === expected.length
@@ -156,10 +145,6 @@ export const cycle1AdvancedQbRegistryEntry: BundleOf<"cycle1-advanced-qb"> = {
   catalog: sourceCatalog, policy,
 };
 
-export function cycle1AdvancedQbRuntimeBundle(): Cycle1AdvancedQbRuntimeBundle | null {
-  return cycle1AdvancedQbRegistryEntry.active ? { setups: sourceCatalog, policy } : null;
-}
-
 export function cycle1AdvancedQbObservation(
   query: SetupQuery,
   context: Cycle1QueueContext,
@@ -184,61 +169,6 @@ export function cycle1AdvancedQbObservation(
     };
   }
   return null;
-}
-
-export function matchingCycle1AdvancedQbEntry(
-  query: SetupQuery,
-  context: Cycle1QueueContext,
-): Cycle1AdvancedQbEntry | null {
-  const observation = cycle1AdvancedQbObservation(query, context);
-  return observation ? entryByOrder.get(observation.orderedLastTwo.join("")) ?? null : null;
-}
-
-export function cycle1AdvancedQbEntryForObservation(
-  observation: Cycle1AdvancedQbObservation, bundle: BundleOf<"cycle1-advanced-qb">,
-): Cycle1AdvancedQbEntry | undefined {
-  const key = observation.orderedLastTwo.join("");
-  return bundle.policy === policy ? entryByOrder.get(key)
-    : bundle.policy.entries.find(({ orderedLastTwo }) => orderedLastTwo.join("") === key);
-}
-
-function materializeRef(entry: Cycle1AdvancedQbEntry, ref: Cycle1AdvancedQbSetupRef,
-  byId: ReadonlyMap<string, SetupVariant>,
-): SetupVariant[] {
-  const source = byId.get(ref.setupId);
-  if (!source) return [];
-  const transformed = ref.transform === "mirror-x" ? mirrorSetup(source) : source;
-  const rated = { ...transformed, solveRate: ref.solveRate };
-  const variants = ref.boxMode === "all-wall-minimals" ? expandBoxSetups([rated]) : [rated];
-  for (const variant of variants) materializedMeta.set(variant, { entry, ref });
-  return variants;
-}
-
-export function cycle1AdvancedQbCatalogForEntry(
-  entry: Cycle1AdvancedQbEntry, source: readonly SetupVariant[] = sourceCatalog,
-): SetupVariant[] {
-  const cached = source === sourceCatalog ? catalogCache.get(entry) : undefined;
-  if (cached) return cached;
-  const byId = source === sourceCatalog ? sourceById : new Map(source.map((setup) => [setup.id, setup]));
-  const catalog = entry.candidateGroups.flatMap((group) => group.flatMap((ref) => materializeRef(entry, ref, byId)));
-  if (source === sourceCatalog) catalogCache.set(entry, catalog);
-  return catalog;
-}
-
-export function cycle1AdvancedQbMetaForSetup(setup: SetupVariant): MaterializedSetupMeta | undefined {
-  return materializedMeta.get(setup);
-}
-
-export function cycle1AdvancedQbScoreForSetup(setup: SetupVariant): readonly number[] {
-  const ref = materializedMeta.get(setup)?.ref;
-  if (!ref) return [Number.MAX_SAFE_INTEGER];
-  return [
-    ref.rankGroup,
-    -ref.solveRate,
-    -ref.pieceCount,
-    ref.itemOrder,
-    ref.frameOrder,
-  ];
 }
 
 export function cycle1AdvancedQbConditionLabel(entry: Cycle1AdvancedQbEntry): string {

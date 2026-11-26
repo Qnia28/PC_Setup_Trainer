@@ -32,8 +32,10 @@ describe("promoted Cycle 7 2+2 QB recommendation",()=>{
     expect(result[0].plan.steps.filter(s=>s.action==="place").map(s=>s.piece).sort()).toEqual(["I","O","S","Z"]);
   });
   it("does not recommend that geometry for a mismatched pair, or leak another bundle",()=>{
-    expect(querySetups(query("S","ZLIOJ"),selected(258))).toEqual([]);
-    expect(querySetups(query("S","ZLJOI"),selected(258))).toEqual([]);
+    const registry = selected(258);
+    for (const next of ["ZLIOJ", "ZLJOI", "Z", "ZO", "ZOO", "ZOT"]) {
+      expect(querySetups(query("S",next),registry)).toEqual([]);
+    }
   });
   it("preserves empty-HOLD provenance and uses the shifted next-bag pair",()=>{
     const result=querySetups(query("T","SZOILJ",null),selected(258));

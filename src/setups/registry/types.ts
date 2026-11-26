@@ -59,17 +59,3 @@ export interface RecommendationSourceIdentity {
   bundleId: string;
   kind: RecommendationBundle["kind"];
 }
-
-export function recommendationSourceForBundle(
-  { bundleId, kind, reportSource }: RecommendationBundle,
-): RecommendationSourceIdentity | undefined {
-  return reportSource ? { bundleId, kind } : undefined;
-}
-
-export function bundlesFor<K extends RecommendationBundle["kind"]>(
-  registry: BundleRegistry, cycle: RecommendationBundle["cycle"], kind: K, classKey?: string,
-): BundleOf<K>[] {
-  return registry.filter((bundle): bundle is BundleOf<K> =>
-    bundle.active && bundle.cycle === cycle && bundle.kind === kind
-    && (!bundle.route || bundle.route.classKey === classKey));
-}

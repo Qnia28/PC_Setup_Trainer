@@ -8,10 +8,6 @@ import type { BundleRegistry } from "../../../src/setups/registry/types";
 import rawCycle5AdvancedOiPolicy from "../../../setups/QB/cycle-5-advanced-oi-policy.json";
 import rawCycle5AdvancedOiSetups from "../../../setups/QB/cycle-5-advanced-oi-setups.json";
 import type { SetupVariant } from "../../../src/setups/schema";
-import {
-  promotedCycle5AdvancedBundleForPair,
-  promotedCycle5AdvancedSources,
-} from "../../../src/setups/cycle5AdvancedCatalog";
 
 const QUERIES: SetupQuery[] = [
   { cycle: 1, board: createBoard(), hold: null, active: "I", next: ["Z", "S", "O", "L", "J"], holdAvailable: true },
@@ -157,15 +153,7 @@ describe("staged cooperative recommendation orchestration", () => {
     expect(stages.at(-1)?.candidates).toEqual(candidates);
   });
 
-  it("routes every active promoted Cycle 5 advanced class through the manifest-aware production source", async () => {
-    expect(promotedCycle5AdvancedSources().map(({ classId }) => classId).sort())
-      .toEqual(["ilij", "isiz", "lj", "oi", "oloj", "ti", "tltj", "to", "tstz"]);
-    expect(promotedCycle5AdvancedBundleForPair(["T", "L"])).toMatchObject({ runtimeMirror: false });
-    expect(promotedCycle5AdvancedBundleForPair(["J", "T"])).toMatchObject({ runtimeMirror: true });
-    expect(promotedCycle5AdvancedBundleForPair(["L", "J"])).toMatchObject({ runtimeMirror: false });
-    expect(promotedCycle5AdvancedBundleForPair(["O", "L"])).toMatchObject({ runtimeMirror: false });
-    expect(promotedCycle5AdvancedBundleForPair(["O", "J"])).toMatchObject({ runtimeMirror: true });
-
+  it("reports the promoted Cycle 5 OI source in sync and cooperative results", async () => {
     const query: SetupQuery = {
       cycle: 5,
       board: createBoard(),

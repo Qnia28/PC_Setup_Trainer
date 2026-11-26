@@ -108,11 +108,6 @@ export function cycle1QueueContext(query: SetupQuery): Cycle1QueueContext | null
   };
 }
 
-export function isNormalCycle1Context(context: Cycle1QueueContext): boolean {
-  return context.classificationMode === "normal-seven-bag"
-    || context.classificationMode === "normal-seven-bag-prefix";
-}
-
 /**
  * User-facing cycle number. Replacement windows are the alternate Cycle 1
  * bag form documented as Cycle 8, while the authoritative game phase remains

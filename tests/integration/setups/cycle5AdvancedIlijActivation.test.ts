@@ -5,7 +5,6 @@ import {
   observeCycle5AdvancedOqb,
   type Cycle5AdvancedOqbPlan,
 } from "../../../src/setups/cycle5AdvancedPolicy";
-import { promotedCycle5AdvancedBundleForPair } from "../../../src/setups/cycle5AdvancedCatalog";
 import { querySetups, type SetupQuery } from "../../../src/setups/query";
 import { normalizeSelectedCycle5AdvancedPolicy } from "../../../src/setups/selectedCycle5AdvancedPolicyAdapter";
 
@@ -30,17 +29,6 @@ function plan(id: string): Cycle5AdvancedOqbPlan {
 }
 
 describe("active Cycle 5 advanced IL/IJ recommendations", () => {
-  it("routes IL and mirrored IJ pairs to the active promoted bundle", () => {
-    expect(promotedCycle5AdvancedBundleForPair(["I", "L"])).toMatchObject({
-      bundleId: "promoted:cycle5-advanced-ilij",
-      runtimeMirror: false,
-    });
-    expect(promotedCycle5AdvancedBundleForPair(["I", "J"])).toMatchObject({
-      bundleId: "promoted:cycle5-advanced-ilij",
-      runtimeMirror: true,
-    });
-  });
-
   it.each([
     {
       label: "IL-[TOS]!",

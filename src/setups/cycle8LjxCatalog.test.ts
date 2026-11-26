@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { canonicalSourceSetupId } from "./core/setupIdentity";
 import {
-  cycle8LjxCatalogForClass,
+  cycle8LjxAllRuntimeCatalog,
   cycle8LjxExactClass,
   cycle8LjxRuntimeBundle,
-  cycle8LjxRuntimeEntryForSetup,
 } from "./cycle8LjxCatalog";
 
 describe("Cycle 8 L/J>X runtime catalog", () => {
@@ -16,18 +16,18 @@ describe("Cycle 8 L/J>X runtime catalog", () => {
 
   it("activates all 123 canonical source records and their declared mirrors", () => {
     expect(cycle8LjxRuntimeBundle()?.policy.runtimePolicy.entries).toHaveLength(123);
-    expect(cycle8LjxCatalogForClass("L>O", "general-4p").length).toBeGreaterThan(0);
-    expect(cycle8LjxCatalogForClass("J>O", "general-4p").length).toBeGreaterThan(0);
-    expect(cycle8LjxCatalogForClass("L>Z", "general-3p")).toHaveLength(1);
-    expect(cycle8LjxCatalogForClass("J>S", "general-3p")).toHaveLength(1);
+    const catalog = cycle8LjxAllRuntimeCatalog();
+    expect(catalog.filter(({ displayName }) => displayName.startsWith("L>O 4P")).length).toBeGreaterThan(0);
+    expect(catalog.filter(({ displayName }) => displayName.startsWith("J>O 4P")).length).toBeGreaterThan(0);
+    expect(catalog.filter(({ displayName }) => displayName.startsWith("L>Z 3P"))).toHaveLength(1);
+    expect(catalog.filter(({ displayName }) => displayName.startsWith("J>S 3P"))).toHaveLength(1);
   });
 
   it("does not copy an absent mirror-direction rate", () => {
-    const mirrored = cycle8LjxCatalogForClass("J>T")
-      .find((setup) => cycle8LjxRuntimeEntryForSetup(setup)?.setupId.endsWith("001-f000"));
-    expect(mirrored?.solveRate).toBeUndefined();
-    const explicit = cycle8LjxCatalogForClass("J>T")
-      .find((setup) => cycle8LjxRuntimeEntryForSetup(setup)?.setupId.endsWith("002-f000"));
-    expect(explicit?.solveRate).toBe(96.98);
+    const mirrors = cycle8LjxAllRuntimeCatalog().filter(({ displayName }) => displayName.startsWith("J>T "));
+    const mirrored = mirrors.find((setup) => canonicalSourceSetupId(setup).endsWith("001-f000"))!;
+    const explicit = mirrors.find((setup) => canonicalSourceSetupId(setup).endsWith("002-f000"))!;
+    expect(mirrored.solveRate).toBeUndefined();
+    expect(explicit.solveRate).toBe(96.98);
   });
 });

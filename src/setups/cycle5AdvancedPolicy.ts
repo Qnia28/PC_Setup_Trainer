@@ -148,24 +148,6 @@ export type Cycle5AdvancedEntryMatch =
       setupRefs: [];
     };
 
-export type Cycle5AdvancedInitialDecision =
-  | {
-      kind: "direct";
-      ruleId: string;
-      setupRefs: Cycle5AdvancedSetupRef[];
-      bestsave?: boolean | null;
-    }
-  | {
-      kind: "two-line-pc";
-      ruleId: string;
-    }
-  | {
-      kind: "oqb";
-      plan: Cycle5AdvancedOqbPlan;
-      preconditionSetupId: string;
-      bestsave?: boolean | null;
-    };
-
 export interface Cycle5AdvancedContinuationDecision {
   planId: string;
   branchId: string;
@@ -201,18 +183,6 @@ export type Cycle5AdvancedOqbObservationResult =
         | "hidden-piece-not-unique"
         | "relative-order-not-visible"
         | "branch-not-matched";
-      observation?: Cycle5AdvancedObservedQueue;
-    };
-
-export type Cycle5AdvancedPostCheckpointResult =
-  | {
-      status: "matched";
-      observation: Cycle5AdvancedObservedQueue;
-      branch: Cycle5AdvancedPostCheckpointBranch;
-    }
-  | {
-      status: "unresolved";
-      reason: Extract<Cycle5AdvancedOqbObservationResult, { status: "unresolved" }>["reason"];
       observation?: Cycle5AdvancedObservedQueue;
     };
 
@@ -345,76 +315,6 @@ export function matchingCycle5AdvancedEntries(
     });
 }
 
-/** IDs that the synchronous and cooperative callers should submit to real BFS. */
-export function cycle5AdvancedInitialBfsSetupIds(
-  matches: readonly Cycle5AdvancedEntryMatch[],
-): string[] {
-  const seen = new Set<string>();
-  return matches.flatMap((match) => {
-    const ids = match.entry.kind === "oqb"
-      ? (match.entry.preconditionSetupId ? [match.entry.preconditionSetupId] : [])
-      : match.setupRefs.map(({ setupId }) => setupId);
-    return ids.filter((id) => {
-      if (seen.has(id)) return false;
-      seen.add(id);
-      return true;
-    });
-  });
-}
-
-/**
- * Applies policy before reachability. `buildableSetupIds` is the result of the
- * real BFS for only the matched initial setup/precondition IDs. Hold-X labels
- * are deliberately ignored here.
- */
-export function selectCycle5AdvancedInitialDecision(
-  matches: readonly Cycle5AdvancedEntryMatch[],
-  buildableSetupIds: ReadonlySet<string>,
-): Cycle5AdvancedInitialDecision | null {
-  for (const match of matches) {
-    if (match.entry.kind === "oqb") {
-      const preconditionSetupId = match.entry.preconditionSetupId;
-      if (preconditionSetupId && buildableSetupIds.has(preconditionSetupId)) {
-        return {
-          kind: "oqb",
-          plan: match.entry,
-          preconditionSetupId,
-          bestsave: match.entry.bestsave,
-        };
-      }
-      continue;
-    }
-    if (match.entry.directTwoLinePc) {
-      return { kind: "two-line-pc", ruleId: match.entry.id };
-    }
-    const setupRefs = match.setupRefs.filter(({ setupId }) => buildableSetupIds.has(setupId));
-    if (setupRefs.length > 0) {
-      return {
-        kind: "direct",
-        ruleId: match.entry.id,
-        setupRefs,
-        bestsave: match.entry.bestsave,
-      };
-    }
-  }
-  return null;
-}
-
-/** Reveal/hidden-piece resolution is a direct branch lookup, not another BFS. */
-export function resolveCycle5AdvancedOqbContinuation(
-  plan: Cycle5AdvancedOqbPlan,
-  observedPiece: Piece,
-): Cycle5AdvancedContinuationDecision | null {
-  const branch = plan.branches.find(({ observedPieces }) => observedPieces?.includes(observedPiece));
-  if (!branch) return null;
-  return {
-    planId: plan.id,
-    branchId: branch.id,
-    continuationSetupRefs: branch.continuationSetupRefs,
-    bestsave: typeof branch.bestsave === "boolean" ? branch.bestsave : plan.bestsave,
-  };
-}
-
 function decisionForBranch(
   plan: Cycle5AdvancedOqbPlan,
   branch: Cycle5AdvancedOqbBranch,
@@ -500,41 +400,6 @@ export function observeCycle5AdvancedOqb(
   return branch
     ? { status: "matched", observation, decision: decisionForBranch(plan, branch) }
     : { status: "unresolved", reason: "branch-not-matched", observation };
-}
-
-/** Resolves the ordered nested branch after its parent continuation checkpoint. */
-export function observeCycle5AdvancedPostCheckpoint(
-  checkpoint: Cycle5AdvancedPostCheckpoint,
-  state: Cycle5AdvancedQueueState,
-): Cycle5AdvancedPostCheckpointResult {
-  const probe: Cycle5AdvancedOqbPlan = {
-    id: "post-checkpoint-probe",
-    kind: "oqb",
-    sourceOrder: 0,
-    initialPatterns: [],
-    preconditionSetupId: null,
-    checkpoint: { placedCount: 1 },
-    observation: checkpoint.observation,
-    branches: checkpoint.branches
-      .filter(({ fallback }) => fallback !== true)
-      .map((branch) => ({
-        id: branch.id,
-        observedPieces: branch.observedPieces,
-        continuationSetupRefs: [],
-      })),
-  };
-  const observed = observeCycle5AdvancedOqb(probe, state);
-  if (observed.status === "matched") {
-    const branch = checkpoint.branches.find(({ id }) => id === observed.decision.branchId);
-    if (branch) return { status: "matched", observation: observed.observation, branch };
-  }
-  const fallback = checkpoint.branches.find(({ fallback }) => fallback === true);
-  if (fallback && observed.observation) {
-    return { status: "matched", observation: observed.observation, branch: fallback };
-  }
-  return observed.status === "unresolved"
-    ? observed
-    : { status: "unresolved", reason: "branch-not-matched" };
 }
 
 export function cycle5AdvancedSetupDisplayName(

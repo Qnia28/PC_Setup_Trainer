@@ -1,14 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Piece } from "../engine/types";
 import {
-  cycle5AdvancedInitialBfsSetupIds,
   cycle5AdvancedQueuePatternMatches,
   cycle5AdvancedRecommendationLabel,
   cycle5AdvancedSetupDisplayName,
   matchingCycle5AdvancedEntries,
-  resolveCycle5AdvancedOqbContinuation,
-  selectCycle5AdvancedInitialDecision,
-  type Cycle5AdvancedOqbPlan,
   type Cycle5AdvancedPolicyBundle,
   type Cycle5AdvancedQueuePattern,
   type Cycle5AdvancedQueueState,
@@ -60,7 +56,7 @@ describe("Cycle 5 advanced QB/OQB policy", () => {
     )).toBe(true);
   });
 
-  it("uses explicit OI queue policy even when a Hold-S-labelled sibling is also buildable", () => {
+  it("uses the explicit OI queue pattern instead of Hold-S display metadata", () => {
     const leftPattern = pattern("visible-seven", ordered("O", "I"), permutation("T", "I", "O"));
     const rightPattern = pattern("visible-seven", ordered("O", "I"), permutation("O", "I", "S"));
     const bundle: Cycle5AdvancedPolicyBundle = {
@@ -90,9 +86,8 @@ describe("Cycle 5 advanced QB/OQB policy", () => {
       active: "I",
       next: ["O", "T", "I", "S", "Z"],
     });
-    const selected = selectCycle5AdvancedInitialDecision(matches, new Set(["left", "right"]));
     expect(matches.map(({ entry }) => entry.id)).toEqual(["oi-left"]);
-    expect(selected).toMatchObject({ kind: "direct", ruleId: "oi-left", setupRefs: [{ setupId: "left" }] });
+    expect(matches[0]?.setupRefs).toEqual([{ setupId: "left" }]);
   });
 
   it("does not widen a TL rule through Hold-T H/A exchange", () => {
@@ -115,81 +110,6 @@ describe("Cycle 5 advanced QB/OQB policy", () => {
       active: "L",
       next: ["L", "O", "T", "I", "S"],
     })).toEqual([]);
-  });
-
-  it("keeps every buildable sibling attached to the same explicit direct rule", () => {
-    const bundle: Cycle5AdvancedPolicyBundle = {
-      schemaVersion: 1,
-      cycle: 5,
-      classId: "oi",
-      entries: [{
-        id: "two-setups",
-        kind: "direct",
-        sourceOrder: 1,
-        alternatives: [{
-          pattern: pattern("next-bag-five", permutation("O", "S", "Z"), permutation("L", "J")),
-          setupRefs: [{ setupId: "a" }, { setupId: "b" }, { setupId: "unbuildable" }],
-        }],
-      }],
-    };
-    const matches = matchingCycle5AdvancedEntries(bundle, {
-      hold: "O",
-      active: "I",
-      next: ["S", "O", "Z", "J", "L"],
-    });
-    expect(selectCycle5AdvancedInitialDecision(matches, new Set(["a", "b"]))).toMatchObject({
-      kind: "direct",
-      setupRefs: [{ setupId: "a" }, { setupId: "b" }],
-    });
-  });
-
-  it("selects an OQB precondition by BFS, then resolves reveal directly without BFS input", () => {
-    const plan: Cycle5AdvancedOqbPlan = {
-      id: "oi-oqb",
-      kind: "oqb",
-      bestsave: false,
-      sourceOrder: 1,
-      initialPatterns: [pattern("next-bag-five", permutation("I", "S", "Z"), permutation("T", "O"))],
-      preconditionSetupId: "o-1p",
-      checkpoint: { placedCount: 1 },
-      observation: { kind: "reveal", uiSlot: "NEXT[4]" },
-      branches: [
-        {
-          id: "reveal-l",
-          observedPieces: ["L"],
-          continuationSetupRefs: [{ setupId: "left-a" }, { setupId: "left-b" }],
-        },
-        {
-          id: "reveal-j",
-          observedPieces: ["J"],
-          continuationSetupRefs: [{ setupId: "right" }],
-        },
-      ],
-    };
-    const bundle: Cycle5AdvancedPolicyBundle = {
-      schemaVersion: 1,
-      cycle: 5,
-      classId: "oi",
-      entries: [plan],
-    };
-    const matches = matchingCycle5AdvancedEntries(bundle, {
-      hold: "O",
-      active: "I",
-      next: ["S", "I", "Z", "O", "T"],
-    });
-    expect(cycle5AdvancedInitialBfsSetupIds(matches)).toEqual(["o-1p"]);
-    expect(selectCycle5AdvancedInitialDecision(matches, new Set(["o-1p"]))).toMatchObject({
-      kind: "oqb",
-      preconditionSetupId: "o-1p",
-      bestsave: false,
-    });
-    expect(resolveCycle5AdvancedOqbContinuation(plan, "L")).toEqual({
-      planId: "oi-oqb",
-      branchId: "reveal-l",
-      continuationSetupRefs: [{ setupId: "left-a" }, { setupId: "left-b" }],
-      bestsave: false,
-    });
-    expect(resolveCycle5AdvancedOqbContinuation(plan, "T")).toBeNull();
   });
 
   it("keeps Hold-X as presentation metadata only", () => {

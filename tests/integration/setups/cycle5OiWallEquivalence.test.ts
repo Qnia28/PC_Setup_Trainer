@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { createBoard, placeCells } from "../../../src/engine/board";
 import type { Piece } from "../../../src/engine/types";
 import { querySetupsStagedCooperative } from "../../../src/setups/cooperativeQuery";
-import { promotedCycle5AdvancedBundleForPair } from "../../../src/setups/cycle5AdvancedCatalog";
 import { oqbContinuationCandidates, resolveOqbProgress } from "../../../src/setups/oqbProgress";
 import { promotedOqbProgressProvider } from "../../../src/setups/promotedOqbProgressProvider";
 import { querySetups, type SetupQuery } from "../../../src/setups/query";
@@ -30,8 +29,8 @@ describe("Cycle 5 OI equivalent wall-I play areas", () => {
   it.each([["O", "I"], ["I", "O"]] as const)(
     "keeps both walls and every O/I reveal outcome for HOLD=%s ACTIVE=%s",
     async (hold, active) => {
-      const bundle = promotedCycle5AdvancedBundleForPair(["O", "I"])!;
-      const registry = [bundle];
+      const registry = selectPromotedFile(oiPath);
+      const [bundle] = registry;
       const initialQuery: SetupQuery = {
         cycle: 5,
         board: createBoard(),

@@ -1,15 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { createBoard, placeCells } from "../../../src/engine/board";
 import type { Piece } from "../../../src/engine/types";
-import { promotedCycle5AdvancedBundleForPair } from "../../../src/setups/cycle5AdvancedCatalog";
+import { selectPromotedFile } from "../../../src/setups/registry/promoted";
 import { querySetups } from "../../../src/setups/query";
 import { mirrorPiece, mirrorSetup } from "../../../src/setups/mirror";
 import { oqbPoliciesForRegistry, resolveOqbProgress } from "../../../src/setups/oqbProgress";
 import type { SetupCandidate } from "../../../src/setups/query";
 
+function advancedFile(classId: string) {
+  return selectPromotedFile(`QB/cycle-5-advanced-${classId}-setups.json`)
+    .filter((bundle) => bundle.kind === "cycle5-advanced");
+}
+
 describe("Cycle 5 promoted conditional mirrors", () => {
   it("carries LJ mirror orientation from initial BFS through every reveal branch and colored solution shadow", () => {
-    const bundle = promotedCycle5AdvancedBundleForPair(["L", "J"])!;
+    const [bundle] = advancedFile("lj");
     const plans = bundle.policy.entries.filter(e => e.kind === "oqb" && e.id.endsWith("--mirror"));
     const policyPlans = oqbPoliciesForRegistry([bundle]);
     expect(plans.length).toBeGreaterThan(0);
@@ -54,32 +59,32 @@ describe("Cycle 5 promoted conditional mirrors", () => {
     ["OI", "oi5-advanced-rule-088", "OIZTL", "oi-004"],
     ["LJ", "lj5-advanced-oil-oij-1--mirror", "OIJTS", "lj-003"],
   ])("selects the exact mirrored geometry for %s / %s / %s", (pair, rule, next, suffix) => {
-    const bundle = promotedCycle5AdvancedBundleForPair([...pair] as Piece[])!;
-    bundle.policy = { ...bundle.policy, entries: bundle.policy.entries.filter(e => e.id === rule) };
-    expect(bundle.policy.entries).toHaveLength(1);
+    const registry = advancedFile(suffix.split("-")[0]).map((bundle) => ({
+      ...bundle, policy: { ...bundle.policy, entries: bundle.policy.entries.filter(e => e.id === rule) },
+    }));
+    expect(registry[0].policy.entries).toHaveLength(1);
     for (const [hold, active] of [[...pair], [...pair].reverse()]) {
       const result = querySetups({ cycle: 5, board: createBoard(), hold: hold as Piece, active: active as Piece,
-        next: [...next] as Piece[], holdAvailable: true }, [bundle]);
+        next: [...next] as Piece[], holdAvailable: true }, registry);
       const id = `cycle5-advanced-${suffix}-f000`;
       expect(result.map(c => c.setup.id)).toEqual([`${id}--mirror`]);
-      const original = bundle.catalog.find(s => s.id === id)!;
+      const original = registry[0].catalog.find(s => s.id === id)!;
       expect(result[0]?.setup.placements).toEqual(mirrorSetup(original).placements);
     }
   });
 
   it("preserves class mirroring of TL conditions and post-build HOLD/ACCESS pieces", () => {
-    const tl = promotedCycle5AdvancedBundleForPair(["T", "L"])!;
-    const tj = promotedCycle5AdvancedBundleForPair(["T", "J"])!;
+    const bundles = advancedFile("tltj");
     // Synthetic chiral availability isolates the runtime-direction mapping;
     // actual source availability for this production rule is T, not S.
-    const original = tl.policy.entries.find(e => e.id === "tltj5-advanced-qb-tls-tjz")!;
+    const original = bundles[0].policy.entries.find(e => e.id === "tltj5-advanced-qb-tls-tjz")!;
     if (original.kind !== "direct") throw Error("missing direct rule");
     const entry = { ...original, postBuildAvailability: { ...original.postBuildAvailability!, pieces: ["S" as Piece] } };
-    for (const bundle of [tl, tj]) bundle.policy = { ...bundle.policy, entries: [entry] };
+    const registry = bundles.map((bundle) => ({ ...bundle, policy: { ...bundle.policy, entries: [entry] } }));
     const state = { cycle: 5 as const, board: createBoard(), hold: "T" as Piece, active: "L" as Piece,
       next: ["T", "L", "S", "O", "I"] as Piece[], holdAvailable: true };
-    const left = querySetups(state, [tl]);
-    const right = querySetups({ ...state, active: "J", next: state.next.map(mirrorPiece) }, [tj]);
+    const left = querySetups(state, registry);
+    const right = querySetups({ ...state, active: "J", next: state.next.map(mirrorPiece) }, registry);
     expect(left).not.toHaveLength(0);
     expect(right).not.toHaveLength(0);
     expect(left[0]?.postBuildAvailability?.pieces).toEqual(["S"]);

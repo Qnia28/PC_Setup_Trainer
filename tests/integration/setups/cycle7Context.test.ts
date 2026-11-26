@@ -7,7 +7,7 @@ import { cycle7Advanced4pMatches, cycle7Advanced4pRuntimeBundle, cycle7Advanced4
 import { mirrorPiece } from "../../../src/setups/mirror";
 import { compareScores, querySetups } from "../../../src/setups/query";
 import { findBuildPlan } from "../../../src/setups/reachability";
-import { cycle7QbCatalogForClass, cycle7QbClass, cycle7QbConditionRank, cycle7QbDisplayName, cycle7QbPolicyEntryForSetup, cycle7QbRecommendationRank, cycle7QbRuntimeBundle, cycle7QbRuntimeReady, cycle7QbSourceOrder } from "../../../src/setups/cycle7QbCatalog";
+import { cycle7QbCatalogForClass, cycle7QbClass, cycle7QbConditionRank, cycle7QbDisplayName, cycle7QbPolicyEntryForSetup, cycle7QbRecommendationRank, cycle7QbRegistryEntry, cycle7QbRuntimeReady, cycle7QbSourceOrder } from "../../../src/setups/cycle7QbCatalog";
 import { validateSetup } from "../../../src/setups/schema";
 
 describe("7회차 3+7 큐 경계", () => {
@@ -181,7 +181,7 @@ describe("7회차 3+7 큐 경계", () => {
       reviewedSetups,
       { ...reviewedPolicy, entries: [{ setupId: "setup-a" }, { setupId: "setup-a" }] },
     )).toBe(false);
-    expect(cycle7QbRuntimeBundle()).not.toBeNull();
+    expect(cycle7QbRegistryEntry.active).toBe(true);
   });
 
   it("일반 QB의 LSZ/JSZ·ISZ·OSZ만 분류하고 13개 원본 geometry를 검증한다", () => {
@@ -326,9 +326,7 @@ describe("7회차 3+7 큐 경계", () => {
   });
 
   it("QB policy의 프런트 노출 문구는 영어다", () => {
-    const bundle = cycle7QbRuntimeBundle();
-    expect(bundle).not.toBeNull();
-    expect(bundle!.policy.entries.every(({ conditionLabel, runtimeDescription }) =>
+    expect(cycle7QbRegistryEntry.policy.entries.every(({ conditionLabel, runtimeDescription }) =>
       !/[가-힣]/u.test(`${conditionLabel} ${runtimeDescription ?? ""}`))).toBe(true);
   });
 

@@ -1,6 +1,4 @@
 import { PIECES, type Piece } from "../engine/types";
-import { cycle7QueueContext } from "./cycle7Context";
-import type { SetupQuery } from "./query";
 import type { SetupVariant } from "./schema";
 
 export interface Cycle7TwoPlusTwoEntry {
@@ -89,27 +87,6 @@ export function cycle7TwoPlusTwoRuntimeReady(
     && bundle.policy.reviewStatus === "reviewed" && bundle.policy.runtimePolicy.integrationState === "active"
     && bundle.catalog.every(s => s.reviewStatus === "reviewed" && s.runtimeEligible === true)
     && cycle7TwoPlusTwoBundleValid(bundle);
-}
-
-export function cycle7TwoPlusTwoMatches(query: SetupQuery, bundle: Cycle7TwoPlusTwoBundle) {
-  if (query.cycle !== 7 || !cycle7TwoPlusTwoBundleValid(bundle)) return null;
-  const context = cycle7QueueContext(query);
-  if (!context) return null;
-  const pair = query.next.slice(context.placeableNextCount, context.placeableNextCount + 2);
-  if (!validPieces(context.buildPieces, 3) || !validPieces(pair, 2)
-    || pair.includes("T") || new Set(pair).size !== 2) return null;
-  const entries = bundle.policy.entries.filter(entry =>
-    signature(entry.previousBagPieces) === signature(context.buildPieces)
-    && signature(entry.nextBagPrefixPieces) === signature(pair));
-  const entryBySetupId = new Map(entries.flatMap(entry => entry.candidateSetupIds.map(id => [id, entry] as const)));
-  return {
-    catalog: bundle.catalog.filter(setup => entryBySetupId.has(setup.id)),
-    entryBySetupId,
-    // All next-pair pieces are non-T. Exact composition removes only one prior
-    // T, so every legal four-placement plan consumes precisely 2 prior + 2 next.
-    // Later NEXT pieces may release HOLD, but are never placeable by BFS.
-    placeableNextCount: context.placeableNextCount + 2,
-  };
 }
 
 export function cycle7TwoPlusTwoLabel(entry: Cycle7TwoPlusTwoEntry): string {

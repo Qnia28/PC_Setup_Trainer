@@ -14,7 +14,6 @@ import {
   observeCycle5AdvancedOqb,
   type Cycle5AdvancedPolicyBundle,
 } from "../../../src/setups/cycle5AdvancedPolicy";
-import { promotedCycle5AdvancedBundleForPair } from "../../../src/setups/cycle5AdvancedCatalog";
 import { querySetups, type SetupQuery } from "../../../src/setups/query";
 import type { BundleRegistry } from "../../../src/setups/registry/types";
 import { normalizeSelectedCycle5AdvancedPolicy } from "../../../src/setups/selectedCycle5AdvancedPolicyAdapter";
@@ -62,11 +61,6 @@ describe("promoted Cycle 5 advanced policy integration", () => {
     });
   });
 
-  it("activates the promoted IS/IZ bundle for both source and mirrored pairs", () => {
-    expect(promotedCycle5AdvancedBundleForPair(["I", "S"])).toMatchObject({ runtimeMirror: false });
-    expect(promotedCycle5AdvancedBundleForPair(["I", "Z"])).toMatchObject({ runtimeMirror: true });
-  });
-
   it("preserves and activates the promoted OL/OJ direct and staged policy", () => {
     const policy = normalizeSelectedCycle5AdvancedPolicy(rawPromotedOlojPolicy, "promoted:oloj");
     const counts = policy.entries.reduce((result, entry) => {
@@ -94,8 +88,6 @@ describe("promoted Cycle 5 advanced policy integration", () => {
     expect(sBeforeJ?.kind === "direct" && sBeforeJ.alternatives.some(({ setupRefs }) =>
       setupRefs.some(({ setupId }) => setupId === "cycle5-advanced-oloj-059-f000")))
       .toBe(true);
-    expect(promotedCycle5AdvancedBundleForPair(["O", "L"])).toMatchObject({ runtimeMirror: false });
-    expect(promotedCycle5AdvancedBundleForPair(["O", "J"])).toMatchObject({ runtimeMirror: true });
   });
 
   it.each([

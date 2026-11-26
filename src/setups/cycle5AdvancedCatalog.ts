@@ -105,13 +105,6 @@ export function promotedCycle5AdvancedSources(): AdvancedDefinition[] {
   });
 }
 
-/** Class-index route for the unordered HOLD+ACTIVE pair: its advanced file class and direction. */
-export function cycle5AdvancedClassRoute(classPieces: readonly Piece[]): ClassDescriptor | null {
-  const pair = cycle5PiecePairKey(classPieces);
-  return cycle5AdvancedClassDescriptors.find((candidate) =>
-    cycle5PiecePairKey(candidate.firstBagPieces) === pair) ?? null;
-}
-
 function registryEntry(descriptor: ClassDescriptor): BundleOf<"cycle5-advanced"> | null {
   const definition = definitions[descriptor.sourceFileClass];
   if (!definition) return null;
@@ -131,14 +124,3 @@ function registryEntry(descriptor: ClassDescriptor): BundleOf<"cycle5-advanced">
 
 export const promotedCycle5AdvancedEntries = cycle5AdvancedClassDescriptors.flatMap((descriptor) =>
   registryEntry(descriptor) ?? []);
-
-/** Manifest-aware production source selected from the unordered HOLD+ACTIVE pair. */
-export function promotedCycle5AdvancedBundleForPair(classPieces: readonly Piece[]) {
-  const classKey = cycle5PiecePairKey(classPieces);
-  const bundle = promotedCycle5AdvancedEntries.find((entry) => entry.active && entry.route?.classKey === classKey);
-  return bundle ? {
-    ...bundle,
-    runtimeMirror: bundle.route?.sourceDirection === "horizontal-runtime-mirror",
-    fileClass: bundle.policy.classId,
-  } : null;
-}

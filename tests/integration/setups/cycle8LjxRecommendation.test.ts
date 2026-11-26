@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { createBoard } from "../../../src/engine/board";
-import { cycle8LjxExactClassForSetup } from "../../../src/setups/cycle8LjxCatalog";
 import { querySetups } from "../../../src/setups/query";
 
 describe("Cycle 8 L/J>X recommendation integration", () => {
@@ -14,7 +13,7 @@ describe("Cycle 8 L/J>X recommendation integration", () => {
     });
     expect(candidates.length).toBeGreaterThan(0);
     expect(candidates.every(({ setup }) => setup.cycle === 8)).toBe(true);
-    expect(candidates.every(({ setup }) => cycle8LjxExactClassForSetup(setup) === "L>O")).toBe(true);
+    expect(candidates.every(({ setup }) => setup.displayName.startsWith("L>O "))).toBe(true);
   });
 
   it("mirrors the declared L>S basis into exact J>Z", () => {
@@ -26,7 +25,7 @@ describe("Cycle 8 L/J>X recommendation integration", () => {
       next: ["T", "O", "L", "S", "J"],
     });
     expect(candidates.length).toBeGreaterThan(0);
-    expect(candidates.every(({ setup }) => cycle8LjxExactClassForSetup(setup) === "J>Z")).toBe(true);
+    expect(candidates.every(({ setup }) => setup.displayName.startsWith("J>Z "))).toBe(true);
     expect(candidates.every(({ setup }) => setup.id.includes("--mirror"))).toBe(true);
   });
 });

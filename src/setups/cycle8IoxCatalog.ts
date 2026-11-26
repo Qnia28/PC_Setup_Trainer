@@ -78,16 +78,11 @@ interface CatalogState {
   filename: "cycle-8-ix-setups.json" | "cycle-8-ox-setups.json";
   sourceCatalog: SetupVariant[];
   policy: Cycle8IoxPolicy;
-  sourceById: Map<string, SetupVariant>;
   entryById: Map<string, Cycle8IoxRuntimeEntry>;
-  metricBySetupAndDirection: Map<string, number | undefined>;
   allRuntimeCatalog: SetupVariant[];
-  runtimeByClass: Map<Cycle8IoxExactClass, SetupVariant[]>;
 }
 
 const manifest = rawManifest as Cycle8IoxManifest;
-
-export { canonicalCycle8IoxSetupId };
 
 function exactClassForEntryVariant(
   entry: Cycle8IoxRuntimeEntry,
@@ -131,25 +126,13 @@ function makeState(
       };
     });
   });
-  const runtimeByClass = new Map<Cycle8IoxExactClass, SetupVariant[]>();
-  for (const setup of allRuntimeCatalog) {
-    const entry = entryById.get(canonicalCycle8IoxSetupId(setup));
-    if (!entry) continue;
-    const exactClass = exactClassForEntryVariant(entry, isMirroredRuntimeVariant(setup));
-    const bucket = runtimeByClass.get(exactClass);
-    if (bucket) bucket.push(setup);
-    else runtimeByClass.set(exactClass, [setup]);
-  }
   return {
     extraPiece,
     filename,
     sourceCatalog,
     policy,
-    sourceById,
     entryById,
-    metricBySetupAndDirection,
     allRuntimeCatalog,
-    runtimeByClass,
   };
 }
 
@@ -235,44 +218,12 @@ export function cycle8IoxAllRuntimeCatalog(): SetupVariant[] {
   return [...states.I.allRuntimeCatalog, ...states.O.allRuntimeCatalog];
 }
 
-export function cycle8IoxCatalogForClass(
-  exactClass: Cycle8IoxExactClass, bundle = cycle8IoxRegistryEntries[exactClass[0] as "I" | "O"],
-): SetupVariant[] {
-  const state = states[bundle.extraPiece];
-  if (bundle.catalog === state.allRuntimeCatalog && bundle.policy === state.policy) {
-    return state.runtimeByClass.get(exactClass) ?? [];
-  }
-  return bundle.catalog.filter((setup) => {
-    const entry = cycle8IoxRuntimeEntryForSetup(setup, bundle.policy);
-    return entry && exactClassForEntryVariant(entry, isMirroredRuntimeVariant(setup)) === exactClass;
-  });
-}
-
-export function cycle8IoxRuntimeEntryForSetup(setup: SetupVariant, policy?: Cycle8IoxPolicy): Cycle8IoxRuntimeEntry | undefined {
-  const canonicalId = canonicalCycle8IoxSetupId(setup);
-  if (policy) {
-    if (policy === states.I.policy) return states.I.entryById.get(canonicalId);
-    if (policy === states.O.policy) return states.O.entryById.get(canonicalId);
-    return policy.runtimePolicy.entries.find(({ setupId }) => setupId === canonicalId);
-  }
-  return states.I.entryById.get(canonicalId) ?? states.O.entryById.get(canonicalId);
-}
-
-export function cycle8IoxExactClassForSetup(setup: SetupVariant): Cycle8IoxExactClass | null {
-  const entry = cycle8IoxRuntimeEntryForSetup(setup);
-  return entry ? exactClassForEntryVariant(entry, isMirroredRuntimeVariant(setup)) : null;
-}
-
 export function cycle8IoxExactClass(
   extraPiece: Piece,
   replacedPiece: Piece,
 ): Cycle8IoxExactClass | null {
   if ((extraPiece !== "I" && extraPiece !== "O") || replacedPiece === extraPiece) return null;
   return `${extraPiece}>${replacedPiece}` as Cycle8IoxExactClass;
-}
-
-export function cycle8IoxScoreForSetup(setup: SetupVariant, policy?: Cycle8IoxPolicy): readonly number[] {
-  return [cycle8IoxRuntimeEntryForSetup(setup, policy)?.sourceOrder ?? Number.MAX_SAFE_INTEGER];
 }
 
 export function cycle8IoxTwoLinePcPlanForSetup(
@@ -282,7 +233,7 @@ export function cycle8IoxTwoLinePcPlanForSetup(
   return cycle8IoxTwoLinePcPlan(setup, exactClass, states[exactClass[0] as "I" | "O"].policy);
 }
 
-export function cycle8IoxTwoLinePcPlan(setup: SetupVariant, exactClass: Cycle8IoxExactClass, policy: Cycle8IoxPolicy) {
+function cycle8IoxTwoLinePcPlan(setup: SetupVariant, exactClass: Cycle8IoxExactClass, policy: Cycle8IoxPolicy) {
   const plan = policy.runtimePolicy.twoLinePcPlans?.find(({ setupId }) =>
     setupId === canonicalCycle8IoxSetupId(setup));
   const direction = plan?.directions.find((candidate) => candidate.exactClass === exactClass);

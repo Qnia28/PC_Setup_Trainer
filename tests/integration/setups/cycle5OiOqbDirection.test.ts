@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createBoard, placeCells } from "../../../src/engine/board";
 import type { Piece } from "../../../src/engine/types";
-import { promotedCycle5AdvancedBundleForPair } from "../../../src/setups/cycle5AdvancedCatalog";
 import { mirrorSetup } from "../../../src/setups/mirror";
 import { oqbPoliciesForRegistry, resolveOqbProgress } from "../../../src/setups/oqbProgress";
 import { querySetups } from "../../../src/setups/query";
+import { selectPromotedFile } from "../../../src/setups/registry/promoted";
 import { setupGeometryProgress } from "../../../src/setups/setupGeometryProgress";
 
 describe("Cycle 5 OI hidden-piece OQB direction", () => {
@@ -26,7 +26,8 @@ describe("Cycle 5 OI hidden-piece OQB direction", () => {
   ])("keeps $pattern initial BFS and every hidden-piece continuation in one direction", ({
     pattern, initialNext, mirrored, cases,
   }) => {
-    const bundle = promotedCycle5AdvancedBundleForPair(["O", "I"])!;
+    const registry = selectPromotedFile("QB/cycle-5-advanced-oi-setups.json");
+    const [bundle] = registry;
     const planId = `oi5-advanced-oqb-${pattern}-hidden-last`;
     const initialQuery = {
       cycle: 5 as const,
@@ -36,13 +37,13 @@ describe("Cycle 5 OI hidden-piece OQB direction", () => {
       next: [...initialNext] as Piece[],
       holdAvailable: true,
     };
-    const candidate = querySetups(initialQuery, [bundle]).find(({ policy }) => policy?.ruleId === planId)!;
+    const candidate = querySetups(initialQuery, registry).find(({ policy }) => policy?.ruleId === planId)!;
     expect(candidate).toBeDefined();
     const source = bundle.catalog.find(({ id }) => id === "cycle5-advanced-oi-008-f000")!;
     expect(candidate.setup.placements).toEqual(
       (mirrored ? mirrorSetup(source) : source).placements,
     );
-    const plans = oqbPoliciesForRegistry([bundle]);
+    const plans = oqbPoliciesForRegistry(registry);
     expect(resolveOqbProgress({
       selectedCandidate: candidate, query: initialQuery, plans,
     })).toMatchObject({ status: "precondition", planId });

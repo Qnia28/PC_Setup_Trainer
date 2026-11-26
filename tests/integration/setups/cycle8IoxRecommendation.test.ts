@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createBoard } from "../../../src/engine/board";
-import {
-  cycle8IoxExactClassForSetup,
-  cycle8IoxRuntimeEntryForSetup,
-  cycle8IoxTwoLinePcPlanForSetup,
-} from "../../../src/setups/cycle8IoxCatalog";
+import { canonicalSourceSetupId } from "../../../src/setups/core/setupIdentity";
+import { cycle8IoxTwoLinePcPlanForSetup } from "../../../src/setups/cycle8IoxCatalog";
 import { querySetups } from "../../../src/setups/query";
+import { promotedRegistry } from "../../../src/setups/registry/promoted";
 
 describe("Cycle 8 I>X and O>X recommendation integration", () => {
   it.each([
@@ -24,9 +22,15 @@ describe("Cycle 8 I>X and O>X recommendation integration", () => {
     });
     expect(candidates.length).toBeGreaterThan(0);
     expect(candidates.every(({ setup }) => setup.cycle === 8)).toBe(true);
-    expect(candidates.every(({ setup }) => cycle8IoxExactClassForSetup(setup) === exactClass)).toBe(true);
-    expect(candidates.map(({ setup }) => cycle8IoxRuntimeEntryForSetup(setup)!.sourceOrder))
-      .toEqual([...candidates.map(({ setup }) => cycle8IoxRuntimeEntryForSetup(setup)!.sourceOrder)].sort((a, b) => a - b));
+    expect(candidates.every(({ setup }) => setup.displayName === "2L"
+      ? cycle8IoxTwoLinePcPlanForSetup(setup, exactClass)?.direction.exactClass === exactClass
+      : setup.displayName.startsWith(`${exactClass} `))).toBe(true);
+    const bundle = promotedRegistry().find((b) => b.kind === "cycle8-iox" && b.extraPiece === hold);
+    if (bundle?.kind !== "cycle8-iox") throw new Error(`Missing Cycle 8 bundle for ${hold}`);
+    const orders = new Map(bundle.policy.runtimePolicy.entries.map(({ setupId, sourceOrder }) => [setupId, sourceOrder]));
+    const actual = candidates.map(({ setup }) => orders.get(canonicalSourceSetupId(setup)));
+    expect(actual.every((order) => order !== undefined)).toBe(true);
+    expect(actual).toEqual([...actual].sort((a, b) => a! - b!));
   });
 
   it("recommends 2L by source order without flattening its probability into solveRate", () => {

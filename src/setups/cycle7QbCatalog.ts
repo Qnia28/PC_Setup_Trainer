@@ -80,10 +80,6 @@ export const cycle7QbRegistryEntry: BundleOf<"cycle7-qb"> = {
   catalog: sourceCatalog, policy,
 };
 
-export function cycle7QbRuntimeBundle(): Cycle7QbRuntimeBundle | null {
-  return cycle7QbRegistryEntry.active ? { setups: sourceCatalog, policy } : null;
-}
-
 export function cycle7QbClass(pieces: Piece[]): "LSZ" | "JSZ" | "ISZ" | "OSZ" | null {
   if (pieces.length !== 3 || new Set(pieces).size !== 3) return null;
   const signature = sortedSignature(pieces);

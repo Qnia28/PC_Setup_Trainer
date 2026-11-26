@@ -2,7 +2,7 @@ import rawManifest from "../../setups/catalog-manifest.json";
 import rawCatalog from "../../setups/cycle-8-ljx-setups.json";
 import rawPolicy from "../../setups/cycle-8-ljx-policy.json";
 import type { Piece } from "../engine/types";
-import { canonicalSourceSetupId as canonicalCycle8LjxSetupId, isMirroredRuntimeVariant } from "./core/setupIdentity";
+import { isMirroredRuntimeVariant } from "./core/setupIdentity";
 import { mirrorSetup } from "./mirror";
 import { expandBoxSetups } from "./rotation";
 import type { SetupVariant } from "./schema";
@@ -53,13 +53,10 @@ const manifest = rawManifest as Cycle8LjxManifest;
 const sourceCatalog = rawCatalog as unknown as SetupVariant[];
 const policy = rawPolicy as unknown as Cycle8LjxPolicy;
 const sourceById = new Map(sourceCatalog.map((setup) => [setup.id, setup]));
-const entryById = new Map(policy.runtimePolicy.entries.map((entry) => [entry.setupId, entry]));
 const metricBySetupAndClass = new Map(policy.metrics.map((metric) => [
   `${metric.setupId}\0${metric.direction}`,
   metric.values.solveRate,
 ]));
-
-export { canonicalCycle8LjxSetupId };
 
 function exactClassForEntryVariant(
   entry: Cycle8LjxRuntimeEntry,
@@ -82,14 +79,6 @@ function runtimeVariantsForEntry(entry: Cycle8LjxRuntimeEntry): SetupVariant[] {
 }
 
 const allRuntimeCatalog = policy.runtimePolicy.entries.flatMap(runtimeVariantsForEntry);
-const runtimeByClass = new Map<Cycle8LjxExactClass, SetupVariant[]>();
-for (const setup of allRuntimeCatalog) {
-  const exactClass = cycle8LjxExactClassForSetup(setup);
-  if (!exactClass) continue;
-  const bucket = runtimeByClass.get(exactClass);
-  if (bucket) bucket.push(setup);
-  else runtimeByClass.set(exactClass, [setup]);
-}
 
 function exactCoverage(ids: string[], expected: string[]): boolean {
   return ids.length === expected.length
@@ -141,49 +130,10 @@ export function cycle8LjxAllRuntimeCatalog(): SetupVariant[] {
   return allRuntimeCatalog;
 }
 
-export function cycle8LjxCatalogForClass(
-  exactClass: Cycle8LjxExactClass,
-  familyKind?: Cycle8LjxFamilyKind,
-  bundle = cycle8LjxRegistryEntry,
-): SetupVariant[] {
-  const catalog = bundle.catalog === allRuntimeCatalog && bundle.policy === policy
-    ? runtimeByClass.get(exactClass) ?? []
-    : bundle.catalog.filter((setup) => {
-      const entry = cycle8LjxRuntimeEntryForSetup(setup, bundle.policy);
-      return entry && exactClassForEntryVariant(entry, isMirroredRuntimeVariant(setup)) === exactClass;
-    });
-  return familyKind === undefined
-    ? catalog
-    : catalog.filter((setup) => cycle8LjxRuntimeEntryForSetup(setup, bundle.policy)?.familyKind === familyKind);
-}
-
-export function cycle8LjxRuntimeEntryForSetup(setup: SetupVariant, candidatePolicy = policy): Cycle8LjxRuntimeEntry | undefined {
-  const id = canonicalCycle8LjxSetupId(setup);
-  return candidatePolicy === policy ? entryById.get(id)
-    : candidatePolicy.runtimePolicy.entries.find(({ setupId }) => setupId === id);
-}
-
-export function cycle8LjxExactClassForSetup(setup: SetupVariant): Cycle8LjxExactClass | null {
-  const entry = cycle8LjxRuntimeEntryForSetup(setup);
-  return entry ? exactClassForEntryVariant(entry, isMirroredRuntimeVariant(setup)) : null;
-}
-
 export function cycle8LjxExactClass(
   extraPiece: Piece,
   replacedPiece: Piece,
 ): Cycle8LjxExactClass | null {
   if ((extraPiece !== "L" && extraPiece !== "J") || replacedPiece === extraPiece) return null;
   return `${extraPiece}>${replacedPiece}` as Cycle8LjxExactClass;
-}
-
-export function cycle8LjxScoreForSetup(
-  setup: SetupVariant,
-  exactClass: Cycle8LjxExactClass,
-  candidatePolicy = policy,
-): readonly number[] {
-  const sourceOrder = cycle8LjxRuntimeEntryForSetup(setup, candidatePolicy)?.sourceOrder ?? Number.MAX_SAFE_INTEGER;
-  if (exactClass.startsWith("L>") && setup.solveRate !== undefined) {
-    return [-setup.solveRate, sourceOrder];
-  }
-  return [sourceOrder];
 }
