@@ -63,6 +63,32 @@ describe("dictionary production integration", () => {
     expect(groups[0]!.title).toBe("PCO + Heart");
     expect(groups[0]!.formCount).toBe(hearts.reduce((count, entry) => count + entry.forms.length, 0));
   });
+  it("displays Cycle 7 2+2 multiset conditions and keeps Good Save separate from PC%", async () => {
+    const entry = (await loadDictionary(7)).find(item => item.forms.some(form => form.id === "c7-2plus2-qb-row-002"));
+    expect(entry).toMatchObject({ conditions: ["Current [TII] · Next [OI]"], goodSavePercent: 63.57 });
+    expect(entry?.forms[0]?.solveRate).toBeUndefined();
+  });
+  it("renders Cycle 5 follow-up actions and Tx observations from their branch outcomes", async () => {
+    const cycle5 = (await loadDictionary(5)).find(entry => entry.planId === "ti5-toi-lj-slow-o");
+    expect(cycle5).toMatchObject({
+      observation: "After 1P: NEXT[4]",
+      branches: [
+        { condition: "S", children: [{ condition: "NEXT[4] · Z" }, { condition: "NEXT[4] · Otherwise", note: "Add O → 4P" }] },
+        { condition: "Z", children: [{ condition: "NEXT[4] · S" }, { condition: "NEXT[4] · Otherwise", note: "Add O → 4P" }] },
+      ],
+    });
+    const tx = await loadDictionary(8);
+    expect(tx.find(entry => entry.planId === "cycle8-tx-til-qb-t-o")?.conditions)
+      .toEqual(["HOLD T · [TIL]!", "Hold after setup: T"]);
+    const plan = tx.find(entry => entry.planId === "cycle8-tx-tlj-oqb");
+    expect(plan?.observation).toBe("After 3P: H+A+N");
+    expect(plan?.branches.map(({ condition, note }) => [condition, note])).toEqual([
+      ["[H,A]=[TO] · NEXT=[IZ]!XYO (X≠Y, X/Y≠O)", undefined],
+      ["H=T · A=I · NEXT=[OZ]!SIO", undefined],
+      ["H=T · A=Z · NEXT=[OI]!IOX (X≠I/O)", undefined],
+      ["Otherwise", "Solve PC from this field"],
+    ]);
+  });
   it("keeps runtime PC# 8 matches out of the PC# 1 dictionary", async () => {
     const candidates = querySetups(dictionaryQuery(8, "TTJZLOI"));
     const one = searchedEntries(await loadDictionary(1), candidates);
