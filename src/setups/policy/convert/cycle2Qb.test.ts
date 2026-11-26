@@ -49,6 +49,18 @@ it.each(bundles)("Cycle 2 QB preserves ordered geometry and metadata for every o
   console.info(`Cycle 2 QB ${bundle.bundleId}: ${queues} windows, ${legacyByInput.size} distinct legacy inputs, ${targets} physical targets`);
 }, 120_000);
 
+it("keeps authored pool and pattern text separate from normalized QB conditions", () => {
+  const from = bundles[0];
+  const authored = from.policy.entries.find(({ id }) => id === "policy-cycle2-advanced-even-qb-tilj-011-f000")!;
+  const { dictionary, alternatives } = convertCycle2Qb({
+    ...from, policy: { ...from.policy, entries: [authored] },
+  }).entries[0];
+
+  expect(dictionary).toEqual({ sourcePool: "TILJ", includeNextBagPatterns: ["L,S 1"] });
+  expect(alternatives[0].targets[0].applicability?.classKeys).toEqual(["IJLT"]);
+  expect(alternatives[0].when).toMatchObject({ op: "before", a: "L", b: "S" });
+});
+
 it("requires HOLD and a full distinct prefix; keeps only supported entries and honors the explicit draft flag", () => {
   const from = bundles[0];
   const mixed = from.policy.entries.find((entry) =>

@@ -19,11 +19,13 @@ export function convertCycle5Advanced(bundle: BundleOf<"cycle5-advanced">): Sele
     direction: routeMirror ? "reflected" : "observed",
     visibleSevenClassPrefixes: classPrefixes(policy.entries),
   };
+  const orderedEntries = policy.entries.map((entry, dictionaryOrder) => ({ entry, dictionaryOrder }))
+    .sort((a, b) => a.entry.sourceOrder - b.entry.sourceOrder);
 
   return {
-    entries: [...policy.entries].sort((a, b) => a.sourceOrder - b.sourceOrder).map((entry) => {
+    entries: orderedEntries.map(({ entry, dictionaryOrder }) => {
       const { id, sourceOrder, bestsave } = entry;
-      const common = { id, sourceOrder };
+      const common = { id, sourceOrder, dictionaryOrder };
       if (entry.kind === "oqb") {
         const { preconditionSetupId, preconditionTransform, checkpoint } = entry;
         const targets: SelectionTargetPath[] = preconditionSetupId ? [{

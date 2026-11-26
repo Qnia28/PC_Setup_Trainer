@@ -121,6 +121,13 @@ export interface SelectionEntry {
   readonly id: string;
   readonly branchId?: string;
   readonly sourceOrder: number;
+  /** Cycle 5 dictionary position before sorting by recommendation priority. */
+  readonly dictionaryOrder?: number;
+  /** Cycle 2 source spelling, before class and condition normalization. */
+  readonly dictionary?: {
+    readonly sourcePool: string;
+    readonly includeNextBagPatterns: readonly string[];
+  };
   readonly applicability?: SelectionApplicability;
   /** Keep targets attached to alternatives. Cycle 2 uses minimum matching rank and all-matching fallback. */
   readonly alternatives: readonly SelectionAlternative[];

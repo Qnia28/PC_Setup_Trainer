@@ -19,8 +19,8 @@ export function convertCycle2Qb({ policy, includeRuntimeDisabled }: BundleOf<"cy
   return {
     entries: policy.entries.flatMap((entry) => {
       if (entry.runtimeEnabled === false && !includeRuntimeDisabled) return [];
-      const { id, setupId, sourceOrder, runtimeCondition } = entry;
-      const targets: SelectionTargetPath[] = (classes.get(entry.sourcePool) ?? []).flatMap((classInfo) => {
+      const { id, setupId, sourceOrder, sourcePool, runtimeCondition } = entry;
+      const targets: SelectionTargetPath[] = (classes.get(sourcePool) ?? []).flatMap((classInfo) => {
         const directions: GeometryDirection[] = classInfo.mirroredClass ? ["mirror"]
           : classInfo.selfMirroredClass && runtimeCondition.automaticMirror !== false ? ["source", "mirror"] : ["source"];
         return directions.map((direction) => {
@@ -55,7 +55,11 @@ export function convertCycle2Qb({ policy, includeRuntimeDisabled }: BundleOf<"cy
           targets,
         }))
         : [];
-      return [{ id, sourceOrder, applicability: { requiredWindows }, alternatives, annotate: { guidance: runtimeCondition.guidance } }];
+      return [{
+        id, sourceOrder, applicability: { requiredWindows }, alternatives,
+        annotate: { guidance: runtimeCondition.guidance },
+        dictionary: { sourcePool, includeNextBagPatterns: runtimeCondition.includeNextBagPatterns },
+      }];
     }),
   };
 }
