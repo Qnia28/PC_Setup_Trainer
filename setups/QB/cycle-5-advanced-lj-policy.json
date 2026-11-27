@@ -8364,6 +8364,437 @@
       "directTwoLinePc": false
     },
     {
+      "id": "lj5-advanced-tlz-tjs-7",
+      "kind": "direct",
+      "sourceOrder": 9007,
+      "alternatives": [
+        {
+          "pattern": {
+            "scope": "next-bag-five",
+            "parts": [
+              {
+                "kind": "permutation",
+                "symbols": [
+                  "T",
+                  "L"
+                ]
+              },
+              {
+                "kind": "ordered",
+                "symbols": [
+                  "Z"
+                ]
+              },
+              {
+                "kind": "permutation",
+                "symbols": [
+                  "J",
+                  "S"
+                ]
+              }
+            ],
+            "excludes": [
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "T",
+                      "L",
+                      "Z"
+                    ]
+                  },
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "O",
+                      "X"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "T",
+                      "Z"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "L",
+                      "J",
+                      "S"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "L",
+                      "Z"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "T",
+                      "J",
+                      "S"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "T",
+                      "Z"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "L",
+                      "S",
+                      "J"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "L",
+                      "Z"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "T",
+                      "S",
+                      "J"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "T",
+                      "Z"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "L",
+                      "I",
+                      "J"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "L",
+                      "Z"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "T",
+                      "I",
+                      "J"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "T",
+                      "L"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "Z",
+                      "I",
+                      "J"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "T",
+                      "L",
+                      "Z"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "J",
+                      "I"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "setupRefs": [
+            {
+              "setupId": "cycle5-advanced-lj-059-f000",
+              "transform": "identity"
+            }
+          ]
+        }
+      ],
+      "bestsave": false,
+      "directTwoLinePc": false,
+      "label": "[TL]!Z[JS]!"
+    },
+    {
+      "id": "lj5-advanced-tlz-tjs-7--mirror",
+      "kind": "direct",
+      "sourceOrder": 9007,
+      "alternatives": [
+        {
+          "pattern": {
+            "scope": "next-bag-five",
+            "parts": [
+              {
+                "kind": "permutation",
+                "symbols": [
+                  "T",
+                  "J"
+                ]
+              },
+              {
+                "kind": "ordered",
+                "symbols": [
+                  "S"
+                ]
+              },
+              {
+                "kind": "permutation",
+                "symbols": [
+                  "L",
+                  "Z"
+                ]
+              }
+            ],
+            "excludes": [
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "T",
+                      "J",
+                      "S"
+                    ]
+                  },
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "O",
+                      "X"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "T",
+                      "S"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "J",
+                      "L",
+                      "Z"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "J",
+                      "S"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "T",
+                      "L",
+                      "Z"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "T",
+                      "S"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "J",
+                      "Z",
+                      "L"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "J",
+                      "S"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "T",
+                      "Z",
+                      "L"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "T",
+                      "S"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "J",
+                      "I",
+                      "L"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "J",
+                      "S"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "T",
+                      "I",
+                      "L"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "T",
+                      "J"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "S",
+                      "I",
+                      "L"
+                    ]
+                  }
+                ]
+              },
+              {
+                "parts": [
+                  {
+                    "kind": "permutation",
+                    "symbols": [
+                      "T",
+                      "J",
+                      "S"
+                    ]
+                  },
+                  {
+                    "kind": "ordered",
+                    "symbols": [
+                      "L",
+                      "I"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "setupRefs": [
+            {
+              "setupId": "cycle5-advanced-lj-059-f000",
+              "transform": "mirror-x"
+            }
+          ]
+        }
+      ],
+      "bestsave": false,
+      "directTwoLinePc": false
+    },
+    {
       "id": "lj5-advanced-tlz-tjs-8",
       "kind": "direct",
       "sourceOrder": 9008,
@@ -12221,10 +12652,16 @@
         "roles": [
           "qb-final"
         ]
+      },
+      {
+        "setupId": "cycle5-advanced-lj-059-f000",
+        "roles": [
+          "qb-final"
+        ]
       }
     ],
-    "compiledEntryCount": 110,
-    "directEntryCount": 54,
+    "compiledEntryCount": 112,
+    "directEntryCount": 55,
     "oqbPlanCount": 10,
     "deferredEntryIds": [],
     "queueConditionsAreAstOnly": true

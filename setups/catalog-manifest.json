@@ -487,11 +487,11 @@
           "lj": {
             "setups": "QB/cycle-5-advanced-lj-setups.json",
             "policy": "QB/cycle-5-advanced-lj-policy.json",
-            "setupCount": 58,
-            "logicalSetupCount": 58,
+            "setupCount": 59,
+            "logicalSetupCount": 59,
             "runtimeEnabled": true,
-            "setupsSha256": "e223c067c345149ffa97bcfca4241bb725115b6b2780d0186f5a20040943e4e5",
-            "policySha256": "3fb6501df7c10b53ab32fe37e07c34ebc4e69b005b4ab0e1503057eb9c656de9",
+            "setupsSha256": "0da976dbf8571709a12c84435361bddf027c5049cf17346710cc09138b037c77",
+            "policySha256": "60f42da9b24f082a3a4af5a217f25f5855ed732092e21b14fc1f5a976f0d3b52",
             "conditionCompilerReady": true
           },
           "isiz": {
@@ -515,8 +515,8 @@
             "conditionCompilerReady": true
           }
         },
-        "setupCount": 466,
-        "logicalSetupCount": 466,
+        "setupCount": 467,
+        "logicalSetupCount": 467,
         "runtimeEnabled": true,
         "conditionCompilerReady": true,
         "note": "All promoted executable Cycle 5 advanced QB/OQB classes are active and routed separately from normal Cycle 5 recommendations."
@@ -734,7 +734,7 @@
     "comments": false,
     "operations": false,
     "fileCount": 64,
-    "setupCount": 2761,
+    "setupCount": 2762,
     "allRoundTripExact": true
   }
 }
