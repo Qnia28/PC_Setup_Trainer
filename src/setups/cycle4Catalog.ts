@@ -76,19 +76,22 @@ export { cycle4PiecePairKey };
 
 function policyForDirection(policy: DirectionalPolicy, direction: Cycle4Direction): StructuredSetupPolicy {
   const wantsMirror = direction === "horizontal-runtime-mirror";
-  const setupIdsWithMirrorMetric = new Set(
-    policy.metrics
-      .filter(({ direction: metricDirection }) => metricDirection?.startsWith("mirror-class-"))
-      .map(({ setupId }) => setupId),
-  );
-  const metrics = policy.metrics.filter(({ setupId, direction: metricDirection }) => {
-    const isMirror = metricDirection?.startsWith("mirror-class-") ?? false;
-    if (!wantsMirror) return !isMirror;
-    // 원문이 미러 class의 별도 수치를 준 setup만 그 값을 사용한다.
-    // 별도 수치가 없는 setup은 source 수치가 좌우 공통이라는 뜻으로 보존한다.
-    return isMirror || !setupIdsWithMirrorMetric.has(setupId);
-  });
-  return { ...policy, metrics };
+  type Metric = DirectionalPolicy["metrics"][number];
+  const own = new Map<string, Metric>();
+  const other = new Map<string, Metric>();
+  for (const metric of policy.metrics) {
+    const isMirror = metric.direction?.startsWith("mirror-class-") ?? false;
+    (isMirror === wantsMirror ? own : other).set(metric.setupId, metric);
+  }
+  for (const [setupId, alternate] of other) {
+    const preferred = own.get(setupId);
+    if (wantsMirror && !preferred) {
+      own.set(setupId, alternate);
+    } else if (preferred?.values.solveRate === undefined && alternate.values.solveRate !== undefined) {
+      own.set(setupId, { ...preferred, setupId, values: { ...preferred?.values, solveRate: alternate.values.solveRate } });
+    }
+  }
+  return { ...policy, metrics: [...own.values()] };
 }
 
 export function materializeCycle4Class(

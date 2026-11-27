@@ -112,6 +112,14 @@ describe("4회차 5+6 일반 셋업 추천", () => {
     expect(sharedMirror?.solveRate).toBe(100);
   });
 
+  it("mirror class에만 기록된 퍼클률도 양쪽 class가 공유한다", () => {
+    const id = "cycle4-no-osoz-005-f000";
+    const source = setupsForCycle4Class(["O", "S"]).find((setup) => setup.id === id);
+    const mirror = setupsForCycle4Class(["O", "Z"]).find(({ mirrorOf }) => mirrorOf === id);
+    expect(source?.solveRate).toBe(99.96);
+    expect(mirror?.solveRate).toBe(99.96);
+  });
+
   it("Dragon + O의 양쪽 물리 geometry를 유지하고 큐마다 구축 가능한 방향만 추천한다", () => {
     const dragons = setupsForCycle4Class(["L", "J"])
       .filter(({ family }) => family === "pcinfokorea-cycle-4-no-lj-001");
