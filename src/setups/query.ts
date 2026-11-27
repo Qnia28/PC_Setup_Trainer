@@ -1,9 +1,10 @@
 import type { Board, Cycle, Piece } from "../engine/types";
 import { formatPieceSetForDisplay } from "../engine/pieceDisplay";
-import { compareScores, deduplicateCandidates, limitSetupCandidatesForCycle } from "./core/candidates";
+import { compareScores, deduplicateCandidates } from "./core/candidates";
 import type { Cycle5AdvancedDirectRule } from "./cycle5AdvancedPolicy";
 import { fitsCycle5BuildPool } from "./cycle5Context";
 import type { BuildPlan, CooperativeSearchControl } from "./reachability";
+import { finalizeCycle5Candidates } from "./recommend/cycle5Ranking";
 import { querySetupsWith, runRecipe, type RecommendationProgram } from "./recommend/executor";
 import { recipeForQuery } from "./recommend/recipes";
 import { adaptRegistry } from "./recommend/registryAdapter";
@@ -124,7 +125,7 @@ export function queryCycle5ClassCatalog(
     includeAllForms: query.includeAllForms,
     preserveHighestBuildableStages: true,
   });
-  return limitSetupCandidatesForCycle(uniqueCandidates, 5, query.maxCandidates);
+  return finalizeCycle5Candidates(uniqueCandidates, query.maxCandidates);
 }
 
 export function queryCatalog(catalog: readonly SetupVariant[], query: SetupQuery): SetupCandidate[] {

@@ -111,9 +111,9 @@ const cycle5: CycleRecipe = {
       tier: "standard",
       from: { kind: "structured", route: "class-or-none" },
       select: "all-buildable",
-      finalize: [sort, { op: "deduplicate", preserveHighestBuildableStages: true }, limit],
+      finalize: [sort, { op: "deduplicate", preserveHighestBuildableStages: true }],
     },
-    { ...primary, tiers: ["advanced", "standard"], finalize: [sort, limit], finalizeIfApplicable: "advanced" },
+    { ...primary, tiers: ["advanced", "standard"], finalize: [{ op: "rank-cycle5-bestsave" }] },
   ],
 };
 

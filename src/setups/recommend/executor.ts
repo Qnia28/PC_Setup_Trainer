@@ -14,6 +14,7 @@ import type { SetupCandidate, SetupQuery, StagedRecommendationResult } from "../
 import type { CooperativeSearchControl } from "../reachability";
 import type { SetupVariant } from "../schema";
 import { selectRecipeBundles } from "./classSelection";
+import { finalizeCycle5Candidates } from "./cycle5Ranking";
 import type {
   CycleRecipe, FinalizeOperation, RecipeBundle, RecipeFor, RecipeRegistry, ScorePrefixId,
   TierContext, TierMatch, TierSearch, TierStep,
@@ -327,6 +328,7 @@ function finalize(
       }); break;
       case "limit-for-cycle": candidates = limitSetupCandidatesForCycle(candidates, cycle, maxCandidates); break;
       case "rank-and-limit": candidates = rankAndLimitCandidates(candidates, maxCandidates); break;
+      case "rank-cycle5-bestsave": candidates = finalizeCycle5Candidates(candidates, maxCandidates); break;
       case "slice": candidates = candidates.slice(0, maxCandidates ?? operation.defaultLimit); break;
       case "retain-highest-buildable-stages": candidates = retainHighestBuildableRecommendationStages(candidates); break;
     }

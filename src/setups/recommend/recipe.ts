@@ -20,8 +20,8 @@
  *    results; complete primary [standard, OQB] (slice8 if OQB applies, no re-sort).
  * 5. class advanced (first-buildable-matching-rule per bundle, cycle5-advanced
  *    prefix for direct/OQB), class standard (sort → dedupe preserving stage
- *    groups → limit); complete primary [advanced, standard] (sort → limit if
- *    an advanced bundle applies, even if no rule matched).
+ *    groups); complete primary [advanced, standard] (Bestsave ranking within
+ *    legacy section slots, even when no advanced bundle applies).
  * 6. structured class then route-less structured QB in one tier (no policy
  *    observation; sort → dedupe without stage preservation → limit);
  *    complete primary [standard-and-QB].
@@ -50,6 +50,7 @@ export type FinalizeOperation =
   | { op: "deduplicate"; preserveHighestBuildableStages?: boolean }
   | { op: "limit-for-cycle" }
   | { op: "rank-and-limit" }
+  | { op: "rank-cycle5-bestsave" }
   | { op: "slice"; defaultLimit: number }
   | { op: "retain-highest-buildable-stages" };
 

@@ -229,15 +229,50 @@ describe("5회차 2+7+2 일반 셋업 추천 context", () => {
     expect(fitsCycle5BuildPool(repeatedT, ["T", "O", "I", "L", "J", "S", "Z"])).toBe(false);
   });
 
-  it("선택된 한 class catalog만 실시간 BFS로 조회하고 bestsave를 별도 순위로 사용하지 않는다", () => {
+  it("선택된 한 class catalog를 실시간 BFS로 조회하고 같은 섹션의 Bestsave를 우선한다", () => {
     const regular = setup("cycle5-to-a-regular", { side: "left" });
-    const bestsave = setup("cycle5-to-z-bestsave", { bestsave: true, side: "right" });
+    const bestsave = { ...setup("cycle5-to-z-bestsave", { bestsave: true, side: "right" }), solveRate: 90 };
     const candidates = queryCycle5ClassCatalog([regular, bestsave], query());
     expect(candidates).toHaveLength(2);
-    expect(candidates.map(({ setup }) => setup.id)).toEqual(["cycle5-to-a-regular", "cycle5-to-z-bestsave"]);
+    expect(candidates.map(({ setup }) => setup.id)).toEqual([bestsave.id, regular.id]);
     expect(candidates[0].reasons[0]).toBe("Classified as Cycle 5 T/O from HOLD + ACTIVE.");
-    expect(candidates[1].reasons.some((reason) => reason.includes("Cycle 6 No T"))).toBe(true);
+    expect(candidates[0].reasons.some((reason) => reason.includes("Cycle 6 No T"))).toBe(true);
     expect(candidates.every(({ plan }) => plan.steps.filter(({ action }) => action === "place").length === 2)).toBe(true);
+  });
+
+  it("BestSave가 붙은 낮은 stage도 더 높은 buildable stage를 대체하지 않는다", () => {
+    const lower = { ...setup("lower", { bestsave: true }), recommendationGroup: "stage:test" };
+    const higher: SetupVariant = {
+      ...lower,
+      id: "higher",
+      bestsave: false,
+      solveRate: 90,
+      pieceSignature: [...lower.pieceSignature, "T"],
+      placements: [...lower.placements, placement("higher-t", "T", [
+        { x: 6, y: 0 }, { x: 7, y: 0 }, { x: 8, y: 0 }, { x: 7, y: 1 },
+      ])],
+    };
+    const input = query();
+    expect(queryCycle5ClassCatalog([lower], input).map(({ setup }) => setup.id)).toEqual([lower.id]);
+    expect(queryCycle5ClassCatalog([lower, higher], input).map(({ setup }) => setup.id)).toEqual([higher.id]);
+  });
+
+  it("jump/c5/IT/2에서 Bestsave 5P가 첫 4P+ 슬롯을 차지하고 3P 슬롯은 유지된다", () => {
+    const candidates = querySetups({
+      cycle: 5,
+      board: createBoard(24),
+      hold: "I",
+      active: "T",
+      next: ["J", "I", "O", "L", "Z"],
+      holdAvailable: true,
+    });
+    expect(candidates.map(({ setup }) => setup.id)).toEqual([
+      "cycle5-ti-qnia-tx-ti-r004-5p-i-b15f7256",
+      "cycle5-ti-005-f000",
+      "cycle5-ti-002-f000",
+      "cycle5-ti-003-f000--mirror",
+      "cycle5-ti-008-f000--mirror",
+    ]);
   });
 
   it("TS-OI 4P를 홀드가 적은 고난도 TS-O 3P보다 먼저 추천한다", () => {
