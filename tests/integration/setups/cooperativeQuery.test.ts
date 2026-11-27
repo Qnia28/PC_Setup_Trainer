@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createBoard } from "../../../src/engine/board";
 import { querySetupsStagedCooperative, type StagedRecommendationResult } from "../../../src/setups/cooperativeQuery";
-import { queryCatalog, querySetups, type SetupQuery } from "../../../src/setups/query";
-import { matchingCycle5AdvancedEntries, type Cycle5AdvancedDirectRule, type Cycle5AdvancedPolicyBundle } from "../../../src/setups/cycle5AdvancedPolicy";
+import { canonicalSourceSetupId } from "../../../src/setups/core/setupIdentity";
+import { queryCatalog, querySetups, recommendationProgram, type SetupQuery } from "../../../src/setups/query";
+import type { Cycle5AdvancedDirectRule, Cycle5AdvancedPolicyBundle } from "../../../src/setups/cycle5AdvancedPolicy";
 import { selectPromotedFile } from "../../../src/setups/registry/promoted";
 import type { BundleOf, BundleRegistry } from "../../../src/setups/registry/types";
 import rawCycle5AdvancedOiPolicy from "../../../setups/QB/cycle-5-advanced-oi-policy.json";
@@ -200,10 +201,10 @@ describe("staged cooperative recommendation orchestration", () => {
     }];
     const precondition = (rawCycle5AdvancedOiSetups as unknown as SetupVariant[])
       .find(({ id }) => id === "cycle5-advanced-oi-008-f000")!;
-    expect(matchingCycle5AdvancedEntries(
-      rawCycle5AdvancedOiPolicy as unknown as Cycle5AdvancedPolicyBundle,
-      { hold: "I", active: "O", next: ["I", "S", "Z", "T", "O"] },
-    ).map(({ entry }) => entry.id)).toContain("oi5-advanced-oqb-isz-to");
+    const step = recommendationProgram(query, registry).next();
+    if (step.done || step.value.type !== "search") throw new Error("Expected an OQB precondition search");
+    expect(new Set(step.value.search.catalog.map(canonicalSourceSetupId)))
+      .toEqual(new Set(["cycle5-advanced-oi-008-f000"]));
     expect(queryCatalog([precondition], query)).toHaveLength(1);
     const candidates = querySetups(query, registry);
     expect(candidates).toHaveLength(1);

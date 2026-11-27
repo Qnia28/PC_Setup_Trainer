@@ -2,11 +2,7 @@ import rawManifest from "../../setups/catalog-manifest.json";
 import rawCatalog from "../../setups/QB/cycle-7-qb-setups.json";
 import rawPolicy from "../../setups/QB/cycle-7-qb-policy.json";
 import type { Piece } from "../engine/types";
-import { sortedSignature } from "./core/pieces";
-import { canonicalSetupGeometryId, canonicalSourceSetupId, isMirroredRuntimeVariant } from "./core/setupIdentity";
-import { expandBoxSetups } from "./rotation";
-import { expandEquivalentPlacementVariants } from "./placementVariants";
-import { mirrorPiece, mirrorSetup } from "./mirror";
+import { isMirroredRuntimeVariant } from "./core/setupIdentity";
 import type { BundleOf } from "./registry/types";
 import type { SetupVariant } from "./schema";
 
@@ -57,7 +53,6 @@ export interface Cycle7QbRuntimeBundle {
 const manifest = rawManifest as Cycle7QbManifest;
 const sourceCatalog = rawCatalog as unknown as SetupVariant[];
 const policy = rawPolicy as unknown as Cycle7QbPolicyFile;
-const byId = new Map(sourceCatalog.map((setup) => [setup.id, setup]));
 
 export function cycle7QbRuntimeReady(
   qb: { runtimeEnabled?: boolean } | undefined,
@@ -71,47 +66,6 @@ export const cycle7QbRegistryEntry: BundleOf<"cycle7-qb"> = {
   active: cycle7QbRuntimeReady(manifest.cycles?.["7"]?.qb),
   catalog: sourceCatalog, policy,
 };
-
-export function cycle7QbClass(pieces: Piece[]): "LSZ" | "JSZ" | "ISZ" | "OSZ" | null {
-  if (pieces.length !== 3 || new Set(pieces).size !== 3) return null;
-  const signature = sortedSignature(pieces);
-  if (signature === "LSZ" || signature === "JSZ" || signature === "ISZ" || signature === "OSZ") return signature;
-  return null;
-}
-
-function sourceEntryVariants(entry: Cycle7QbPolicyEntry, classId: string,
-  catalogById: ReadonlyMap<string, SetupVariant>,
-): SetupVariant[] {
-  const setup = catalogById.get(entry.setupId);
-  if (!setup) return [];
-  const physicalSetups = expandEquivalentPlacementVariants([setup]);
-  if (classId === "JSZ") {
-    return entry.mirror.kind === "class-mirror" ? physicalSetups.map(mirrorSetup) : [];
-  }
-  if (entry.priorPoolClass !== classId) return [];
-  if (entry.mirror.kind === "conditional-horizontal") {
-    return [...physicalSetups, ...physicalSetups.map(mirrorSetup)];
-  }
-  return physicalSetups;
-}
-
-export function cycle7QbCatalogForClass(
-  classId: "LSZ" | "JSZ" | "ISZ" | "OSZ", bundle = cycle7QbRegistryEntry,
-): SetupVariant[] {
-  const catalogById = bundle.catalog === sourceCatalog ? byId : new Map(bundle.catalog.map((setup) => [setup.id, setup]));
-  return expandBoxSetups(bundle.policy.entries.flatMap((entry) => sourceEntryVariants(entry, classId, catalogById)));
-}
-
-export function cycle7QbPolicyEntryForSetup(
-  setup: SetupVariant, candidatePolicy = policy,
-): Cycle7QbPolicyEntry | undefined {
-  const id = canonicalSourceSetupId(setup);
-  return candidatePolicy.entries.find((entry) => entry.setupId === id);
-}
-
-export function cycle7QbSourceOrder(setup: SetupVariant): number {
-  return cycle7QbPolicyEntryForSetup(setup)?.sourceOrder ?? Number.MAX_SAFE_INTEGER;
-}
 
 /** Short, geometry-aware label used by the game UI for Cycle 7 QB candidates. */
 export function cycle7QbDisplayName(
@@ -158,37 +112,6 @@ export function cycle7QbDisplayName(
     }
   }
   return `${classId} QB`;
-}
-
-/**
- * Cycle 7 QB source policy is written in LSZ coordinates. JSZ uses its exact
- * horizontal mirror, so the visible following-bag prefix must be mirrored
- * before evaluating both the source condition and its form-selection rule.
- */
-export function cycle7QbRecommendationRank(
-  classId: "LSZ" | "JSZ" | "ISZ" | "OSZ",
-  entry: Cycle7QbPolicyEntry,
-  sequence: Piece[],
-  setup: SetupVariant,
-  candidatePolicy = policy,
-): number {
-  const sourceSequence = classId === "JSZ" ? sequence.map(mirrorPiece) : sequence;
-  const conditionRank = cycle7QbConditionRank(entry, sourceSequence, setup);
-  if (!Number.isFinite(conditionRank)) return conditionRank;
-
-  const rule = candidatePolicy.runtimePolicy?.formSelectionRules?.find((candidate) =>
-    candidate.conditionId === entry.conditionId
-    && (candidate.priorPoolClass === classId || candidate.mirrorClass === classId));
-  if (!rule) return conditionRank;
-  if (sourceSequence.length < rule.visiblePrefixLength) return Number.POSITIVE_INFINITY;
-
-  const pivotIndex = sourceSequence.indexOf(rule.allBefore.pivot);
-  const beforeIndexes = rule.allBefore.pieces.map((piece) => sourceSequence.indexOf(piece));
-  const matches = pivotIndex >= 0
-    && beforeIndexes.every((index) => index >= 0 && index < pivotIndex);
-  const selectedSetupId = matches ? rule.selectSetupId : rule.otherwiseSetupId;
-  // Form selection compares geometry IDs; inherited policy identity is used for entry lookup.
-  return canonicalSetupGeometryId(setup.id) === selectedSetupId ? conditionRank : Number.POSITIVE_INFINITY;
 }
 
 /** SEE7 at Cycle 7 start is the previous-bag 3 plus the visible following-bag 4. */

@@ -8,7 +8,6 @@ import {
 } from "../../../src/setups/catalog";
 import { cycle3QueueContext, fitsCycle3BuildPool } from "../../../src/setups/cycle3Context";
 import { resolveOqbProgress } from "../../../src/setups/oqbProgress";
-import { evaluateSelectionPolicy } from "../../../src/setups/policy";
 import {
   querySetups,
   recommendationProgram,
@@ -119,13 +118,17 @@ describe("Cycle 3 saved-piece class and 7-bag inference", () => {
     );
   }
 
-  function initialCatalogIds(input: SetupQuery) {
-    const ids: string[] = [];
+  function initialSearches(input: SetupQuery) {
+    const searches = [];
     const program = recommendationProgram(input);
     for (let step = program.next(); !step.done; step = program.next([])) {
-      if (step.value.type === "search") ids.push(...step.value.search.catalog.map(({ id }) => id.split("--box-")[0]));
+      if (step.value.type === "search") searches.push(step.value.search);
     }
-    return ids;
+    return searches;
+  }
+
+  function initialCatalogIds(input: SetupQuery) {
+    return initialSearches(input).flatMap(({ catalog }) => catalog.map(({ id }) => id.split("--box-")[0]));
   }
 
   it("보고된 TILS 큐에서는 TILJ Method 2를 초기 후보로 만들지 않는다", () => {
@@ -153,7 +156,7 @@ describe("Cycle 3 saved-piece class and 7-bag inference", () => {
   });
 
   it("TILJ Method 2는 ILJ/IJL 상대 순서와 source/mirror 방향을 정확히 구분한다", () => {
-    const sourceIds = initialCatalogIds({
+    const sourceSearches = initialSearches({
       cycle: 3,
       board: createBoard(),
       hold: "T",
@@ -161,15 +164,13 @@ describe("Cycle 3 saved-piece class and 7-bag inference", () => {
       next: ["L", "T", "J", "O", "S"],
       holdAvailable: true,
     });
-    expect(sourceIds).toContain("cycle3-extra-t-047-f000");
+    const sourceIds = sourceSearches.flatMap(({ catalog }) => catalog.map(({ id }) => id.split("--box-")[0]));
+    const sourceId = "cycle3-extra-t-047-f000";
+    expect(sourceIds).toContain(sourceId);
     expect(sourceIds).not.toContain("cycle3-extra-t-047-f000--mirror");
-    const catalog = setupsForCycle3Class("T");
-    expect(evaluateSelectionPolicy(
-      setupPolicyForCycle(3, "T"),
-      catalog.find(({ id }) => id === "cycle3-extra-t-047-f000")!,
-      catalog,
-      ["I", "L", "T", "J"],
-    )).toMatchObject({ branchId: "unobserved", preferred: false });
+    const sourceSearch = sourceSearches.find(({ catalog }) => catalog.some(({ id }) => id === sourceId))!;
+    const sourceSetup = sourceSearch.catalog.find(({ id }) => id === sourceId)!;
+    expect(sourceSearch.annotate?.(sourceSetup)).toMatchObject({ branchId: "unobserved", preferred: false });
 
     const mirrorIds = initialCatalogIds({
       cycle: 3,

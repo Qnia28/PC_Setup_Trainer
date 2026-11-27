@@ -4,11 +4,12 @@ import {
   cycle5AdvancedQueuePatternMatches,
   cycle5AdvancedRecommendationLabel,
   cycle5AdvancedSetupDisplayName,
-  matchingCycle5AdvancedEntries,
   type Cycle5AdvancedPolicyBundle,
   type Cycle5AdvancedQueuePattern,
   type Cycle5AdvancedQueueState,
 } from "./cycle5AdvancedPolicy";
+import { convertCycle5Advanced } from "./policy/convert/cycle5Advanced";
+import { evaluateCondition } from "./policy/evaluateCondition";
 
 const ordered = (...symbols: Array<Piece | "X">) => ({ kind: "ordered" as const, symbols });
 const permutation = (...symbols: Array<Piece | "X">) => ({ kind: "permutation" as const, symbols });
@@ -16,6 +17,20 @@ const pattern = (
   scope: Cycle5AdvancedQueuePattern["scope"],
   ...parts: Cycle5AdvancedQueuePattern["parts"]
 ): Cycle5AdvancedQueuePattern => ({ scope, parts });
+
+function matchingDirectRules(policy: Cycle5AdvancedPolicyBundle, { hold, active, next }: Cycle5AdvancedQueueState) {
+  const { entries } = convertCycle5Advanced({
+    bundleId: "cycle5-test", kind: "cycle5-advanced", cycle: 5, active: true, catalog: [], policy,
+  });
+  const windows = { "visible-seven": [hold, active, ...next] };
+  return entries.flatMap(({ id, alternatives }) => {
+    const setupRefs = alternatives.filter(({ when }) => evaluateCondition(when, windows) === "matched")
+      .flatMap(({ targets }) => targets.map(({ setupId, annotate }) => ({
+        setupId, ...(annotate?.displayHoldPiece && { displayHoldPiece: annotate.displayHoldPiece }),
+      })));
+    return setupRefs.length > 0 ? [{ id, setupRefs }] : [];
+  });
+}
 
 describe("Cycle 5 advanced QB/OQB policy", () => {
   it("matches ordered and permutation segments against the declared queue scope", () => {
@@ -56,10 +71,18 @@ describe("Cycle 5 advanced QB/OQB policy", () => {
     )).toBe(true);
   });
 
+  it("keeps Hold-X as presentation metadata only", () => {
+    expect(cycle5AdvancedSetupDisplayName("OI-OI", {
+      setupId: "oi-oi",
+      displayHoldPiece: "S",
+    })).toBe("OI-OI (Hold S)");
+    expect(cycle5AdvancedSetupDisplayName("OI-OL", { setupId: "oi-ol" })).toBe("OI-OL");
+  });
+
   it("uses the explicit OI queue pattern instead of Hold-S display metadata", () => {
     const leftPattern = pattern("visible-seven", ordered("O", "I"), permutation("T", "I", "O"));
     const rightPattern = pattern("visible-seven", ordered("O", "I"), permutation("O", "I", "S"));
-    const bundle: Cycle5AdvancedPolicyBundle = {
+    const policy: Cycle5AdvancedPolicyBundle = {
       schemaVersion: 1,
       cycle: 5,
       classId: "oi",
@@ -81,17 +104,12 @@ describe("Cycle 5 advanced QB/OQB policy", () => {
         },
       ],
     };
-    const matches = matchingCycle5AdvancedEntries(bundle, {
-      hold: "O",
-      active: "I",
-      next: ["O", "T", "I", "S", "Z"],
-    });
-    expect(matches.map(({ entry }) => entry.id)).toEqual(["oi-left"]);
-    expect(matches[0]?.setupRefs).toEqual([{ setupId: "left" }]);
+    expect(matchingDirectRules(policy, { hold: "O", active: "I", next: ["O", "T", "I", "S", "Z"] }))
+      .toEqual([{ id: "oi-left", setupRefs: [{ setupId: "left" }] }]);
   });
 
   it("does not widen a TL rule through Hold-T H/A exchange", () => {
-    const bundle: Cycle5AdvancedPolicyBundle = {
+    const policy: Cycle5AdvancedPolicyBundle = {
       schemaVersion: 1,
       cycle: 5,
       classId: "tltj",
@@ -105,19 +123,8 @@ describe("Cycle 5 advanced QB/OQB policy", () => {
         }],
       }],
     };
-    expect(matchingCycle5AdvancedEntries(bundle, {
-      hold: "T",
-      active: "L",
-      next: ["L", "O", "T", "I", "S"],
-    })).toEqual([]);
-  });
-
-  it("keeps Hold-X as presentation metadata only", () => {
-    expect(cycle5AdvancedSetupDisplayName("OI-OI", {
-      setupId: "oi-oi",
-      displayHoldPiece: "S",
-    })).toBe("OI-OI (Hold S)");
-    expect(cycle5AdvancedSetupDisplayName("OI-OL", { setupId: "oi-ol" })).toBe("OI-OL");
+    expect(matchingDirectRules(policy, { hold: "T", active: "L", next: ["L", "O", "T", "I", "S"] }))
+      .toEqual([]);
   });
 
   it("formats the matched normalized queue pattern as a human QB/OQB name", () => {

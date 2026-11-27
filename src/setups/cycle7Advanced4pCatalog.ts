@@ -2,7 +2,6 @@ import rawManifest from "../../setups/catalog-manifest.json";
 import rawCatalog from "../../setups/cycle-7-4p-setups.json";
 import rawPolicy from "../../setups/cycle-7-4p-policy.json";
 import type { Piece } from "../engine/types";
-import { sortedSignature } from "./core/pieces";
 import { canonicalSourceSetupId, isMirroredRuntimeVariant } from "./core/setupIdentity";
 import { expandMirroredSetups, mirrorPiece } from "./mirror";
 import { expandEquivalentPlacementVariants } from "./placementVariants";
@@ -79,9 +78,6 @@ const sourceEntriesById = new Map(policy.runtimePolicy.entries.map((entry) => [e
 const goodCycle8Rates = new Map(
   policy.runtimePolicy.goodCycle8.entryRates.map(({ setupId, percent }) => [setupId, percent]),
 );
-const conditionalSetupIds = new Set(policy.runtimePolicy.conditionalVariants
-  .filter(({ requiresOqb }) => requiresOqb)
-  .flatMap(({ branches }) => branches.map(({ setupId }) => setupId)));
 
 export function cycle7Advanced4pRuntimeReady(
   advanced4p: { runtimeEnabled?: boolean } | undefined,
@@ -107,10 +103,6 @@ export const cycle7Advanced4pRegistryEntry: BundleOf<"cycle7-advanced-4p"> = {
   catalog: runtimeCatalog, policy,
 };
 
-export function cycle7Advanced4pRuntimeBundle(): Cycle7Advanced4pRuntimeBundle | null {
-  return cycle7Advanced4pRegistryEntry.active ? { setups: runtimeCatalog, policy } : null;
-}
-
 export function cycle7Advanced4pEntryForSetup(
   setup: SetupVariant, candidatePolicy = policy,
 ): Cycle7Advanced4pEntry | undefined {
@@ -133,64 +125,4 @@ export function cycle7Advanced4pGoodCycle8Rate(setup: SetupVariant, candidatePol
   const id = canonicalSourceSetupId(setup);
   return candidatePolicy === policy ? goodCycle8Rates.get(id)
     : candidatePolicy.runtimePolicy.goodCycle8.entryRates.find(({ setupId }) => setupId === id)?.percent;
-}
-
-function isFallbackClass(buildPieces: Piece[], candidatePolicy: Cycle7Advanced4pPolicy): boolean {
-  const signature = sortedSignature(buildPieces);
-  return candidatePolicy.runtimePolicy.fallbackClasses.some(({ classes }) =>
-    classes.some((classId) => sortedSignature([...classId] as Piece[]) === signature));
-}
-
-/**
- * Select only initial, directly buildable advanced 4P records.
- *
- * OIS-I is deliberately absent here: its policy requires the separate IS 2P OQB
- * precondition and a later T/Z observation. Treating either final geometry as an
- * initial setup would repeat the old QB flattening bug.
- */
-export function cycle7Advanced4pMatches(
-  buildPieces: Piece[],
-  searchNext: Piece[],
-  basePlaceableNextCount: number,
-  bundle: { setups: readonly SetupVariant[]; policy: Cycle7Advanced4pPolicy },
-): Cycle7Advanced4pMatch[] {
-  if (buildPieces.length !== 3 || isFallbackClass(buildPieces, bundle.policy)) return [];
-  const previousSignature = sortedSignature(buildPieces);
-  const conditionalIds = bundle.policy === policy ? conditionalSetupIds : new Set(bundle.policy.runtimePolicy.conditionalVariants
-    .filter(({ requiresOqb }) => requiresOqb)
-    .flatMap(({ branches }) => branches.map(({ setupId }) => setupId)));
-
-  return bundle.setups.flatMap((setup) => {
-    const sourceId = canonicalSourceSetupId(setup);
-    if (conditionalIds.has(sourceId)) return [];
-    const entry = cycle7Advanced4pEntryForSetup(setup, bundle.policy);
-    if (!entry || sortedSignature(entry.previousBagPieces) !== previousSignature) return [];
-
-    // The source position counts placeable setup pieces. Runtime may either use
-    // the following bag's first piece directly or HOLD it and use NEXT[1].
-    // OIL-TJ narrows the latter path by requiring the saved piece to be T.
-    if (entry.nextBagSourcePosition !== 0) return [];
-    const nextBagFirst = searchNext[basePlaceableNextCount];
-    const nextBagSecond = searchNext[basePlaceableNextCount + 1];
-    const usesFirst = entry.requiredHeldPieceAfterBuild === null
-      && nextBagFirst === entry.fourthPieceFromNextBag;
-    const usesSecond = nextBagSecond === entry.fourthPieceFromNextBag
-      && (entry.requiredHeldPieceAfterBuild === null
-        || nextBagFirst === entry.requiredHeldPieceAfterBuild);
-    if (!usesFirst && !usesSecond) return [];
-    const savedPieceAfterBuild = usesFirst ? null : nextBagFirst ?? null;
-    const fourthIndex = usesFirst ? basePlaceableNextCount : basePlaceableNextCount + 1;
-
-    const expectedGeometrySignature = sortedSignature([
-      ...entry.previousBagPieces,
-      entry.fourthPieceFromNextBag,
-    ]);
-    if (sortedSignature(setup.pieceSignature) !== expectedGeometrySignature) return [];
-    return [{
-      setup,
-      entry,
-      placeableNextCount: fourthIndex + 1,
-      savedPieceAfterBuild,
-    }];
-  });
 }

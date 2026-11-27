@@ -282,39 +282,6 @@ export function cycle5AdvancedRecommendationLabel(
   return `${formatPieceSetForDisplay(classPieces)} - ${queueLabel} ${kind}`;
 }
 
-/**
- * Returns all source-ordered entries whose explicit normalized queue condition
- * matches. Physical reachability is evaluated by the caller only for these IDs.
- */
-export function matchingCycle5AdvancedEntries(
-  bundle: Cycle5AdvancedPolicyBundle,
-  state: Cycle5AdvancedQueueState,
-): Cycle5AdvancedEntryMatch[] {
-  return bundle.entries
-    .map((entry, index) => ({ entry, index }))
-    .sort((left, right) => left.entry.sourceOrder - right.entry.sourceOrder || left.index - right.index)
-    .flatMap<Cycle5AdvancedEntryMatch>(({ entry }) => {
-      if (entry.kind === "oqb") {
-        return entry.initialPatterns.some((pattern) => cycle5AdvancedQueuePatternMatches(pattern, state))
-          ? [{ entry, setupRefs: [] }]
-          : [];
-      }
-      const seen = new Set<string>();
-      const setupRefs = entry.alternatives
-        .filter(({ pattern }) => cycle5AdvancedQueuePatternMatches(pattern, state))
-        .flatMap(({ setupRefs: refs }) => refs)
-        .filter((ref) => {
-          const key = `${ref.setupId}\u0000${ref.transform ?? "identity"}`;
-          if (seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        });
-      return setupRefs.length > 0 || entry.directTwoLinePc
-        ? [{ entry, setupRefs }]
-        : [];
-    });
-}
-
 function decisionForBranch(
   plan: Cycle5AdvancedOqbPlan,
   branch: Cycle5AdvancedOqbBranch,

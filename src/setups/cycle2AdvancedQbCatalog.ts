@@ -43,7 +43,3 @@ export const cycle2AdvancedQbRegistryEntry: BundleOf<"cycle2-qb"> = {
     && policy.reviewStatus === "reviewed" && policy.qbSemantics?.oqbExcluded === true,
   catalog: setups, policy,
 };
-
-export function cycle2AdvancedQbRuntimeBundle(): Cycle2AdvancedQbRuntimeBundle | null {
-  return cycle2AdvancedQbRegistryEntry.active ? { setups, policy } : null;
-}

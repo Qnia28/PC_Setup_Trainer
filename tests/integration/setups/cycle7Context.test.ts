@@ -3,12 +3,34 @@ import { createBoard } from "../../../src/engine/board";
 import type { Piece } from "../../../src/engine/types";
 import { setupCatalog, setupPolicyForCycle, sourceSetupCatalog } from "../../../src/setups/catalog";
 import { cycle7QueueContext, fitsCycle7BuildPool } from "../../../src/setups/cycle7Context";
-import { cycle7Advanced4pMatches, cycle7Advanced4pRuntimeBundle, cycle7Advanced4pRuntimeReady } from "../../../src/setups/cycle7Advanced4pCatalog";
+import { cycle7Advanced4pRegistryEntry, cycle7Advanced4pRuntimeReady } from "../../../src/setups/cycle7Advanced4pCatalog";
+import { cycle7QbRegistryEntry, cycle7QbRuntimeReady } from "../../../src/setups/cycle7QbCatalog";
 import { mirrorPiece } from "../../../src/setups/mirror";
-import { compareScores, querySetups } from "../../../src/setups/query";
+import { convertCycle7Qb } from "../../../src/setups/policy/convert/cycle7Qb";
+import { compareScores, querySetups, type SetupQuery } from "../../../src/setups/query";
 import { findBuildPlan } from "../../../src/setups/reachability";
-import { cycle7QbCatalogForClass, cycle7QbClass, cycle7QbConditionRank, cycle7QbDisplayName, cycle7QbPolicyEntryForSetup, cycle7QbRecommendationRank, cycle7QbRegistryEntry, cycle7QbRuntimeReady, cycle7QbSourceOrder } from "../../../src/setups/cycle7QbCatalog";
+import { adaptRegistry } from "../../../src/setups/recommend/registryAdapter";
 import { validateSetup } from "../../../src/setups/schema";
+import { queueViewFor } from "../../../src/setups/view/queueView";
+
+const [qb, advanced4p] = adaptRegistry([cycle7QbRegistryEntry, cycle7Advanced4pRegistryEntry]);
+
+function cycle7Query(build: string, prefix: string): SetupQuery {
+  const [hold, active, ...next] = [...build, ...prefix] as Piece[];
+  return { cycle: 7, board: createBoard(), hold, active, next, holdAvailable: true };
+}
+
+function rankedQbMatches(build: string, prefix: string) {
+  const query = cycle7Query(build, prefix);
+  const matches = qb.prepare({ query, view: queueViewFor(query)! }, undefined)?.[0]?.matches ?? [];
+  return matches.filter(({ setupId }) => !setupId.includes("--box-"))
+    .sort((a, b) => a.rank - b.rank || a.entry.sourceOrder - b.entry.sourceOrder);
+}
+
+function* fourPiecePrefixes(prefix = "", remaining = "IJLOSTZ"): Generator<string> {
+  if (prefix.length === 4) yield prefix;
+  else for (const piece of remaining) yield* fourPiecePrefixes(prefix + piece, remaining.replace(piece, ""));
+}
 
 describe("7회차 3+7 큐 경계", () => {
   it("고급 4P runtime은 manifest 활성화, 실행 가능한 셋업, 활성 4P 정책을 요구한다", () => {
@@ -24,7 +46,7 @@ describe("7회차 3+7 큐 경계", () => {
     expect(cycle7Advanced4pRuntimeReady(gate, setups, {
       runtimePolicy: { ...policy.runtimePolicy, integrationState: "inactive" },
     })).toBe(false);
-    expect(cycle7Advanced4pRuntimeBundle()).not.toBeNull();
+    expect(cycle7Advanced4pRegistryEntry.active).toBe(true);
   });
 
   it("일반 고급 4P는 이전 가방 3개와 다음 가방 첫 미노를 정확히 바인딩한다", () => {
@@ -106,24 +128,12 @@ describe("7회차 3+7 큐 경계", () => {
   });
 
   it("OIS-I의 OQB 선행·T/Z 관찰 분기를 초기 4P 하나로 평탄화하지 않는다", () => {
-    const bundle = cycle7Advanced4pRuntimeBundle();
-    expect(bundle).not.toBeNull();
-    const matches = bundle ? cycle7Advanced4pMatches(
-      ["O", "I", "S"],
-      ["S", "I", "T", "Z", "L"],
-      1,
-      bundle,
-    ) : [];
-    expect(matches.some(({ setup }) => setup.family === "cycle7-4p-ois-i")).toBe(false);
-
-    const candidates = querySetups({
-      cycle: 7,
-      board: createBoard(),
-      hold: "O",
-      active: "I",
-      next: ["S", "I", "T", "Z", "L"],
-      holdAvailable: true,
-    });
+    expect(cycle7Advanced4pRegistryEntry.active).toBe(true);
+    const query = cycle7Query("OIS", "ITZL");
+    const searches = advanced4p.prepare({ query, view: queueViewFor(query)! }, undefined) ?? [];
+    expect(searches.flatMap(({ search }) => search.catalog).some(({ family }) => family === "cycle7-4p-ois-i"))
+      .toBe(false);
+    const candidates = querySetups(query);
     expect(candidates.some(({ setup }) => setup.family === "cycle7-4p-ois-i")).toBe(false);
   });
 
@@ -134,77 +144,35 @@ describe("7회차 3+7 큐 경계", () => {
   });
 
   it("일반 QB의 LSZ/JSZ·ISZ·OSZ만 분류하고 13개 원본 geometry를 검증한다", () => {
-    expect(cycle7QbClass(["L", "S", "Z"])).toBe("LSZ");
-    expect(cycle7QbClass(["J", "Z", "S"])).toBe("JSZ");
-    expect(cycle7QbClass(["O", "S", "Z"])).toBe("OSZ");
-    expect(cycle7QbClass(["O", "O", "I"])).toBeNull();
-    const sourceForms = [
-      ...cycle7QbCatalogForClass("LSZ"),
-      ...cycle7QbCatalogForClass("ISZ"),
-      ...cycle7QbCatalogForClass("OSZ"),
-    ].filter(({ derivedVariant }) => derivedVariant === undefined);
+    expect(rankedQbMatches("LSZ", "OJTI")[0]?.setupId).toBe("cycle7-qb-lsz-oj-early");
+    expect(rankedQbMatches("JZS", "OLTI")[0]?.setupId).toBe("cycle7-qb-lsz-oj-early--mirror");
+    expect(rankedQbMatches("OSZ", "TOIJ")[0]?.setupId).toBe("cycle7-qb-osz-i-early");
+    expect(rankedQbMatches("OOI", "TOIJ")).toEqual([]);
+    const sourceForms = cycle7QbRegistryEntry.catalog.filter(({ derivedVariant }) => derivedVariant === undefined);
     expect(sourceForms).toHaveLength(13);
     expect(sourceForms.every(({ placements }) => placements.length === 3)).toBe(true);
     expect(sourceForms.every((setup) => validateSetup(setup).length === 0)).toBe(true);
     expect(sourceForms.every(({ displayName, formLabel }) => !/[가-힣]/.test(`${displayName}${formLabel ?? ""}`))).toBe(true);
   });
 
-  it("LSZ + TOIJ 조건 초안에서는 OJ보다 먼저 완성되는 TI를 선택한다", () => {
-    const ranked = cycle7QbCatalogForClass("LSZ")
-      .filter(({ id }) => !id.includes("--box-"))
-      .map((setup) => ({
-        setup,
-        rank: cycle7QbConditionRank(cycle7QbPolicyEntryForSetup(setup)!, ["T", "O", "I", "J"], setup),
-      }))
-      .filter(({ rank }) => Number.isFinite(rank))
-      .sort((left, right) => left.rank - right.rank);
-    expect(ranked[0].setup.id).toContain("lsz-ti-early");
+  it("LSZ + TOIJ 조건에서는 OJ보다 먼저 완성되는 TI를 선택한다", () => {
+    expect(rankedQbMatches("LSZ", "TOIJ")[0]?.setupId).toContain("lsz-ti-early");
   });
 
   it("XSZ QB 정책은 모든 7P4 순열에서 적어도 한 조건을 선택한다", () => {
-    const permutations = (prefix: Piece[], remaining: Piece[]): Piece[][] => prefix.length === 4
-      ? [prefix]
-      : remaining.flatMap((piece, index) => permutations(
-        [...prefix, piece],
-        [...remaining.slice(0, index), ...remaining.slice(index + 1)],
-      ));
-    const prefixes = permutations([], ["I", "J", "L", "O", "S", "T", "Z"]);
+    const prefixes = [...fourPiecePrefixes()];
+    expect(prefixes).toHaveLength(840);
     for (const classId of ["LSZ", "JSZ", "ISZ", "OSZ"] as const) {
-      const variants = cycle7QbCatalogForClass(classId).filter(({ id }) => !id.includes("--box-"));
       for (const prefix of prefixes) {
-        const ranks = variants.map((setup) => {
-          const entry = cycle7QbPolicyEntryForSetup(setup)!;
-          return cycle7QbRecommendationRank(classId, entry, prefix, setup);
-        });
-        expect(Math.min(...ranks), `${classId} / ${prefix.join("")}`).toBeLessThan(Number.POSITIVE_INFINITY);
+        expect(rankedQbMatches(classId, prefix)[0]?.rank ?? Infinity, `${classId} / ${prefix}`)
+          .toBeLessThan(Infinity);
       }
     }
   });
 
   it("LSZ TS Early는 L과 Z가 모두 S보다 앞선 정확히 8개 prefix에서만 Form B를 top-1으로 선택한다", () => {
-    const permutations = (prefix: Piece[], remaining: Piece[]): Piece[][] => prefix.length === 4
-      ? [prefix]
-      : remaining.flatMap((piece, index) => permutations(
-        [...prefix, piece],
-        [...remaining.slice(0, index), ...remaining.slice(index + 1)],
-      ));
-    const formBPrefixes: string[] = [];
-    const variants = cycle7QbCatalogForClass("LSZ").filter(({ id }) => !id.includes("--box-"));
-    for (const prefix of permutations([], ["I", "J", "L", "O", "S", "T", "Z"])) {
-      const ranked = variants.map((setup) => ({
-        setup,
-        rank: cycle7QbRecommendationRank(
-          "LSZ",
-          cycle7QbPolicyEntryForSetup(setup)!,
-          prefix,
-          setup,
-        ),
-      })).filter(({ rank }) => Number.isFinite(rank));
-      const bestRank = Math.min(...ranked.map(({ rank }) => rank));
-      const top = ranked.filter(({ rank }) => rank === bestRank)
-        .sort((left, right) => cycle7QbSourceOrder(left.setup) - cycle7QbSourceOrder(right.setup))[0];
-      if (top?.setup.id === "cycle7-qb-lsz-ts-early-b") formBPrefixes.push(prefix.join(""));
-    }
+    const formBPrefixes = [...fourPiecePrefixes()].filter((prefix) =>
+      rankedQbMatches("LSZ", prefix)[0]?.setupId === "cycle7-qb-lsz-ts-early-b");
     expect(formBPrefixes.sort()).toEqual([
       "LTZS", "LZST", "LZTS", "TLZS", "TZLS", "ZLST", "ZLTS", "ZTLS",
     ]);
@@ -239,22 +207,9 @@ describe("7회차 3+7 큐 경계", () => {
 
   it("JSZ는 LSZ의 source prefix와 form 규칙을 정확히 좌우대칭해 평가한다", () => {
     const sourcePrefixes = ["LTZS", "LZST", "LZTS", "TLZS", "TZLS", "ZLST", "ZLTS", "ZTLS"];
-    const variants = cycle7QbCatalogForClass("JSZ").filter(({ id }) => !id.includes("--box-"));
     for (const sourcePrefix of sourcePrefixes) {
-      const runtimePrefix = [...sourcePrefix].map((piece) => mirrorPiece(piece as Piece));
-      const ranked = variants.map((setup) => ({
-        setup,
-        rank: cycle7QbRecommendationRank(
-          "JSZ",
-          cycle7QbPolicyEntryForSetup(setup)!,
-          runtimePrefix,
-          setup,
-        ),
-      })).filter(({ rank }) => Number.isFinite(rank));
-      const bestRank = Math.min(...ranked.map(({ rank }) => rank));
-      const top = ranked.filter(({ rank }) => rank === bestRank)
-        .sort((left, right) => cycle7QbSourceOrder(left.setup) - cycle7QbSourceOrder(right.setup))[0];
-      expect(top?.setup.id, `${sourcePrefix}/${runtimePrefix.join("")}`)
+      const runtimePrefix = [...sourcePrefix].map((piece) => mirrorPiece(piece as Piece)).join("");
+      expect(rankedQbMatches("JSZ", runtimePrefix)[0]?.setupId, `${sourcePrefix}/${runtimePrefix}`)
         .toBe("cycle7-qb-lsz-ts-early-b--mirror");
     }
   });
@@ -304,15 +259,18 @@ describe("7회차 3+7 큐 경계", () => {
       ["OSZ/cycle7-qb-osz-all-other", "OSZ Other QB"],
       ["OSZ/cycle7-qb-osz-all-other--mirror", "OSZ Other QB"],
     ]);
-    for (const classId of ["LSZ", "JSZ", "ISZ", "OSZ"] as const) {
-      const variants = cycle7QbCatalogForClass(classId).filter(({ id }) => !id.includes("--box-"));
-      for (const setup of variants) {
-        const entry = cycle7QbPolicyEntryForSetup(setup)!;
-        expect(cycle7QbDisplayName(classId, entry, setup), `${classId}/${setup.id}`)
-          .toBe(expected.get(`${classId}/${setup.id}`));
+    const observed = new Map<string, string>();
+    for (const { alternatives } of convertCycle7Qb(cycle7QbRegistryEntry).entries) {
+      for (const { targets: [target] } of alternatives) {
+        if (target.geometryId !== undefined && target.geometryId !== target.setupId) continue;
+        const suffix = target.direction === "mirror" ? "--mirror" : "";
+        const key = `${target.applicability!.classKeys![0]}/${target.setupId}${suffix}`;
+        const name = target.annotate?.displayName;
+        expect(name, key).toBe(expected.get(key));
+        observed.set(key, name!);
       }
     }
-    expect(expected.size).toBe(22);
+    expect(observed).toEqual(expected);
   });
 
   it("ISZ의 O-fourth 예외 18개는 sfinder 검증된 O QB fallback으로 선택한다", () => {
@@ -322,38 +280,19 @@ describe("7회차 3+7 큐 경계", () => {
       "TISO", "TIZO", "TSIO", "TZIO",
       "ZISO", "ZITO", "ZSIO", "ZTIO",
     ] as const;
-    const variants = cycle7QbCatalogForClass("ISZ").filter(({ id }) => !id.includes("--box-"));
     for (const rawPrefix of exceptions) {
-      const prefix = [...rawPrefix] as Piece[];
-      const ranked = variants
-        .map((setup) => ({
-          setup,
-          rank: cycle7QbConditionRank(cycle7QbPolicyEntryForSetup(setup)!, prefix, setup),
-        }))
-        .filter(({ rank }) => Number.isFinite(rank))
-        .sort((left, right) => left.rank - right.rank);
-      const selected = ranked[0];
-      expect(selected?.setup.id, rawPrefix).toBe("cycle7-qb-isz-o-before-sz");
+      const selected = rankedQbMatches("ISZ", rawPrefix)[0];
+      expect(selected?.setupId, rawPrefix).toBe("cycle7-qb-isz-o-before-sz");
       expect(selected?.rank, rawPrefix).toBe(3);
-      if (!selected) throw new Error(`No ISZ QB selected for ${rawPrefix}`);
-      expect(cycle7QbPolicyEntryForSetup(selected.setup)?.conditionLabel)
+      expect(selected?.entry.annotate?.conditionLabel)
         .toBe("O Visible (4th Included)");
     }
   });
 
   it("OSZ는 See I 다음에 T 유무와 관계없이 See JLS/JLZ를 우선한다", () => {
     const affectedPrefixes = ["JLST", "JSLT", "LJZT", "LZJT", "SJLT", "ZLJT"] as const;
-    const variants = cycle7QbCatalogForClass("OSZ").filter(({ id }) => !id.includes("--box-"));
     for (const rawPrefix of affectedPrefixes) {
-      const prefix = [...rawPrefix] as Piece[];
-      const ranked = variants
-        .map((setup) => ({
-          setup,
-          rank: cycle7QbConditionRank(cycle7QbPolicyEntryForSetup(setup)!, prefix, setup),
-        }))
-        .filter(({ rank }) => Number.isFinite(rank))
-        .sort((left, right) => left.rank - right.rank);
-      expect(ranked.map(({ setup }) => setup.id), rawPrefix)
+      expect(rankedQbMatches("OSZ", rawPrefix).map(({ setupId }) => setupId), rawPrefix)
         .toEqual(["cycle7-qb-osz-jls-or-jlz-early"]);
     }
   });

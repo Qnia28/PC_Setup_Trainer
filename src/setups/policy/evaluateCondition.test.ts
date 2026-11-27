@@ -3,8 +3,6 @@ import manifest from "../../../setups/catalog-manifest.json";
 import { conditionText as legacyConditionText } from "../../dictionary/data";
 import { PIECES, type Piece } from "../../engine/types";
 import { sortedSignature } from "../core/pieces";
-import { matchCycle2AdvancedQbPattern } from "../cycle2AdvancedQb";
-import { cycle2AdvancedQbRegistryEntry } from "../cycle2AdvancedQbCatalog";
 import { cycle5AdvancedQueuePatternMatches, type Cycle5AdvancedQueuePattern } from "../cycle5AdvancedPolicy";
 import { cycle7QbConditionRank, cycle7QbRegistryEntry } from "../cycle7QbCatalog";
 import { mirrorSetup } from "../mirror";
@@ -78,16 +76,7 @@ describe("queue condition fixtures", () => {
 });
 
 describe("Cycle 2 QB alternative fixtures", () => {
-  it.each(cycle2AlternativeFixtures)("$id", ({ id, entry, windows, expected }) => {
-    const source = entry.alternatives.every(({ fallback }) => fallback)
-      ? { runtimeCondition: { includeNextBagPatterns: ["All Other Cases"] } }
-      : cycle2AdvancedQbRegistryEntry.policy.entries.find((candidate) => candidate.id === entry.id);
-    if (!source) throw new Error(`No legacy entry for ${entry.id}`);
-    const legacy = matchCycle2AdvancedQbPattern(source, [...(windows["following-bag"] ?? [])]);
-    expect(legacy.supported, id).toBe(true);
-    expect(legacy.matches ? { rank: legacy.rank, fallback: legacy.fallback } : null, id)
-      .toEqual(expected && { rank: expected.rank, fallback: expected.fallback });
-
+  it.each(cycle2AlternativeFixtures)("$id", ({ entry, windows, expected }) => {
     const observation = resolveWindow(windows, entry.applicability!.requiredWindows![0].window);
     if (!expected) {
       expect(observation).toBeUndefined();

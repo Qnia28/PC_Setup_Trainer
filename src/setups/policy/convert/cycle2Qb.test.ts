@@ -1,12 +1,8 @@
-import { deepStrictEqual } from "node:assert";
+import { createHash } from "node:crypto";
 import { expect, it } from "vitest";
 import type { Piece } from "../../../engine/types";
 import { sortedSignature } from "../../core/pieces";
-import {
-  cycle2AdvancedQbConditionLabel, cycle2AdvancedQbSaveTargets, selectCycle2AdvancedQbSetups,
-} from "../../cycle2AdvancedQb";
-import { cycle2QueueContext } from "../../cycle2Context";
-import { mirrorPiece, mirrorSetup, setupGeometryKey } from "../../mirror";
+import { mirrorSetup, setupGeometryKey } from "../../mirror";
 import { expandEquivalentPlacementVariants } from "../../placementVariants";
 import type { SetupQuery } from "../../query";
 import { promotedRegistry } from "../../registry/promoted";
@@ -24,29 +20,23 @@ const bundles = promotedRegistry().filter((bundle) => bundle.kind === "cycle2-qb
 it.each(bundles)("Cycle 2 QB preserves ordered geometry and metadata for every observed window", (bundle) => {
   const byPool = indexTargets(bundle);
   const prefixSamples = pieceSequences(3);
-  const legacyByInput = new Map<string, ReturnType<typeof legacyTargets>>();
+  const hash = createHash("sha256");
   let queues = 0;
   let targets = 0;
   for (const build of pieceSequences(4)) {
-    const actualPool = sortedSignature(build);
-    const legacyKey = buildKey(bundle, build, actualPool);
     const [hold, active, ...buildNext] = build;
     for (const prefix of prefixSamples) {
       const query: SetupQuery = { cycle: 2, hold, active, next: [...buildNext, ...prefix], board: [] };
-      const context = cycle2QueueContext(query)!;
-      const key = `${legacyKey}/${prefix.join("")}`;
-      let expected = legacyByInput.get(key);
-      if (!expected) {
-        expected = legacyTargets(bundle, context.buildPieces, context.policyPrefix!);
-        legacyByInput.set(key, expected);
-      }
       const actual = irTargets(byPool, query);
-      deepStrictEqual(actual, expected, `${build.join("")}/${prefix.join("")}`);
+      hash.update(JSON.stringify([build, prefix, actual]) + "\n");
       queues++;
       targets += actual.length;
     }
   }
-  console.info(`Cycle 2 QB ${bundle.bundleId}: ${queues} windows, ${legacyByInput.size} distinct legacy inputs, ${targets} physical targets`);
+  expect(queues).toBe(176_400);
+  expect(targets).toBe(321_696);
+  // Captured from the old selector before its removal, in the same queue and target order.
+  expect(hash.digest("hex")).toBe("fc6f62cd1faf1c6284b3ae37ac134e8e29e61f5104c74ff9dd9d3bbbc98a6b90");
 }, 120_000);
 
 it("keeps authored pool and pattern text separate from normalized QB conditions", () => {
@@ -83,31 +73,9 @@ it("requires HOLD and a full distinct prefix; keeps only supported entries and h
     { hold, active, next: [a, b, "I", "J", "J"] as Piece[] },
     { hold, active, next: [a, a, "I", "J", "L"] as Piece[] },
   ]) {
-    const context = cycle2QueueContext({ ...query, cycle: 2, board: [] })!;
-    expect(irTargets(index, { ...query, cycle: 2, board: [] })).toEqual(
-      context.policyPrefix ? legacyTargets(from, context.buildPieces, context.policyPrefix) : [],
-    );
+    expect(irTargets(index, { ...query, cycle: 2, board: [] })).toEqual([]);
   }
 });
-
-function buildKey(bundle: Bundle, build: Piece[], pool: string): string {
-  // The legacy selector sees only the pool signature and these build-order comparisons.
-  const conditions = bundle.policy.entries.flatMap(({ runtimeCondition }) =>
-    runtimeCondition.buildOrderBefore ? [runtimeCondition.buildOrderBefore] : []);
-  const bits = conditions.flatMap(([a, b]) => [[a, b], [mirrorPiece(a), mirrorPiece(b)]])
-    .map(([a, b]) => build.includes(a) && build.includes(b) && build.indexOf(a) < build.indexOf(b) ? 1 : 0);
-  return `${pool}/${bits.join("")}`;
-}
-
-function legacyTargets(bundle: Bundle, build: Piece[], prefix: Piece[]) {
-  return selectCycle2AdvancedQbSetups(bundle.catalog, bundle.policy, build, prefix, {
-    deferRankSelectionUntilBuildable: true, includeRuntimeDisabled: bundle.includeRuntimeDisabled,
-  }).map(({ setup, entry, conditionRank, fallbackCondition, mirroredGeometry }) => ({
-    id: setup.id, group: setup.recommendationGroup, rank: conditionRank, fallback: fallbackCondition, mirroredGeometry,
-    label: cycle2AdvancedQbConditionLabel(entry, mirroredGeometry), saveTargets: cycle2AdvancedQbSaveTargets(entry, mirroredGeometry),
-    order: entry.sourceOrder, guidance: entry.runtimeCondition.guidance,
-  }));
-}
 
 function indexTargets(bundle: Bundle) {
   const byId = new Map(bundle.catalog.map((setup) => [setup.id, setup]));

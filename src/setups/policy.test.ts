@@ -1,17 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { PIECES, type Piece } from "../engine/types";
 import { setupPolicyForCycle, setupsForCycle, sourceSetupCatalog } from "./catalog";
-import { evaluateSelectionPolicy } from "./policy";
+import { convertStructured } from "./policy/convert/structured";
+import { evaluateStructuredAnnotation } from "./recommend/structuredAnnotation";
 
 const catalog = setupsForCycle(2);
 const policy = setupPolicyForCycle(2)!;
+const ir = convertStructured({ bundleId: "cycle2", kind: "structured", cycle: 2, active: true, catalog, policy });
 
 function setup(id: string) {
   return catalog.find((candidate) => candidate.id === id)!;
 }
 
-function evaluate(id: string, prefix: string) {
-  return evaluateSelectionPolicy(policy, setup(id), catalog, [...prefix] as Piece[]);
+function evaluate(id: string, prefix?: string | Piece[]) {
+  return evaluateStructuredAnnotation(ir, setup(id), catalog, {
+    "following-bag": typeof prefix === "string" ? [...prefix] as Piece[] : prefix,
+    hold: ["T"],
+  });
 }
 
 describe("2회차 조건부 추천 policy", () => {
@@ -63,20 +68,14 @@ describe("2회차 조건부 추천 policy", () => {
   });
 
   it("파생 미러의 formLabel과 side를 반전하고 같은 방향 정책을 적용한다", () => {
-    const mirrored = setup("pcinfokorea-c2-036-f0--mirror");
-    expect(mirrored).toMatchObject({ formLabel: "right", side: "right" });
-    expect(evaluateSelectionPolicy(policy, mirrored, catalog, [..."LJI"] as Piece[])).toMatchObject({
-      preferred: true,
-      solveRate: 100,
-    });
+    const id = "pcinfokorea-c2-036-f0--mirror";
+    expect(setup(id)).toMatchObject({ formLabel: "right", side: "right" });
+    expect(evaluate(id, "LJI")).toMatchObject({ preferred: true, solveRate: 100 });
   });
 
   it("다음 가방 prefix가 보이지 않으면 조건부 100%를 적용하지 않는다", () => {
-    const evaluation = evaluateSelectionPolicy(policy, setup("pcinfokorea-c2-025-f0"), catalog, undefined);
-    expect(evaluation).toMatchObject({
-      branchId: "unobserved",
-      preferred: false,
-    });
+    const evaluation = evaluate("pcinfokorea-c2-025-f0");
+    expect(evaluation).toMatchObject({ branchId: "unobserved", preferred: false });
     expect(evaluation?.solveRate).toBeUndefined();
   });
 
@@ -84,17 +83,15 @@ describe("2회차 조건부 추천 policy", () => {
     const prefixes = PIECES.flatMap((first) =>
       PIECES.filter((second) => second !== first).flatMap((second) =>
         PIECES.filter((third) => third !== first && third !== second)
-          .map((third) => [first, second, third] as Piece[])));
+          .map((third) => [first, second, third])));
 
     expect(prefixes).toHaveLength(210);
     for (const rule of policy.selectionRules) {
-      const candidates = rule.candidateSetupIds.map(setup);
       for (const prefix of prefixes) {
-        const evaluations = candidates.map((candidate) =>
-          evaluateSelectionPolicy(policy, candidate, catalog, prefix));
-        expect(evaluations.some((evaluation) => evaluation?.preferred)).toBe(true);
-        expect(evaluations.filter((evaluation) => evaluation?.preferred)
-          .every((evaluation) => evaluation?.solveRate === 100)).toBe(true);
+        const preferred = rule.candidateSetupIds.map((id) => evaluate(id, prefix))
+          .filter((evaluation) => evaluation?.preferred);
+        expect(preferred.length, `${rule.id}/${prefix.join("")}`).toBeGreaterThan(0);
+        expect(preferred.every((evaluation) => evaluation?.solveRate === 100), `${rule.id}/${prefix.join("")}`).toBe(true);
       }
     }
   });
