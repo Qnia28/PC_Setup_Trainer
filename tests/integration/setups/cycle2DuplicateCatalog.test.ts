@@ -165,7 +165,8 @@ describe("Cycle 2 duplicate catalog", () => {
     const sources = dictionarySources({ cycles: { 2: cycle } });
     expect(sources.map(({ setups }) => setups)).toEqual(["duplicate-t-setups.json"]);
     const forms = projectCycle2DuplicateDictionarySource(sources[0], entries);
-    expect(forms[0].conditions).toEqual(["OSTT", "OTTZ"]);
+    expect(forms[0].title).toBe("TTOS");
+    expect(forms[0].conditions).toEqual(["TTOS", "TTOZ"]);
     expect(forms[0].forms.map(({ solveRate }) => solveRate)).toEqual([100, 99]);
     expect(dictionarySources({ cycles: { 2: { ...cycle, duplicate: { ...duplicate, runtimeEnabled: false } } } })).toEqual([]);
     expect(dictionarySources({ cycles: { 2: { ...cycle, runtimeEnabled: false } } })).toEqual([]);

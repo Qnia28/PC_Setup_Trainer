@@ -1,5 +1,5 @@
 import { PIECES, type Piece } from "../engine/types";
-import { sortPiecesForDisplay } from "../engine/pieceDisplay";
+import { formatDuplicatePairForDisplay, sortPiecesForDisplay } from "../engine/pieceDisplay";
 import { normalizeQueue, type DictionaryPc } from "./model";
 
 export type DictionarySearchInput =
@@ -13,6 +13,10 @@ export function parseDictionarySearch(pc: DictionaryPc, value: string): Dictiona
   if (/^[TILJOSZ]{7}$/.test(input)) return { kind: "queue", value: input };
   const length = CLASS_LENGTH[pc];
   if (!length) throw new Error(`Enter a 7-piece queue for PC# ${pc}.`);
+  if (pc === 2 && /^[TILJOSZ]{4}$/.test(input) && new Set(input).size === 3) {
+    const pieces = [...input] as Piece[];
+    return { kind: "class", pc, pieces, value: formatDuplicatePairForDisplay(pieces) };
+  }
   const exclusion = /^(?:NO|-)([TILJOSZ]+)$/.exec(input);
   const token = exclusion?.[1] ?? input;
   if (!/^[TILJOSZ]+$/.test(token) || new Set(token).size !== token.length) {

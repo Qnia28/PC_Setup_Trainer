@@ -18,8 +18,12 @@ describe("queue and class input", () => {
   it("keeps seven-piece input ordered, including duplicates", () => {
     expect(parseDictionarySearch(5, " t t j z l o i ")).toEqual({ kind: "queue", value: "TTJZLOI" });
   });
-  it.each(["", "NO", "-", "NO X", "-II", "TIIO", "NO IJ/NO SZ", "TIO", "TOILJSZZ"])("rejects invalid PC# 2 expression %s", input => {
+  it.each(["", "NO", "-", "NO X", "-II", "TIII", "TTII", "NO IJ/NO SZ", "TIO", "TOILJSZZ"])("rejects invalid PC# 2 expression %s", input => {
     expect(() => parseDictionarySearch(2, input)).toThrow();
+  });
+  it("accepts a PC# 2 class with one duplicated pair in source notation", () => {
+    expect(parseDictionarySearch(2, "tiio")).toEqual({ kind: "class", pc: 2, pieces: ["T", "I", "I", "O"], value: "IITO" });
+    expect(() => parseDictionarySearch(4, "TTOSZ")).toThrow();
   });
   it("validates class size against the selected PC number", () => {
     expect(() => parseDictionarySearch(4, "NO I")).toThrow("5 distinct");

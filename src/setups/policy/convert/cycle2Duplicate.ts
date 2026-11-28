@@ -1,4 +1,5 @@
 import { sortedSignature } from "../../core/pieces";
+import { formatDuplicatePairForDisplay } from "../../../engine/pieceDisplay";
 import type { Piece } from "../../../engine/types";
 import { mirrorPiece, mirrorSetup } from "../../mirror";
 import type { BundleOf } from "../../registry/types";
@@ -88,6 +89,7 @@ export function projectCycle2DuplicateCatalog(
         const values = metrics.get(metricKey(source.id, route.classKey, mirror));
         projected.set(id, {
           ...(mirror ? mirrorSetup(source) : source),
+          displayName: formatDuplicatePairForDisplay([...route.classKey] as Piece[]),
           solveRate: values?.solveRate, saves: values?.saves, saveMetricKind: values?.saveMetricKind,
         });
       }

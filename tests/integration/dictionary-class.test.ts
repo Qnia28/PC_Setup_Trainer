@@ -34,6 +34,15 @@ describe("dictionary class filtering", () => {
     expect(mirrored.forms).toEqual(source.forms.map(mirrorSetup));
     expect(mirrored.conditions).toEqual(source.conditions);
   });
+  it("finds a PC# 2 duplicate class by its own route and names it after the class", async () => {
+    const entries = await search(2, "jltt");
+    expect(formIds(await search(2, "TTLJ"))).toEqual(formIds(entries));
+    expect(entries.every(entry => entry.title === "TTLJ"
+      && entry.forms.every(form => form.displayName === "TTLJ")
+      && entry.conditions.every(condition => condition.startsWith("TTLJ")))).toBe(true);
+    expect(formIds(entries)).toEqual(expect.arrayContaining(["cycle2-duplicate-t-005-f000", "cycle2-duplicate-t-005-f000--mirror"]));
+    expect(await search(2, "TTTS").catch(() => "rejected")).toBe("rejected");
+  });
   it("selects the exact mirrored No IJ class, not every shape lacking I/J", async () => {
     const entries = await search(4, "NO IJ");
     expect(formIds(await search(4, "-JI"))).toEqual(formIds(entries));

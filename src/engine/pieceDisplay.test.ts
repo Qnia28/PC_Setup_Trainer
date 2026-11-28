@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  formatDuplicatePairForDisplay,
   formatPieceSetForDisplay,
   normalizePieceNotationForDisplay,
   sortPiecesForDisplay,
@@ -17,10 +18,17 @@ describe("piece display order", () => {
     expect(formatPieceSetForDisplay(["Z", "T", "O", "T"], "/")).toBe("T/T/O/Z");
   });
 
+  it("leads a duplicate-pair class with its pair", () => {
+    expect(formatDuplicatePairForDisplay(["O", "S", "T", "T"])).toBe("TTOS");
+    expect(formatDuplicatePairForDisplay(["I", "I", "L", "O"])).toBe("IIOL");
+    expect(formatDuplicatePairForDisplay(["J", "L", "T", "T"])).toBe("TTLJ");
+  });
+
   it("normalizes piece tokens in labels without touching ordinary words", () => {
     expect(normalizePieceNotationForDisplay("PCO + Heart (ITOL / JLS)"))
       .toBe("PCO + Heart (TOIL / LJS)");
     expect(normalizePieceNotationForDisplay("HILLS + CLIFF"))
       .toBe("HILLS + CLIFF");
+    expect(normalizePieceNotationForDisplay("IIOL")).toBe("IIOL");
   });
 });

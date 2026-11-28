@@ -48,7 +48,10 @@ export function projectCycle2DuplicateDictionarySource(
   bundles: readonly BundleOf<"cycle2-duplicate">[],
 ): DictionaryEntry[] {
   const entries = new Map<string, DictionaryEntry>();
-  for (const bundle of bundles) {
+  // Drawn routes first: an entry is titled by its source class, and its mirror class follows.
+  const ordered = [...bundles].sort((a, b) =>
+    Number(a.route.sourceDirection !== "source-basis") - Number(b.route.sourceDirection !== "source-basis"));
+  for (const bundle of ordered) {
     if (!bundle.active || bundle.sourcePath !== source.setups) continue;
     const policy = convertCycle2Duplicate(bundle);
     const forms = new Map(projectCycle2DuplicateCatalog(bundle, policy).map((setup) => [setup.id, setup]));
@@ -69,7 +72,7 @@ export function projectCycle2DuplicateDictionarySource(
         ?? (fallback ? "3P fallback when no QB is reachable" : guard ? "Only if form 1 is unbuildable" : undefined);
       const save = target.annotate?.saveTargets?.join("/");
       item.forms.push(setup);
-      item.conditions.push([bundle.route.classKey, detail, save && `Final save: ${save}`].filter(Boolean).join(" · "));
+      item.conditions.push([setup.displayName, detail, save && `Final save: ${save}`].filter(Boolean).join(" · "));
     }
   }
   return [...entries.values()];
