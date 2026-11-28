@@ -1,3 +1,14 @@
+import classIndex from "../../../setups/cycle-2-duplicate-class-index.json";
+import iPolicy from "../../../setups/cycle-2-duplicate-i-policy.json";
+import iSetups from "../../../setups/cycle-2-duplicate-i-setups.json";
+import ljPolicy from "../../../setups/cycle-2-duplicate-lj-policy.json";
+import ljSetups from "../../../setups/cycle-2-duplicate-lj-setups.json";
+import oPolicy from "../../../setups/cycle-2-duplicate-o-policy.json";
+import oSetups from "../../../setups/cycle-2-duplicate-o-setups.json";
+import szPolicy from "../../../setups/cycle-2-duplicate-sz-policy.json";
+import szSetups from "../../../setups/cycle-2-duplicate-sz-setups.json";
+import tPolicy from "../../../setups/cycle-2-duplicate-t-policy.json";
+import tSetups from "../../../setups/cycle-2-duplicate-t-setups.json";
 import type { Cycle2DuplicatePage, Cycle2DuplicatePolicy } from "../policy/cycle2Duplicate";
 import type { SetupVariant } from "../schema";
 import type { BundleClassRoute, BundleOf } from "./types";
@@ -35,11 +46,20 @@ export interface Cycle2DuplicateClassIndex {
   }>;
 }
 
+// Static imports, not import.meta.glob: PCbot runs this module under tsx without Vite.
+const files: Record<string, unknown> = {
+  "cycle-2-duplicate-class-index.json": classIndex,
+  "cycle-2-duplicate-t-setups.json": tSetups, "cycle-2-duplicate-t-policy.json": tPolicy,
+  "cycle-2-duplicate-o-setups.json": oSetups, "cycle-2-duplicate-o-policy.json": oPolicy,
+  "cycle-2-duplicate-i-setups.json": iSetups, "cycle-2-duplicate-i-policy.json": iPolicy,
+  "cycle-2-duplicate-lj-setups.json": ljSetups, "cycle-2-duplicate-lj-policy.json": ljPolicy,
+  "cycle-2-duplicate-sz-setups.json": szSetups, "cycle-2-duplicate-sz-policy.json": szPolicy,
+};
+
 export function promotedCycle2DuplicateEntries(cycle: Cycle2DuplicateManifest): BundleOf<"cycle2-duplicate">[] {
   if (!cycle.duplicate) return [];
-  const files = import.meta.glob<unknown>("../../../setups/cycle-2-duplicate-*.json", { eager: true, import: "default" });
   return cycle2DuplicateRegistryEntries(cycle, (path) => {
-    const file = files[`../../../setups/${path}`];
+    const file = files[path];
     if (file === undefined) throw new Error(`Missing manifest-bound Cycle 2 duplicate artifact: ${path}`);
     return file;
   });
