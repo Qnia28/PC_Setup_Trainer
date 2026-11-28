@@ -3,7 +3,9 @@ import { canonicalSourceSetupId } from "../setups/core/setupIdentity";
 import { mirrorSetup } from "../setups/mirror";
 import type { PolicyCondition } from "../setups/policy";
 import { renderConditionText } from "../setups/policy/conditionText";
+import { convertCycle2Duplicate, cycle2DuplicateTargetId, projectCycle2DuplicateCatalog } from "../setups/policy/convert/cycle2Duplicate";
 import type { OqbSetupRef } from "../setups/policy/oqbIr";
+import type { BundleOf } from "../setups/registry/types";
 import type { SetupVariant } from "../setups/schema";
 import type { DictionaryEntry } from "./model";
 import { checkpointBranches, groupedConditions, initialConditions, observationText } from "./policyDisplay";
@@ -11,7 +13,7 @@ import { checkpointBranches, groupedConditions, initialConditions, observationTe
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): RecordValue => value && typeof value === "object" && !Array.isArray(value) ? value as RecordValue : {};
 
-export interface DictionarySource { setups: string; policy?: string; cycle: number; qb: boolean }
+export interface DictionarySource { setups: string; policy?: string; cycle: number; qb: boolean; cycle2Duplicate?: true }
 export function dictionarySources(value: unknown): DictionarySource[] {
   const result: DictionarySource[] = [];
   function visit(value: unknown, cycle: number, active: boolean, qb: boolean) {
@@ -22,12 +24,55 @@ export function dictionarySources(value: unknown): DictionarySource[] {
       policy: typeof node.policy === "string" ? node.policy : undefined, cycle,
       qb: qb || node.setups.startsWith("QB/") });
     for (const [key, child] of Object.entries(node)) {
+      if (key === "duplicate" && cycle === 2) {
+        const duplicate = record(child);
+        if (node.runtimeEnabled !== true || duplicate.runtimeEnabled !== true) continue;
+        for (const value of Object.values(record(duplicate.classFiles))) {
+          const leaf = record(value);
+          if (leaf.runtimeEnabled === true && typeof leaf.setups === "string" && typeof leaf.policy === "string") {
+            result.push({ setups: leaf.setups, policy: leaf.policy, cycle, qb: false, cycle2Duplicate: true });
+          }
+        }
+        continue;
+      }
       if (Array.isArray(child)) child.forEach(item => visit(item, cycle, enabled, qb));
       else if (child && typeof child === "object") visit(child, cycle, enabled, qb || key.startsWith("qb") || key === "advanced");
     }
   }
   for (const [cycle, node] of Object.entries(record(record(value).cycles))) visit(node, Number(cycle), true, false);
   return result;
+}
+
+export function projectCycle2DuplicateDictionarySource(
+  source: DictionarySource,
+  bundles: readonly BundleOf<"cycle2-duplicate">[],
+): DictionaryEntry[] {
+  const entries = new Map<string, DictionaryEntry>();
+  for (const bundle of bundles) {
+    if (!bundle.active || bundle.sourcePath !== source.setups) continue;
+    const policy = convertCycle2Duplicate(bundle);
+    const forms = new Map(projectCycle2DuplicateCatalog(bundle, policy).map((setup) => [setup.id, setup]));
+    for (const entry of policy.entries) {
+      const [{ targets: [target], fallback }] = entry.alternatives;
+      const setup = forms.get(cycle2DuplicateTargetId(target))!;
+      const planId = entry.id.replace(/--mirror$/, "");
+      const key = `${source.setups}:${planId}`;
+      const kind = target.family === "qb" ? "QB" : "General";
+      let item = entries.get(key);
+      if (!item) {
+        item = { key, title: setup.displayName, source: source.setups.replace(/-setups\.json$/, ""),
+          dataCycle: 2, kind, forms: [], conditions: [], branches: [], planId };
+        entries.set(key, item);
+      }
+      const guard = policy.structured?.initialEligibility?.find(({ setupIds }) => setupIds.includes(target.setupId));
+      const detail = target.annotate?.conditionLabel
+        ?? (fallback ? "3P fallback when no QB is reachable" : guard ? "Only if form 1 is unbuildable" : undefined);
+      const save = target.annotate?.saveTargets?.join("/");
+      item.forms.push(setup);
+      item.conditions.push([bundle.route.classKey, detail, save && `Final save: ${save}`].filter(Boolean).join(" · "));
+    }
+  }
+  return [...entries.values()];
 }
 
 export function conditionText(condition: PolicyCondition): string {
@@ -138,19 +183,26 @@ export function loadDictionary(cycle: number): Promise<DictionaryEntry[]> {
   const pending = Promise.all([
     import("./sourcePolicy"),
     Promise.all(sources.map(async source => {
+      if (source.cycle2Duplicate) {
+        const { promotedRegistry } = await import("../setups/registry/promoted");
+        const bundles = promotedRegistry().filter((bundle) => bundle.kind === "cycle2-duplicate");
+        return { source, duplicateEntries: projectCycle2DuplicateDictionarySource(source, bundles) };
+      }
       const [setups, policy] = await Promise.all([load(source.setups), source.policy ? load(source.policy) : Promise.resolve({})]);
       return { source, setups, policy };
     })),
   ]).then(async ([sourcePolicy, files]) => {
-    const groups = files.map(({ source, setups, policy }) => projectDictionarySource(source, setups, policy, sourcePolicy));
+    const groups = files.flatMap(file => file.source.cycle2Duplicate
+      ? (file.duplicateEntries ?? []).map(entry => ({ entry, duplicate: true }))
+      : projectDictionarySource(file.source, file.setups, file.policy, sourcePolicy).map(entry => ({ entry, duplicate: false })));
     const { setupCatalog } = await import("../setups/catalog");
     const physical = new Map<string, SetupVariant[]>();
     for (const form of setupCatalog) {
       const id = canonicalSourceSetupId(form), forms = physical.get(id) ?? [];
       forms.push(form); physical.set(id, forms);
     }
-    return groups.flat().map(entry => {
-      if (entry.kind !== "General") return entry;
+    return groups.map(({ entry, duplicate }) => {
+      if (duplicate || entry.kind !== "General") return entry;
       const forms = new Map<string, SetupVariant>();
       for (const source of entry.forms) for (const form of physical.get(source.id) ?? [source]) forms.set(form.id, form);
       return { ...entry, forms: [...forms.values()] };

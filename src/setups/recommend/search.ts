@@ -169,7 +169,9 @@ function buildableCandidate(
   if (effectiveSetup.saves !== undefined) {
     reasons.push(effectiveSetup.saveMetricKind === "project-priority"
       ? `Project default save priority: ${effectiveSetup.saves}.`
-      : `Documented Saves: ${effectiveSetup.saves}%.`);
+      : effectiveSetup.saveMetricKind === "authored-t-percentage"
+        ? `Documented T-save rate: ${effectiveSetup.saves}%.`
+        : `Documented Saves: ${effectiveSetup.saves}%.`);
   }
   if (setup.reviewStatus === "draft") reasons.push("Geometry data is an unreviewed draft.");
   return {

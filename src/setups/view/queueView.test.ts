@@ -81,6 +81,13 @@ test("Cycle 1 replacement is Cycle 8 without a normal-bag observation", () => {
   expect(view?.windows["last-two"]).toBeUndefined();
 });
 
+test("Cycle 2 keys only a single duplicated pair", () => {
+  expect(queueViewFor(makeQuery(2, "T", "T", "OSLJZ"))?.classKey).toBe("OSTT");
+  expect(queueViewFor(makeQuery(2, null, "L", "LJTSZ"))?.classKey).toBe("JLLT");
+  expect(queueViewFor(makeQuery(2, "T", "O", "ISLJZ"))?.classKey).toBeUndefined();
+  expect(queueViewFor(makeQuery(2, "T", "T", "TSLJZ"))?.classKey).toBeUndefined();
+});
+
 test("Cycle 5 duplicate pair keeps its windows but has no class key", () => {
   const view = queueViewFor(makeQuery(5, "J", "J", "TSZLOI"));
   expect(view?.classKey).toBeUndefined();
@@ -131,6 +138,8 @@ function expectedObservations(
     }
     windows["visible-seven"] = context.buildPieces;
     windows["new-bag"] = context.buildPieces.slice(2);
+  } else if (cycle === 2 && new Set(context.buildPieces).size === 3) {
+    expected.classKey = [...context.buildPieces].sort().join("");
   } else if (cycle === 6 && "classPieces" in context && context.classificationMode === "unique-no-piece") {
     expected.classKey = context.classPieces[0];
   }

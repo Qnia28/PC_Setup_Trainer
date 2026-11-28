@@ -29,6 +29,7 @@ import { cycle8LjxRegistryEntry } from "../cycle8LjxCatalog";
 import { cycle8TxRegistryEntry } from "../cycle8TxCatalog";
 import type { StructuredSetupPolicy } from "../policy";
 import type { SetupVariant } from "../schema";
+import { promotedCycle2DuplicateEntries } from "./cycle2Duplicate";
 import type { BundleClassRoute, BundleOf, BundleRegistry } from "./types";
 
 const { cycles } = manifest;
@@ -77,6 +78,7 @@ export function promotedRegistry(): BundleRegistry {
     { ...structured(2, cycles[2].additionalCatalogs[0], setupsForCycle2Advanced3P(), setupPolicyForCycle(2)),
       role: "advanced-3p" },
     cycle2AdvancedQbRegistryEntry,
+    ...promotedCycle2DuplicateEntries(cycles[2]),
     ...pieceClasses(cycle3Classes, (file, piece, route) =>
       structured(3, cycles[3].classFiles[file], setupsForCycle3Class(piece), setupPolicyForCycle(3, piece), route)),
     ...cycle4ClassDescriptors.map(({ missingPieces, sourceDirection, sourceFileClass }) =>
@@ -107,5 +109,6 @@ export function promotedRegistry(): BundleRegistry {
 /** A file can represent two class routes. Explicit selection changes activation, not projection. */
 export function selectPromotedFile(path: string, bundleId = `promoted:${path}`): BundleRegistry {
   return promotedRegistry().filter((bundle) => bundle.sourcePath === path)
-    .map((bundle) => ({ ...bundle, bundleId, active: true, reportSource: true }));
+    .map((bundle) => ({ ...bundle, bundleId, active: bundle.kind !== "cycle2-duplicate" || bundle.policy.reviewStatus === "reviewed",
+      reportSource: true }));
 }

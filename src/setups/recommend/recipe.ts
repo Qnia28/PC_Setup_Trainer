@@ -6,7 +6,9 @@
  * 1. replacement → named route to 8; otherwise advanced QB (matching last-two,
  *    ref score inside the search tuple), standard (sort → limit), primary
  *    [advanced, standard] (sort → limit if advanced applies, complete).
- * 2. structured in registry order → standard / advanced-3p (early cap 4 on
+ * 2. duplicate-pair view → terminal class route (specific-else-fallback, raw
+ *    canonical-ID guard, all authored forms, duplicate score tuple; complete
+ *    primary). Otherwise structured in registry order → standard / advanced-3p (early cap 4 on
  *    advanced, sort → limit each); named OISZ priority QB opens each QB plan.
  *    Primary [standard, advanced, QB] (rankLimit, incomplete); resume QB plans
  *    with cached priority results, then secondary [standard, advanced, QB]
@@ -51,6 +53,7 @@ export type FinalizeOperation =
   | { op: "limit-for-cycle" }
   | { op: "rank-and-limit" }
   | { op: "rank-cycle5-bestsave" }
+  | { op: "rank-cycle2-duplicate" }
   | { op: "slice"; defaultLimit: number }
   | { op: "retain-highest-buildable-stages" };
 
@@ -99,6 +102,8 @@ interface EmitStep {
 
 type NamedStep =
   | { named: "cycle2-oisz-priority-qb"; priority: TierStep & { select: "specific-else-fallback" } }
+  /** Terminal for a classified (duplicate-pair) view; distinct views continue with the next step. */
+  | { named: "cycle2-duplicate"; recipe: CycleRecipe }
   | {
       named: "cycle1-replacement";
       route: (

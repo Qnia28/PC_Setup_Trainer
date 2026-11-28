@@ -1,0 +1,534 @@
+{
+  "schemaVersion": 3,
+  "cycle": 2,
+  "selector": {
+    "kind": "duplicate-four-piece-multiset"
+  },
+  "classes": {
+    "IIJL": {
+      "classId": "IIJL",
+      "sourceFileClass": "i",
+      "sourceDirection": "source-basis"
+    },
+    "IIJO": {
+      "classId": "IILO",
+      "sourceFileClass": "i",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IIJS": {
+      "classId": "IILZ",
+      "sourceFileClass": "i",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IIJT": {
+      "classId": "IILT",
+      "sourceFileClass": "i",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IIJZ": {
+      "classId": "IILS",
+      "sourceFileClass": "i",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IILO": {
+      "classId": "IILO",
+      "sourceFileClass": "i",
+      "sourceDirection": "source-basis"
+    },
+    "IILS": {
+      "classId": "IILS",
+      "sourceFileClass": "i",
+      "sourceDirection": "source-basis"
+    },
+    "IILT": {
+      "classId": "IILT",
+      "sourceFileClass": "i",
+      "sourceDirection": "source-basis"
+    },
+    "IILZ": {
+      "classId": "IILZ",
+      "sourceFileClass": "i",
+      "sourceDirection": "source-basis"
+    },
+    "IIOS": {
+      "classId": "IIOS",
+      "sourceFileClass": "i",
+      "sourceDirection": "source-basis"
+    },
+    "IIOT": {
+      "classId": "IIOT",
+      "sourceFileClass": "i",
+      "sourceDirection": "source-basis"
+    },
+    "IIOZ": {
+      "classId": "IIOS",
+      "sourceFileClass": "i",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IIST": {
+      "classId": "IIST",
+      "sourceFileClass": "i",
+      "sourceDirection": "source-basis"
+    },
+    "IISZ": {
+      "classId": "IISZ",
+      "sourceFileClass": "i",
+      "sourceDirection": "source-basis"
+    },
+    "IITZ": {
+      "classId": "IIST",
+      "sourceFileClass": "i",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IJJL": {
+      "classId": "IJLL",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IJJO": {
+      "classId": "ILLO",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IJJS": {
+      "classId": "ILLZ",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IJJT": {
+      "classId": "ILLT",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IJJZ": {
+      "classId": "ILLS",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IJLL": {
+      "classId": "IJLL",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "IJOO": {
+      "classId": "ILOO",
+      "sourceFileClass": "o",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IJSS": {
+      "classId": "IJSS",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "IJTT": {
+      "classId": "ILTT",
+      "sourceFileClass": "t",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IJZZ": {
+      "classId": "ILSS",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "ILLO": {
+      "classId": "ILLO",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "ILLS": {
+      "classId": "ILLS",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "ILLT": {
+      "classId": "ILLT",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "ILLZ": {
+      "classId": "ILLZ",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "ILOO": {
+      "classId": "ILOO",
+      "sourceFileClass": "o",
+      "sourceDirection": "source-basis"
+    },
+    "ILSS": {
+      "classId": "ILSS",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "ILTT": {
+      "classId": "ILTT",
+      "sourceFileClass": "t",
+      "sourceDirection": "source-basis"
+    },
+    "ILZZ": {
+      "classId": "IJSS",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IOOS": {
+      "classId": "IOOS",
+      "sourceFileClass": "o",
+      "sourceDirection": "source-basis"
+    },
+    "IOOT": {
+      "classId": "IOOT",
+      "sourceFileClass": "o",
+      "sourceDirection": "source-basis"
+    },
+    "IOOZ": {
+      "classId": "IOOS",
+      "sourceFileClass": "o",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "IOSS": {
+      "classId": "IOSS",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "IOTT": {
+      "classId": "IOTT",
+      "sourceFileClass": "t",
+      "sourceDirection": "source-basis"
+    },
+    "IOZZ": {
+      "classId": "IOSS",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "ISST": {
+      "classId": "ISST",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "ISSZ": {
+      "classId": "ISSZ",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "ISTT": {
+      "classId": "ISTT",
+      "sourceFileClass": "t",
+      "sourceDirection": "source-basis"
+    },
+    "ISZZ": {
+      "classId": "ISSZ",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "ITTZ": {
+      "classId": "ISTT",
+      "sourceFileClass": "t",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "ITZZ": {
+      "classId": "ISST",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JJLO": {
+      "classId": "JLLO",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JJLS": {
+      "classId": "JLLZ",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JJLT": {
+      "classId": "JLLT",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JJLZ": {
+      "classId": "JLLS",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JJOS": {
+      "classId": "LLOZ",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JJOT": {
+      "classId": "LLOT",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JJOZ": {
+      "classId": "LLOS",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JJST": {
+      "classId": "LLTZ",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JJSZ": {
+      "classId": "LLSZ",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JJTZ": {
+      "classId": "LLST",
+      "sourceFileClass": "lj",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JLLO": {
+      "classId": "JLLO",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "JLLS": {
+      "classId": "JLLS",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "JLLT": {
+      "classId": "JLLT",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "JLLZ": {
+      "classId": "JLLZ",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "JLOO": {
+      "classId": "JLOO",
+      "sourceFileClass": "o",
+      "sourceDirection": "source-basis"
+    },
+    "JLSS": {
+      "classId": "JLSS",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "JLTT": {
+      "classId": "JLTT",
+      "sourceFileClass": "t",
+      "sourceDirection": "source-basis"
+    },
+    "JLZZ": {
+      "classId": "JLSS",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JOOS": {
+      "classId": "LOOZ",
+      "sourceFileClass": "o",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JOOT": {
+      "classId": "LOOT",
+      "sourceFileClass": "o",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JOOZ": {
+      "classId": "LOOS",
+      "sourceFileClass": "o",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JOSS": {
+      "classId": "JOSS",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "JOTT": {
+      "classId": "LOTT",
+      "sourceFileClass": "t",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JOZZ": {
+      "classId": "LOSS",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JSST": {
+      "classId": "JSST",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "JSSZ": {
+      "classId": "JSSZ",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "JSTT": {
+      "classId": "LTTZ",
+      "sourceFileClass": "t",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JSZZ": {
+      "classId": "LSSZ",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JTTZ": {
+      "classId": "LSTT",
+      "sourceFileClass": "t",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "JTZZ": {
+      "classId": "LSST",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "LLOS": {
+      "classId": "LLOS",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "LLOT": {
+      "classId": "LLOT",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "LLOZ": {
+      "classId": "LLOZ",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "LLST": {
+      "classId": "LLST",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "LLSZ": {
+      "classId": "LLSZ",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "LLTZ": {
+      "classId": "LLTZ",
+      "sourceFileClass": "lj",
+      "sourceDirection": "source-basis"
+    },
+    "LOOS": {
+      "classId": "LOOS",
+      "sourceFileClass": "o",
+      "sourceDirection": "source-basis"
+    },
+    "LOOT": {
+      "classId": "LOOT",
+      "sourceFileClass": "o",
+      "sourceDirection": "source-basis"
+    },
+    "LOOZ": {
+      "classId": "LOOZ",
+      "sourceFileClass": "o",
+      "sourceDirection": "source-basis"
+    },
+    "LOSS": {
+      "classId": "LOSS",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "LOTT": {
+      "classId": "LOTT",
+      "sourceFileClass": "t",
+      "sourceDirection": "source-basis"
+    },
+    "LOZZ": {
+      "classId": "JOSS",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "LSST": {
+      "classId": "LSST",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "LSSZ": {
+      "classId": "LSSZ",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "LSTT": {
+      "classId": "LSTT",
+      "sourceFileClass": "t",
+      "sourceDirection": "source-basis"
+    },
+    "LSZZ": {
+      "classId": "JSSZ",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "LTTZ": {
+      "classId": "LTTZ",
+      "sourceFileClass": "t",
+      "sourceDirection": "source-basis"
+    },
+    "LTZZ": {
+      "classId": "JSST",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "OOST": {
+      "classId": "OOST",
+      "sourceFileClass": "o",
+      "sourceDirection": "source-basis"
+    },
+    "OOSZ": {
+      "classId": "OOSZ",
+      "sourceFileClass": "o",
+      "sourceDirection": "source-basis"
+    },
+    "OOTZ": {
+      "classId": "OOST",
+      "sourceFileClass": "o",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "OSST": {
+      "classId": "OSST",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "OSSZ": {
+      "classId": "OSSZ",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "OSTT": {
+      "classId": "OSTT",
+      "sourceFileClass": "t",
+      "sourceDirection": "source-basis"
+    },
+    "OSZZ": {
+      "classId": "OSSZ",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "OTTZ": {
+      "classId": "OSTT",
+      "sourceFileClass": "t",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "OTZZ": {
+      "classId": "OSST",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    },
+    "SSTZ": {
+      "classId": "SSTZ",
+      "sourceFileClass": "sz",
+      "sourceDirection": "source-basis"
+    },
+    "STTZ": {
+      "classId": "STTZ",
+      "sourceFileClass": "t",
+      "sourceDirection": "source-basis"
+    },
+    "STZZ": {
+      "classId": "SSTZ",
+      "sourceFileClass": "sz",
+      "sourceDirection": "horizontal-runtime-mirror"
+    }
+  }
+}

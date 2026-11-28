@@ -17,6 +17,9 @@ import {
 import { mirrorPiece, mirrorSetup } from "../mirror";
 import { expandEquivalentPlacementVariants } from "../placementVariants";
 import { convertCycle1AdvancedQb } from "../policy/convert/cycle1AdvancedQb";
+import {
+  convertCycle2Duplicate, cycle2DuplicateTargetId, projectCycle2DuplicateCatalog,
+} from "../policy/convert/cycle2Duplicate";
 import { convertCycle4NoSzOqb } from "../policy/convert/cycle4NoSzOqb";
 import { convertCycle5Advanced } from "../policy/convert/cycle5Advanced";
 import { convertCycle7Advanced4p } from "../policy/convert/cycle7Advanced4p";
@@ -54,6 +57,7 @@ export function adaptRegistry(registry: BundleRegistry): RecipeRegistry {
     if (!bundle.active) return [];
     if (bundle.kind === "cycle1-advanced-qb") return [adaptCycle1AdvancedQb(bundle)];
     if (bundle.kind === "cycle2-qb") return [adaptCycle2Qb(bundle)];
+    if (bundle.kind === "cycle2-duplicate") return [adaptCycle2Duplicate(bundle)];
     if (bundle.kind === "cycle4-no-sz-oqb") return [adaptCycle4Oqb(bundle)];
     if (bundle.kind === "cycle5-advanced") return [adaptCycle5Advanced(bundle)];
     if (bundle.kind === "cycle7-qb") return [adaptCycle7Qb(bundle)];
@@ -279,6 +283,75 @@ function prepareCycle2QbSearch(
         qbSaveTargets: [...saveTargets!],
       };
     },
+  };
+}
+
+function adaptCycle2Duplicate(bundle: BundleOf<"cycle2-duplicate">): RecipeBundle {
+  let compiled: { ir: SelectionPolicy; setups: ReadonlyMap<string, SetupVariant> } | undefined;
+  return {
+    ...bundle,
+    prepare: ({ query, view }) => {
+      compiled ??= compileCycle2Duplicate(bundle);
+      const { ir, setups } = compiled;
+      const catalog = new Set<SetupVariant>();
+      const matches: TierMatch[] = [];
+      const targets = new Map<TierMatch, SelectionTargetPath>();
+      // Entries are in source order, so a physical target shared by two rules keeps its earliest match.
+      for (const entry of ir.entries) {
+        if (!requiredWindowsVisible(entry.applicability, view.windows)) continue;
+        for (const { when, fallback, targets: paths } of entry.alternatives) {
+          for (const target of paths) {
+            const reflect = target.queueBasis.direction === "reflected";
+            if (evaluateCondition(when, view.windows, { reflect }) !== "matched") continue;
+            const setup = setups.get(cycle2DuplicateTargetId(target))!;
+            const match: TierMatch = { setupId: setup.id, entry, rank: 0, fallback };
+            catalog.add(setup);
+            matches.push(match);
+            targets.set(match, target);
+          }
+        }
+      }
+      if (!catalog.size) return [];
+      return [{
+        search: {
+          catalog: [...catalog],
+          // includeAllForms keeps both authored orientations instead of pruning equal-rate mirrors.
+          query: { ...query, next: [...view.build.searchNext], includeAllForms: true },
+          placeableNextCount: view.build.placeableNextCount,
+        },
+        matches,
+        initialEligibility: ir.structured?.initialEligibility,
+        decorate: (candidate, match) => decorateCycle2Duplicate(candidate, match!, targets.get(match!)!, view.classKey!),
+      }];
+    },
+  };
+}
+
+function compileCycle2Duplicate(bundle: BundleOf<"cycle2-duplicate">) {
+  const ir = convertCycle2Duplicate(bundle);
+  const setups = new Map(projectCycle2DuplicateCatalog(bundle, ir).map((setup) => [setup.id, setup]));
+  return { ir, setups };
+}
+
+function decorateCycle2Duplicate(
+  candidate: SetupCandidate, { entry }: TierMatch, { annotate }: SelectionTargetPath, pool: string,
+): SetupCandidate {
+  const { setup } = candidate;
+  const conditionLabel = annotate?.conditionLabel;
+  const saveTargets = annotate?.saveTargets;
+  return {
+    ...candidate,
+    score: [
+      setup.solveRate === undefined ? 1 : 0, -(setup.solveRate ?? 0),
+      annotate?.sourceRecommended ? 0 : 1,
+      setup.saves === undefined ? 1 : 0, -(setup.saves ?? 0),
+      setup.difficulty,
+      entry.sourceOrder,
+    ],
+    reasons: [`${pool} duplicate Cycle 2${conditionLabel ? ` · ${conditionLabel}` : ""}`, ...candidate.reasons],
+    policy: { ruleId: entry.id, branchId: "initial", preferred: true },
+    ...(conditionLabel ? { qbCondition: conditionLabel } : {}),
+    ...(saveTargets ? { qbSaveTargets: [...saveTargets] } : {}),
   };
 }
 

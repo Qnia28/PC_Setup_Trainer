@@ -241,6 +241,11 @@ export function hasDuplicatePiece(pieces: readonly Piece[]): boolean {
   return new Set(pieces).size !== pieces.length;
 }
 
+/** Cycle 2 has setup data for a start with exactly one duplicated pair. */
+function lacksDuplicateSetups(cycle: PracticeDisplayCycle, pieces: readonly Piece[]): boolean {
+  return hasDuplicatePiece(pieces) && !(cycle === 2 && new Set(pieces).size === pieces.length - 1);
+}
+
 // ---------------------------------------------------------------------------
 // Expression description
 // ---------------------------------------------------------------------------
@@ -276,7 +281,7 @@ export function summarizePracticeExpression(expression: PracticeExpression): Pra
     return { cycle: 1, hold: null };
   }
   const hold = expression.startCount === 1 || fixedHead ? fixedHead : null;
-  if (pieces && hasDuplicatePiece(pieces)) {
+  if (pieces && lacksDuplicateSetups(expression.countCycle, pieces)) {
     return { cycle: expression.countCycle, hold, notice: "Duplicate minos: no setup recommendation." };
   }
   return { cycle: expression.countCycle, hold };
@@ -325,7 +330,7 @@ export function validatePracticeBasic(input: PracticeBasicInput): PracticeBasicV
   const pieces = [...queue] as Piece[];
   let hint = `PC# ${input.cycle}`;
   if (input.cycle === 1 && isReplacementSeven(pieces)) hint = "PC# 8 (one duplicate mino starts in HOLD)";
-  else if (hasDuplicatePiece(pieces)) hint += " · Duplicate minos: no setup recommendation";
+  else if (lacksDuplicateSetups(input.cycle, pieces)) hint += " · Duplicate minos: no setup recommendation";
   return { ok: true, expression, hint: `${hint}.` };
 }
 

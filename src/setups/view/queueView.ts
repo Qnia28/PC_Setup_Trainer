@@ -1,5 +1,5 @@
 import { PIECES, type Piece } from "../../engine/types";
-import { pieceCounts, piecePairKey } from "../core/pieces";
+import { pieceCounts, piecePairKey, sortedSignature } from "../core/pieces";
 import type { SetupQuery } from "../query";
 import type { QueueView } from "./types";
 
@@ -7,7 +7,7 @@ export function queueViewFor(query: SetupQuery): QueueView | null {
   const { cycle, hold } = query;
   switch (cycle) {
     case 1: return cycle1View(query);
-    case 2: return viewWithFollowingBag(query, hold === null ? 3 : 2);
+    case 2: return cycle2View(query);
     case 3: return cycle3View(query);
     case 4: return cycle4View(query);
     case 5: return cycle5View(query);
@@ -64,6 +64,13 @@ function cycle3View(query: SetupQuery): QueueView | null {
   const view = buildView(query, [hold, ...newBag], [...visibleNext, inferred], 6);
   view.classKey = hold;
   view.windows["new-bag"] = newBag;
+  return view;
+}
+
+function cycle2View(query: SetupQuery): QueueView | null {
+  const view = viewWithFollowingBag(query, query.hold === null ? 3 : 2);
+  // Only one duplicated pair (2,1,1) is a duplicate class; distinct pools keep the unclassified view.
+  if (view && new Set(view.build.pieces).size === 3) view.classKey = sortedSignature(view.build.pieces);
   return view;
 }
 

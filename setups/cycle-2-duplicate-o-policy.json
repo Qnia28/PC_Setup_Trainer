@@ -1,0 +1,348 @@
+{
+  "id": "cycle2-duplicate-o-policy",
+  "schemaVersion": 3,
+  "cycle": 2,
+  "classId": "o",
+  "reviewStatus": "reviewed",
+  "entries": [
+    {
+      "id": "cycle2-duplicate-o-entry-001",
+      "sourceOrder": 1,
+      "classKey": "IOOT",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-001-f000",
+      "transform": "identity",
+      "requiredSavedPiece": "T"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-001-mirror",
+      "sourceOrder": 1,
+      "classKey": "IOOT",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-001-f000",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "T"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-002",
+      "sourceOrder": 2,
+      "classKey": "IOOT",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-002-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-002-mirror",
+      "sourceOrder": 2,
+      "classKey": "IOOT",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-002-f000",
+      "transform": "mirror-x"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-003",
+      "sourceOrder": 3,
+      "classKey": "LOOT",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-003-f000",
+      "transform": "identity",
+      "requiredSavedPiece": "T"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-004",
+      "sourceOrder": 4,
+      "classKey": "LOOT",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-004-f000",
+      "transform": "identity",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-005",
+      "sourceOrder": 5,
+      "classKey": "LOOT",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-005-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-006",
+      "sourceOrder": 6,
+      "classKey": "OOST",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-006-f000",
+      "transform": "identity",
+      "requiredSavedPiece": "T"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-007",
+      "sourceOrder": 7,
+      "classKey": "ILOO",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-003-f000",
+      "transform": "identity",
+      "requiredSavedPiece": "I"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-008",
+      "sourceOrder": 8,
+      "classKey": "IOOS",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-001-f000",
+      "transform": "identity",
+      "requiredSavedPiece": "S"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-009",
+      "sourceOrder": 9,
+      "classKey": "IOOS",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-009-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-010",
+      "sourceOrder": 10,
+      "classKey": "JLOO",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-010-f000",
+      "transform": "identity",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-010-mirror",
+      "sourceOrder": 10,
+      "classKey": "JLOO",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-010-f000",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-011",
+      "sourceOrder": 11,
+      "classKey": "LOOS",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-011-f000",
+      "transform": "identity",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-012",
+      "sourceOrder": 12,
+      "classKey": "LOOZ",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-012-f000",
+      "transform": "identity",
+      "requiredSavedPiece": "Z"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-013",
+      "sourceOrder": 13,
+      "classKey": "LOOZ",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-013-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle2-duplicate-o-entry-014",
+      "sourceOrder": 14,
+      "classKey": "OOSZ",
+      "kind": "direct",
+      "setupId": "cycle2-duplicate-o-014-f000",
+      "transform": "identity",
+      "requiredSavedPiece": "Z"
+    }
+  ],
+  "metrics": [
+    {
+      "setupId": "cycle2-duplicate-o-001-f000",
+      "direction": "source-basis-ioot",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-001-f000",
+      "direction": "mirror-class-ioot",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-002-f000",
+      "direction": "source-basis-ioot",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-002-f000",
+      "direction": "mirror-class-ioot",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-003-f000",
+      "direction": "source-basis-loot",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-003-f000",
+      "direction": "mirror-class-joot",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-004-f000",
+      "direction": "source-basis-loot",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-004-f000",
+      "direction": "mirror-class-joot",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-005-f000",
+      "direction": "source-basis-loot",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-005-f000",
+      "direction": "mirror-class-joot",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-006-f000",
+      "direction": "source-basis-oost",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-006-f000",
+      "direction": "mirror-class-ootz",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-003-f000",
+      "direction": "source-basis-iloo",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-003-f000",
+      "direction": "mirror-class-ijoo",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-001-f000",
+      "direction": "source-basis-ioos",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-001-f000",
+      "direction": "mirror-class-iooz",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-009-f000",
+      "direction": "source-basis-ioos",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-009-f000",
+      "direction": "mirror-class-iooz",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-010-f000",
+      "direction": "source-basis-jloo",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-010-f000",
+      "direction": "mirror-class-jloo",
+      "values": {
+        "solveRate": 100
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-011-f000",
+      "direction": "source-basis-loos",
+      "values": {
+        "solveRate": 97.1
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-011-f000",
+      "direction": "mirror-class-jooz",
+      "values": {
+        "solveRate": 97.1
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-012-f000",
+      "direction": "source-basis-looz",
+      "values": {
+        "solveRate": 96.79
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-012-f000",
+      "direction": "mirror-class-joos",
+      "values": {
+        "solveRate": 96.37
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-013-f000",
+      "direction": "source-basis-looz",
+      "values": {
+        "solveRate": 92.66
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-013-f000",
+      "direction": "mirror-class-joos",
+      "values": {
+        "solveRate": 92.66
+      }
+    },
+    {
+      "setupId": "cycle2-duplicate-o-014-f000",
+      "direction": "source-basis-oosz",
+      "values": {
+        "solveRate": 93.25
+      }
+    }
+  ]
+}

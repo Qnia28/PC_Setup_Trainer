@@ -65,7 +65,61 @@
         "saveTargetsNormalized": true
       },
       "complete": false,
-      "note": "Normal and advanced 3P catalogs are active. Advanced QB is active; OQB remains unavailable."
+      "note": "Normal and advanced 3P catalogs are active. Advanced QB is active; OQB remains unavailable.",
+      "duplicate": {
+        "classIndex": "cycle-2-duplicate-class-index.json",
+        "classIndexSha256": "cd13816d785e8be132a983847cefd0e3e832daa01eef9c56a4d3cfcd639165cd",
+        "runtimeEnabled": true,
+        "setupCount": 99,
+        "logicalSetupCount": 97,
+        "classFiles": {
+          "t": {
+            "setups": "cycle-2-duplicate-t-setups.json",
+            "policy": "cycle-2-duplicate-t-policy.json",
+            "setupCount": 14,
+            "logicalSetupCount": 12,
+            "runtimeEnabled": true,
+            "setupsSha256": "43b585a9fbc6bed551d82d21a8b541f294b7d4a3ded5bf85287042f7f934025c",
+            "policySha256": "da477c34cb98629458db99796f2fa837dab447d6adaed1bcae939f1ed2c7a891"
+          },
+          "o": {
+            "setups": "cycle-2-duplicate-o-setups.json",
+            "policy": "cycle-2-duplicate-o-policy.json",
+            "setupCount": 12,
+            "logicalSetupCount": 12,
+            "runtimeEnabled": true,
+            "setupsSha256": "096d71db607449ddc8348966be83ec76f408d5b61d9f2d0ebe54a156a433e171",
+            "policySha256": "567b2585b92084464b485961a9f66ae3bfc1a7269acfa794503121c8a9e418cc"
+          },
+          "i": {
+            "setups": "cycle-2-duplicate-i-setups.json",
+            "policy": "cycle-2-duplicate-i-policy.json",
+            "setupCount": 15,
+            "logicalSetupCount": 15,
+            "runtimeEnabled": true,
+            "setupsSha256": "3489595b33a316534c547759c1c65a129575b82a29dfbff09406a3fe94733c47",
+            "policySha256": "d55ed055a0fb6385b8f1ac469fb1a440f8fd216d4358f688691253b190df6e44"
+          },
+          "lj": {
+            "setups": "cycle-2-duplicate-lj-setups.json",
+            "policy": "cycle-2-duplicate-lj-policy.json",
+            "setupCount": 25,
+            "logicalSetupCount": 25,
+            "runtimeEnabled": true,
+            "setupsSha256": "d9b319200f67756e57a7125cadbbc960bcb398f26adc4a212ef01603d0b7be42",
+            "policySha256": "39d0b6dcc3e01fdadf1a0372c534813740e4331ad46cd434bd3117d5add445e3"
+          },
+          "sz": {
+            "setups": "cycle-2-duplicate-sz-setups.json",
+            "policy": "cycle-2-duplicate-sz-policy.json",
+            "setupCount": 33,
+            "logicalSetupCount": 33,
+            "runtimeEnabled": true,
+            "setupsSha256": "b7af8b0ded686c87f3564e8755034fecbd8327f64a94590e807063709ae21f80",
+            "policySha256": "3683222718c93e879093930e63113f8d6fd0cb1b0e0c5bc05807a593ac594339"
+          }
+        }
+      }
     },
     "3": {
       "classIndex": "cycle-3-class-index.json",
@@ -733,8 +787,8 @@
     "colored": true,
     "comments": false,
     "operations": false,
-    "fileCount": 64,
-    "setupCount": 2762,
+    "fileCount": 69,
+    "setupCount": 2861,
     "allRoundTripExact": true
   }
 }

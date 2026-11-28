@@ -73,6 +73,8 @@ describe("practice expression parser", () => {
     expect(summarizePracticeExpression(parsePracticeExpression("[TOILJSZ]!"))).toEqual({ cycle: 1, hold: null });
     expect(summarizePracticeExpression(parsePracticeExpression("[ILLJS]!"))).toEqual({ cycle: 4, hold: "L", notice: expect.stringContaining("no setup recommendation") });
     expect(summarizePracticeExpression(parsePracticeExpression("TS"))).toEqual({ cycle: 5, hold: "T" });
+    expect(summarizePracticeExpression(parsePracticeExpression("TTOS"))).toEqual({ cycle: 2, hold: "T" });
+    expect(summarizePracticeExpression(parsePracticeExpression("TTTS"))).toMatchObject({ cycle: 2, notice: expect.stringContaining("no setup recommendation") });
   });
 });
 

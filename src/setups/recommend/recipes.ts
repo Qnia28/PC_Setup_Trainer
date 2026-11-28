@@ -47,9 +47,23 @@ const cycle2Primary = {
   finalize: [{ op: "rank-and-limit" }],
 } as const;
 
+const cycle2Duplicate: CycleRecipe = {
+  view: queueViewFor,
+  steps: [
+    {
+      tier: "duplicate",
+      from: { kind: "cycle2-duplicate", route: "class" },
+      select: "specific-else-fallback",
+      finalize: [{ op: "rank-cycle2-duplicate" }],
+    },
+    { emit: "primary", tiers: ["duplicate"], complete: true },
+  ],
+};
+
 const cycle2: CycleRecipe = {
   view: queueViewFor,
   steps: [
+    { named: "cycle2-duplicate", recipe: cycle2Duplicate },
     {
       tier: "standard",
       from: { kind: "structured", route: "none" },

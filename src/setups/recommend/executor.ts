@@ -2,6 +2,7 @@ import { isBoardEmpty } from "../../engine/board";
 import { formatPieceSetForDisplay } from "../../engine/pieceDisplay";
 import {
   compareScores,
+  compareScoreValues,
   createStageOperation,
   deduplicateCandidates,
   limitSetupCandidatesForCycle,
@@ -125,6 +126,8 @@ function* runSteps(
       const batches = yield* searchOiszPriority(plans, context);
       priorityBatches.set(step.priority.tier, { batches, applicable });
       storeTier(step.priority, batches, tiers, context.query, applicable);
+    } else if (step.named === "cycle2-duplicate") {
+      if (context.view.classKey) return yield* runSteps(context, registry, step.recipe);
     } else if (context.view.replacement) {
       const route = step.route(context, registry);
       if (route) return yield* runSteps({ ...context, view: route.view }, route.registry ?? registry, route.recipe);
@@ -329,6 +332,9 @@ function finalize(
       case "limit-for-cycle": candidates = limitSetupCandidatesForCycle(candidates, cycle, maxCandidates); break;
       case "rank-and-limit": candidates = rankAndLimitCandidates(candidates, maxCandidates); break;
       case "rank-cycle5-bestsave": candidates = finalizeCycle5Candidates(candidates, maxCandidates); break;
+      case "rank-cycle2-duplicate": candidates = [...candidates]
+        .sort((a, b) => compareScoreValues(a.score, b.score) || a.setup.id.localeCompare(b.setup.id))
+        .slice(0, maxCandidates); break;
       case "slice": candidates = candidates.slice(0, maxCandidates ?? operation.defaultLimit); break;
       case "retain-highest-buildable-stages": candidates = retainHighestBuildableRecommendationStages(candidates); break;
     }

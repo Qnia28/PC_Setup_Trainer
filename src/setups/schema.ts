@@ -57,8 +57,8 @@ export interface SetupVariant {
   bestsave?: boolean;
   /** 승격된 source record 중 현재 런타임 탐색 형식으로 안전하게 실행 가능한지 여부다. */
   runtimeEligible?: boolean;
-  /** percentage는 출처의 Saves%, project-priority는 프로젝트 기본 0/1 우선순위다. */
-  saveMetricKind?: "percentage" | "project-priority";
+  /** Authored T-save rates are separate from computed next-PC rates and generic Saves%. */
+  saveMetricKind?: "percentage" | "project-priority" | "authored-t-percentage";
   /** 사용자가 검토기에서 지정하는 추천 우선순위. 높을수록 우선하며 미지정 시 0이다. */
   priority?: number;
   difficulty: 1 | 2 | 3 | 4 | 5;
