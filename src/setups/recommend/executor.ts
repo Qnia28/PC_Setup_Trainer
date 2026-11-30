@@ -10,7 +10,6 @@ import {
   retainHighestBuildableRecommendationStages,
 } from "../core/candidates";
 import { canonicalSourceSetupId } from "../core/setupIdentity";
-import type { SelectionEntry } from "../policy/selectionIr";
 import type { SetupCandidate, SetupQuery, StagedRecommendationResult } from "../query";
 import type { CooperativeSearchControl } from "../reachability";
 import type { SetupVariant } from "../schema";
@@ -126,8 +125,10 @@ function* runSteps(
       const batches = yield* searchOiszPriority(plans, context);
       priorityBatches.set(step.priority.tier, { batches, applicable });
       storeTier(step.priority, batches, tiers, context.query, applicable);
-    } else if (step.named === "cycle2-duplicate") {
-      if (context.view.classKey) return yield* runSteps(context, registry, step.recipe);
+    } else if ("recipe" in step) {
+      const duplicate = step.named === "cycle2-duplicate"
+        ? context.view.classKey : context.view.windows["current-pool-stream"];
+      if (duplicate) return yield* runSteps(context, registry, step.recipe);
     } else if (context.view.replacement) {
       const route = step.route(context, registry);
       if (route) return yield* runSteps({ ...context, view: route.view }, route.registry ?? registry, route.recipe);
@@ -247,7 +248,7 @@ function storeTier(
   query: SetupQuery,
   applicable: boolean,
 ): void {
-  const winners = new Map<RecipeBundle, SelectionEntry>();
+  const winners = new Map<RecipeBundle, TierMatch["entry"]>();
   if (step.select === "first-buildable-matching-rule") {
     for (const { plan, raw } of batches) {
       const ids = new Set(raw.map(({ setup }) => setup.id));
@@ -277,13 +278,19 @@ function storeTier(
 function selectCandidates(
   { plan, raw }: Batch,
   { select, scorePrefix }: TierStep,
-  winner: SelectionEntry | undefined,
+  winner: TierMatch["entry"] | undefined,
   suppressedIds: ReadonlySet<string>,
 ): SetupCandidate[] {
   const matchById = new Map<string, TierMatch>();
+  const suppressedMatchIds = new Set<string>();
   for (const match of plan.matches ?? []) {
     if (select === "first-buildable-matching-rule" && match.entry !== winner) continue;
-    if (!matchById.has(match.setupId)) matchById.set(match.setupId, match);
+    if (matchById.has(match.setupId)) continue;
+    if (match.requiresUnbuildableSetupIds?.some((id) => raw.some(({ setup }) => setup.id === id))) {
+      suppressedMatchIds.add(match.setupId);
+      continue;
+    }
+    matchById.set(match.setupId, match);
   }
   const useFallback = select === "specific-else-fallback" && !raw.some(({ setup }) => {
     const match = matchById.get(setup.id);
@@ -292,7 +299,7 @@ function selectCandidates(
 
   return raw.flatMap((candidate) => {
     const match = matchById.get(candidate.setup.id);
-    if (select === "first-buildable-matching-rule" && !match) return [];
+    if (!match && (select === "first-buildable-matching-rule" || suppressedMatchIds.has(candidate.setup.id))) return [];
     if (select === "specific-else-fallback" && (!match || (match.fallback === true) !== useFallback)) return [];
     if (suppressedIds.has(canonicalSourceSetupId(candidate.setup))) return [];
     const decorated = plan.decorate ? plan.decorate(candidate, match) : candidate;
@@ -332,7 +339,7 @@ function finalize(
       case "limit-for-cycle": candidates = limitSetupCandidatesForCycle(candidates, cycle, maxCandidates); break;
       case "rank-and-limit": candidates = rankAndLimitCandidates(candidates, maxCandidates); break;
       case "rank-cycle5-bestsave": candidates = finalizeCycle5Candidates(candidates, maxCandidates); break;
-      case "rank-cycle2-duplicate": candidates = [...candidates]
+      case "rank-duplicate": candidates = [...candidates]
         .sort((a, b) => compareScoreValues(a.score, b.score) || a.setup.id.localeCompare(b.setup.id))
         .slice(0, maxCandidates); break;
       case "slice": candidates = candidates.slice(0, maxCandidates ?? operation.defaultLimit); break;

@@ -150,6 +150,7 @@ export function DictionaryApp() {
     <div className="dictionary-filters"><label>Name<input value={name} placeholder="Find setup" onChange={event => { setName(event.target.value); setPage(0); setSelected(null); }} /></label>
       <label>Type<select value={kind} onChange={event => { setKind(event.target.value); setPage(0); setSelected(null); }}>
         <option value="All">All</option><option>General</option><option>QB</option><option>OQB</option>
+        {entries.some(entry => entry.kind === "2L") && <option>2L</option>}
       </select></label><p role="status">{catalogState === "loading" ? "Loading…" : `PC# ${pc} · ${searching ? `Queue ${search.queue}` : classSearch ? `Class ${search.label} · Queue unchecked` : "All"} · ${filtered.length} setups`}</p>
     </div>
     {catalogState === "error" && <p role="alert">{catalogError}</p>}

@@ -36,21 +36,21 @@
     {
       "setupId": "cycle4-no-osoz-005-f000",
       "values": {
-        "solveRate": 99.96
+        "solveRate": 99.9
       },
       "direction": "mirror-class-no-oz"
     },
     {
       "setupId": "cycle4-no-osoz-005-f001",
       "values": {
-        "solveRate": 99.96
+        "solveRate": 99.9
       },
       "direction": "mirror-class-no-oz"
     },
     {
       "setupId": "cycle4-no-osoz-005-f002",
       "values": {
-        "solveRate": 99.96
+        "solveRate": 99.9
       },
       "direction": "mirror-class-no-oz"
     }

@@ -11,6 +11,7 @@ import type { Cycle8LjxRuntimeBundle } from "../cycle8LjxCatalog";
 import type { Cycle8TxRuntimeBundle } from "../cycle8TxCatalog";
 import type { StructuredSetupPolicy } from "../policy";
 import type { Cycle2DuplicatePolicy } from "../policy/cycle2Duplicate";
+import type { Cycle4DuplicatePage, Cycle4DuplicatePolicy } from "../policy/schema/cycle4Duplicate";
 import type { SetupVariant } from "../schema";
 
 export interface BundleClassRoute {
@@ -45,6 +46,10 @@ export type RecommendationBundle =
   | Bundle<"cycle1-advanced-qb", 1, Cycle1AdvancedQbRuntimeBundle["policy"]>
   | (Bundle<"cycle2-qb", 2, Cycle2AdvancedQbPolicy> & { includeRuntimeDisabled?: boolean })
   | (Bundle<"cycle2-duplicate", 2, Cycle2DuplicatePolicy> & { sourcePath: string; route: BundleClassRoute })
+  | (Bundle<"cycle4-duplicate", 4, Cycle4DuplicatePolicy> & {
+      sourcePath: string;
+      route: BundleClassRoute & { classId: string; sourceFileClass: Cycle4DuplicatePage };
+    })
   | Bundle<"cycle4-no-sz-oqb", 4, Cycle4NoSzOqbPlan>
   | (Bundle<"cycle5-advanced", 5, Cycle5AdvancedPolicyBundle> & { requireReviewed?: boolean })
   | Bundle<"cycle7-qb", 7, Cycle7QbRuntimeBundle["policy"]>

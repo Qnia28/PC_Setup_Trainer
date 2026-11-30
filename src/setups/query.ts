@@ -3,6 +3,7 @@ import { formatPieceSetForDisplay } from "../engine/pieceDisplay";
 import { compareScores, deduplicateCandidates } from "./core/candidates";
 import type { Cycle5AdvancedDirectRule } from "./cycle5AdvancedPolicy";
 import { fitsCycle5BuildPool } from "./cycle5Context";
+import type { Cycle4DuplicateTwoLinePc } from "./policy/schema/cycle4Duplicate";
 import type { BuildPlan, CooperativeSearchControl } from "./reachability";
 import { finalizeCycle5Candidates } from "./recommend/cycle5Ranking";
 import { querySetupsWith, runRecipe, type RecommendationProgram } from "./recommend/executor";
@@ -54,6 +55,9 @@ export interface SetupCandidate {
     branchId: string;
     preferred: boolean;
   };
+  /** Original bag boundary for a Cycle 4 duplicate OQB opener. */
+  cycle4DuplicateOqb?: { startPlaceableNextCount: number };
+  cycle4TwoLinePc?: Cycle4DuplicateTwoLinePc;
   qbCondition?: string;
   /** False keeps the candidate available for manual selection only. */
   autoSelect?: boolean;

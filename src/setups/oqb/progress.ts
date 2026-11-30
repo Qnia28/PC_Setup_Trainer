@@ -1,7 +1,7 @@
 import { candidateScore } from "../core/candidates";
 import { canonicalSourceSetupId, isMirroredRuntimeVariant } from "../core/setupIdentity";
 import type { Cycle8TxExactClass } from "../cycle8TxCatalog";
-import type { OqbBranchOutcome, OqbCheckpoint, OqbOrientation, OqbOutcome, OqbPlan, OqbSetupRef } from "../policy/oqbIr";
+import type { OqbBranchOutcome, OqbCheckpoint, OqbOrientation, OqbOutcome, OqbPlan, OqbPolicyIR, OqbSetupRef } from "../policy/oqbIr";
 import type { SetupCandidate, SetupQuery } from "../query";
 import { isSolutionShadowSetup, type SetupVariant } from "../schema";
 import { setupGeometryProgress } from "../setupGeometryProgress";
@@ -19,12 +19,14 @@ const cursorError = "The selected continuation no longer matches its parent OQB 
 const unresolvedBranch = {
   "cycle3-staged": ["cycle3-branch-not-resolved", "The visible NEXT tail does not resolve the staged Cycle 3 policy."],
   "cycle4-no-sz-oqb": ["cycle4-oqb-preview-incomplete", "The live NEXT preview does not resolve the OQB checkpoint."],
+  "cycle4-duplicate-oqb": ["cycle4-duplicate-oqb-checkpoint-unresolved", "The live queue does not match the OQB checkpoint."],
   "cycle5-advanced": ["branch-not-matched", "The live queue does not resolve an executable OQB branch."],
   "cycle8-tx": ["cycle8-branch-cursor-not-found", "The exact staged queue branch is no longer attached to this OQB candidate."],
 } as const;
 const preconditionLabel = {
   "cycle3-staged": "staged precondition",
   "cycle4-no-sz-oqb": "OQB target",
+  "cycle4-duplicate-oqb": "OQB opener",
   "cycle5-advanced": "OQB checkpoint",
   "cycle8-tx": "Cycle 8 OQB precondition",
 } as const;
@@ -80,6 +82,10 @@ export function resolveOqbProgress(input: OqbProgressInput): OqbProgressResult {
   const base = { ...identity, progress: { completedPlacements: geometry.completedCount, checkpointPlacements } };
   const problem = validateGeometry(base, geometry, count);
   if (problem) return problem;
+  if (plan.policyKind === "cycle4-duplicate-oqb") {
+    const checkpointProblem = validateCycle4DuplicateLock(base, geometry, input.run);
+    if (checkpointProblem) return checkpointProblem;
+  }
   if (geometry.status !== "complete") {
     return {
       ...base, status: "precondition", stage: "precondition",
@@ -95,11 +101,11 @@ export function resolveOqbProgress(input: OqbProgressInput): OqbProgressResult {
     return terminal(base, instruction, branchId);
   }
 
-  return advanceCheckpoint(base, cursor.checkpoint, cursor, setup, query, source.catalog, plan.orientation);
+  return advanceCheckpoint(base, cursor.checkpoint, cursor, input, source, plan.orientation);
 }
 
 function selectPlan(input: OqbProgressInput, cycle: number): Lookup {
-  const { selectedCandidate: { setup, policy, qbCondition, recommendationSource }, query, plans } = input;
+  const { selectedCandidate: { setup, policy, qbCondition, recommendationSource, cycle4DuplicateOqb }, query, plans } = input;
   const ruleId = input.planId ?? policy?.ruleId;
   const noFollowUp = (instruction = ""): Lookup => ({ status: "no-follow-up", cycle, instruction });
   if (cycle === 3) {
@@ -123,7 +129,9 @@ function selectPlan(input: OqbProgressInput, cycle: number): Lookup {
   const eligible = sources.filter((source) => source.cycle === cycle
     && (sourceId === undefined || sourceId === source.bundleId));
   const candidates = eligible.flatMap((source) => source.plans.map((plan) => ({ source, plan })));
-  const named = candidates.find(({ plan }) => plan.id === ruleId);
+  const named = candidates.find(({ plan, source }) => plan.id === ruleId
+    && (plan.policyKind === "cycle4-duplicate-oqb"
+      ? source.active && plan.id === policy?.ruleId : !cycle4DuplicateOqb));
   if (named) return named;
   if (cycle === 4 || cycle === 8) return noFollowUp();
   if (cycle === 5) {
@@ -166,7 +174,10 @@ function selectCursor(plan: OqbPlan, candidate: SetupCandidate, cycle: number): 
 
   const mirrored = orientation.kind !== "identity" && isMirroredRuntimeVariant(setup);
   const setupId = orientation.kind === "identity" ? setup.id : canonicalSourceSetupId(setup);
-  if (orientation.kind === "selected-geometry" || plan.initial.some((ref) => ref.setupId === setupId)) {
+  const initial = plan.initial.some((ref) => ref.setupId === setupId
+    && (plan.policyKind !== "cycle4-duplicate-oqb"
+      || (branchId === "precondition" && mirrored === (ref.transform === "mirror-x"))));
+  if (orientation.kind === "selected-geometry" || initial) {
     return { checkpoint, mirrored };
   }
 
@@ -221,18 +232,38 @@ function validateGeometry(
   }
 }
 
+function validateCycle4DuplicateLock(
+  { cycle, planId, progress }: ProgressBase,
+  geometry: ReturnType<typeof setupGeometryProgress>,
+  run: OqbProgressInput["run"],
+): Unresolved | undefined {
+  const completed = geometry.status === "complete";
+  if (run ? run.linesSinceLastPc === 0 && run.piecesLockedSinceLastPc === (completed ? 1 : 0)
+    : !completed) return;
+  return {
+    status: "unresolved", stage: "precondition", cycle, planId, progress,
+    reason: "cycle4-duplicate-oqb-invalid-lock",
+    instruction: "The OQB checkpoint requires the opener as the only lock, with no line clear.",
+  };
+}
+
 function advanceCheckpoint(
   base: ProgressBase,
   checkpoint: OqbCheckpoint,
   cursor: Cursor,
-  setup: SetupVariant,
-  query: SetupQuery,
-  catalog: readonly SetupVariant[],
+  { selectedCandidate: { setup, cycle4DuplicateOqb }, query }: OqbProgressInput,
+  { catalog, route }: OqbPolicyIR,
   orientation: OqbOrientation,
 ): OqbProgressResult {
   const { cycle, planId, policyKind, progress } = base;
   const { nested, mirrored, exactClass } = cursor;
-  const reading = readOqbObservation(checkpoint.observe, query, mirrored);
+  const duplicate = policyKind === "cycle4-duplicate-oqb";
+  const reading = readOqbObservation(checkpoint.observe, query,
+    duplicate ? route?.sourceDirection === "horizontal-runtime-mirror" : mirrored,
+    cycle4DuplicateOqb?.startPlaceableNextCount);
+  if ("status" in reading) {
+    return { ...base, status: "pending", stage: "checkpoint", instruction: "Waiting for the following three pieces" };
+  }
   const branches = "source" in reading ? selectOqbBranches(checkpoint, reading.source, cursor.branch) : [];
   const selected = branches[0];
   const observation = "visible" in reading ? reading.visible : undefined;
@@ -255,7 +286,7 @@ function advanceCheckpoint(
   const projected = branches.flatMap(({ id, outcome }) => {
     const forms = outcome.kind === "setups"
       ? projectSetups(outcome, checkpoint.continuationSelection, catalog, query.board, orientation,
-        mirrored, id, exactClass)
+        mirrored, id, exactClass, duplicate)
       : outcome.kind === "place-piece" ? [projectPieceAction(setup, outcome, mirrored)] : [];
     return checkpoint.continuationSelection !== "first-preferred" ? forms : forms.map((form) =>
       form && form !== "complete" ? { ...form, branchId: id } : form);
@@ -283,6 +314,8 @@ function branchInstruction(kind: OqbPlan["policyKind"], branch: OqbBranchOutcome
       return terminal ? "Use the solve from the completed base setup." : "Continue to the conditional setup.";
     case "cycle4-no-sz-oqb":
       return "Continue with a shown OQB setup.";
+    case "cycle4-duplicate-oqb":
+      return "Continue with the shown OQB solution.";
     case "cycle5-advanced":
       return terminal ? "The selected policy branch has no follow-up geometry."
         : nested ? "Continue with the policy-selected nested OQB solution." : "Continue with every policy-selected setup shown.";

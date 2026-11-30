@@ -10,7 +10,7 @@ import { recommendationSetupLabel } from "../setups/recommendationLabel";
 import { queueViewFor } from "../setups/view/queueView";
 import type { ReplayRecommendationInput } from "./recommendationController";
 
-export type ReplayRecommendationSectionKind = "all" | "four-plus" | "three" | "other" | "qb";
+export type ReplayRecommendationSectionKind = "all" | "four-plus" | "three" | "other" | "qb" | "two-line";
 
 export interface ReplayRecommendationSection {
   kind: ReplayRecommendationSectionKind;
@@ -52,12 +52,17 @@ export function buildReplayRecommendationSections(
   candidates: SetupCandidate[],
   cycle: ReplayRecommendationInput["cycle"],
 ): ReplayRecommendationSection[] {
-  const qbCandidates = candidates.filter(({ qbCondition }) => qbCondition !== undefined);
-  const standardCandidates = candidates.filter(({ qbCondition }) => qbCondition === undefined);
+  const twoLine = candidates.filter(candidate => candidate.cycle4TwoLinePc);
+  const qbCandidates = candidates.filter(({ qbCondition, cycle4TwoLinePc }) => !cycle4TwoLinePc && qbCondition !== undefined);
+  const standardCandidates = candidates.filter(({ qbCondition, cycle4TwoLinePc }) => !cycle4TwoLinePc && qbCondition === undefined);
+  const twoLineSections: ReplayRecommendationSection[] = twoLine.length
+    ? [{ kind: "two-line", label: "2L Setups", candidates: twoLine }] : [];
   if (!splitsSetupCandidatesByPieceCount(cycle)) {
     return [
-      { kind: "all", label: "Setups", candidates: standardCandidates },
+      ...(standardCandidates.length || !twoLine.length
+        ? [{ kind: "all" as const, label: "Setups", candidates: standardCandidates }] : []),
       ...(qbCandidates.length > 0 ? [{ kind: "qb" as const, label: "QB Setups", candidates: qbCandidates }] : []),
+      ...twoLineSections,
     ];
   }
   const sections: ReplayRecommendationSection[] = [
@@ -67,7 +72,7 @@ export function buildReplayRecommendationSections(
   const other = standardCandidates.filter(({ setup }) => setup.placements.length < 3);
   if (other.length > 0) sections.push({ kind: "other", label: "Other Setups", candidates: other });
   if (qbCandidates.length > 0 || cycle === 7) sections.push({ kind: "qb", label: "QB Setups", candidates: qbCandidates });
-  return sections;
+  return [...sections, ...twoLineSections];
 }
 
 export function replayRecommendationLabel(candidate: SetupCandidate): string {
@@ -76,6 +81,10 @@ export function replayRecommendationLabel(candidate: SetupCandidate): string {
 }
 
 export function replaySetupPcRateLabel(candidate: SetupCandidate): string {
+  if (candidate.cycle4TwoLinePc) {
+    const { probabilityPercent } = candidate.cycle4TwoLinePc;
+    return probabilityPercent === undefined ? "2L" : `2L ${probabilityPercent}%`;
+  }
   const prefix = `${candidate.setup.placements.length}P`;
   return candidate.setup.solveRate === undefined
     ? `${prefix} —`

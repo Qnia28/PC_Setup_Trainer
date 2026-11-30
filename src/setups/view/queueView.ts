@@ -75,15 +75,20 @@ function cycle2View(query: SetupQuery): QueueView | null {
 }
 
 function cycle4View(query: SetupQuery): QueueView | null {
-  const { hold, next } = query;
+  const { hold, active, next } = query;
   const count = hold === null ? 4 : 3;
-  if (next.length <= count) return null;
+  if (next.length < count) return null;
 
   const pieces = buildPool(query, count);
   const distinct = new Set(pieces);
+  if (distinct.size !== 4 && next.length === count) return null;
   const view = buildView(query, pieces, next, count);
   if (distinct.size === 5) {
     view.classKey = piecePairKey(PIECES.filter((piece) => !distinct.has(piece)));
+  } else if (distinct.size === 4) {
+    view.classKey = sortedSignature(pieces);
+    view.windows["following-bag"] = next.slice(count);
+    view.windows["current-pool-stream"] = [active, ...next.slice(0, count)];
   }
   return view;
 }

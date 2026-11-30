@@ -14,6 +14,15 @@ describe("read-only dictionary data", () => {
       6: { runtimeEnabled: false, classFiles: { a: { runtimeEnabled: true, setups: "six.json" } } } } });
     expect(sources.map(source => source.setups)).toEqual(["one.json", "a.json"]);
   });
+  it("loads Cycle 4 duplicate pages only through enabled root, duplicate, and page gates", () => {
+    const page = { runtimeEnabled: true, setups: "t-setups.json", policy: "t-policy.json" };
+    const duplicate = { runtimeEnabled: true, classFiles: { t: page, o: { ...page, setups: "o-setups.json", runtimeEnabled: false } } };
+    expect(dictionarySources({ cycles: { 4: { runtimeEnabled: true, duplicate } } })).toEqual([
+      { setups: page.setups, policy: page.policy, cycle: 4, qb: false, duplicate: "cycle4-duplicate" },
+    ]);
+    expect(dictionarySources({ cycles: { 4: { runtimeEnabled: false, duplicate } } })).toEqual([]);
+    expect(dictionarySources({ cycles: { 4: { runtimeEnabled: true, duplicate: { ...duplicate, runtimeEnabled: false } } } })).toEqual([]);
+  });
   it("projects explicit staged outcomes including terminal/default without dumping policy", () => {
     const policy = { schemaVersion: 2, cycle: 3,
       metrics: [], selectionRules: [{ id: "plan", candidateSetupIds: ["pre"], preconditionSetupIds: ["pre"],

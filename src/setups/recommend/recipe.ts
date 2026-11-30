@@ -17,7 +17,9 @@
  * 3. class structured (initial eligibility and continuation exclusion before
  *    search, canonical-ID fallback suppression against combined raw results,
  *    sort → limit); complete primary [standard].
- * 4. class structured (sort → slice8); first No SZ OQB bundle, only if empty
+ * 4. duplicate-pair view → terminal class route (physical-ID guards per match,
+ *    all authored forms, duplicate score tuple; complete primary). Otherwise
+ *    class structured (sort → slice8); first No SZ OQB bundle, only if empty
  *    board and Box was present in standard search inputs but absent from raw
  *    results; complete primary [standard, OQB] (slice8 if OQB applies, no re-sort).
  * 5. class advanced (first-buildable-matching-rule per bundle, cycle5-advanced
@@ -41,6 +43,7 @@
  *    OQB decorates or drops the actual built plan, retaining the precondition
  *    cursor when pending is requested). Complete primary in family order (limit).
  */
+import type { Cycle4DuplicateSelectionEntry } from "../policy/convert/cycle4Duplicate";
 import type { SelectionEntry, SelectionTargetPath, StructuredInitialEligibility } from "../policy/selectionIr";
 import type { RecommendationStage, SetupCandidate, SetupQuery } from "../query";
 import type { BundleOf, RecommendationBundle } from "../registry/types";
@@ -53,7 +56,7 @@ export type FinalizeOperation =
   | { op: "limit-for-cycle" }
   | { op: "rank-and-limit" }
   | { op: "rank-cycle5-bestsave" }
-  | { op: "rank-cycle2-duplicate" }
+  | { op: "rank-duplicate" }
   | { op: "slice"; defaultLimit: number }
   | { op: "retain-highest-buildable-stages" };
 
@@ -103,7 +106,7 @@ interface EmitStep {
 type NamedStep =
   | { named: "cycle2-oisz-priority-qb"; priority: TierStep & { select: "specific-else-fallback" } }
   /** Terminal for a classified (duplicate-pair) view; distinct views continue with the next step. */
-  | { named: "cycle2-duplicate"; recipe: CycleRecipe }
+  | { named: "cycle2-duplicate" | "cycle4-duplicate"; recipe: CycleRecipe }
   | {
       named: "cycle1-replacement";
       route: (
@@ -127,16 +130,17 @@ export interface TierContext {
 /** A matched IR entry bound to a projected physical ID in its search plan. */
 export interface TierMatch {
   setupId: string;
-  entry: SelectionEntry;
+  entry: SelectionEntry | Cycle4DuplicateSelectionEntry;
   rank: number;
   fallback?: true;
+  /** Exact physical IDs tested against this plan's raw search, not canonical IDs. */
+  requiresUnbuildableSetupIds?: readonly string[];
 }
 
 export interface TierSearch {
   search: RecommendationCatalogSearch;
   /**
-   * Keep authored rule order and emit one coalesced match per physical target
-   * per ranked/specific search. Rule selection can retain multiple entries.
+   * In selection order: the first surviving match supplies the metadata for each physical target.
    */
   matches?: readonly TierMatch[];
   gate?: SelectionEntry["gate"];

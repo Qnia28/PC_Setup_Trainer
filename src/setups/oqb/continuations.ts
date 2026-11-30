@@ -50,6 +50,7 @@ export function projectSetups(
   mirrored: boolean,
   branchId: string,
   exactClass?: Cycle8TxExactClass,
+  requireMatchingShadowBoard = false,
 ): Projected[] {
   if (selection === "best-compatible") {
     return [bestCompatibleContinuation(outcome.refs, catalog, board) ?? null];
@@ -76,6 +77,11 @@ export function projectSetups(
         const geometry = setupGeometryProgress(setup, board);
         if (geometry.status === "invalid" || geometry.status === "not-started") return [];
         if (geometry.status === "complete") return ["complete"];
+      } else if (requireMatchingShadowBoard) {
+        // The live board is already verified to contain exactly the four opener cells.
+        const matches = setup.placements.flatMap(({ piece, cells }) =>
+          cells.filter(({ x, y }) => board[y]?.[x] === piece));
+        if (matches.length !== 4) return [];
       }
       return [{
         ...continuation(setup, ref.setupId, mirror),

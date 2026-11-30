@@ -55,7 +55,8 @@ function mirrorPieceComposition(composition: string): string {
 }
 
 function mirrorPieceCompositions(label: string): string {
-  return label.replace(/(^|[^A-Za-z])([IJLOSTZ]{1,8})(?=$|[^A-Za-z])/g,
+  // A digit prefix is a line count ("2L PC", "3L-Specific"), not piece notation.
+  return label.replace(/(^|[^A-Za-z0-9])([IJLOSTZ]{1,8})(?=$|[^A-Za-z])/g,
     (_match, prefix: string, composition: string) => `${prefix}${mirrorPieceComposition(composition)}`);
 }
 

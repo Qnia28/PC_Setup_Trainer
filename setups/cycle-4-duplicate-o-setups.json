@@ -1,0 +1,4884 @@
+[
+  {
+    "id": "cycle4-duplicate-o-001-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-001",
+    "displayName": "Legs",
+    "formLabel": "Legs (1.1)",
+    "pieceSignature": [
+      "I",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-001-f000-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-001-f000-p2",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-001-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 8,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-001-f000-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 7,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 7,
+            "y": 3
+          },
+          {
+            "x": 8,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@EhRpwhGeRpwhFeglRpwhDeilRpwhJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-002-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-002",
+    "displayName": "Basic Setup",
+    "formLabel": "Basic Setup (2.1)",
+    "pieceSignature": [
+      "I",
+      "O",
+      "O",
+      "S"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-002-f000-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-002-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-002-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-002-f000-p4",
+        "piece": "S",
+        "cells": [
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gRpHeRpHeRpCeR4CeRpBeR4zhJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-003-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-003",
+    "displayName": "O 1p OQB",
+    "formLabel": "O 1p OQB (3.1)",
+    "pieceSignature": [
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-003-f000-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@RhRpHeRpReAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-004-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-004",
+    "displayName": "OQB 4",
+    "formLabel": "OQB 4 (4.1)",
+    "pieceSignature": [
+      "I",
+      "O",
+      "O",
+      "S"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-004-f000-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-004-f000-p2",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-004-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-004-f000-p4",
+        "piece": "S",
+        "cells": [
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 5,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gRpHeRpHeRpBeR4DeRpAeR4zhKeAgH",
+    "geometryKind": "solution-shadow",
+    "runtimeEligible": false,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-005-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-005",
+    "displayName": "OQB 5",
+    "formLabel": "OQB 5 (5.1)",
+    "pieceSignature": [
+      "I",
+      "O",
+      "O",
+      "S"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-005-f000-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-005-f000-p2",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-005-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-005-f000-p4",
+        "piece": "S",
+        "cells": [
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gRpHeRpHeRpCeR4CeRpBeR4zhJeAgH",
+    "geometryKind": "solution-shadow",
+    "runtimeEligible": false,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-006-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-006",
+    "displayName": "3x4 Box + O",
+    "formLabel": "3x4 Box + O (6.1)",
+    "pieceSignature": [
+      "J",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-006-f000-p1",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 7,
+            "y": 3
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-006-f000-p2",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-006-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-006-f000-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 2
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@Ehi0GeRpg0EeTpglEeRpilJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-006-f001",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-006",
+    "displayName": "3x4 Box + O",
+    "formLabel": "3x4 Box + O (6.2)",
+    "pieceSignature": [
+      "J",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-006-f001-p1",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 7,
+            "y": 3
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-006-f001-p2",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-006-f001-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-006-f001-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 2
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@Ehi0GeRpg0RpEeRpglRpEeilJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-007-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-007",
+    "displayName": "OOTLJ Setup 7",
+    "formLabel": "OOTLJ Setup 7 (7.1)",
+    "pieceSignature": [
+      "J",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-007-f000-p1",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-007-f000-p2",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-007-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-007-f000-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@FhRpHeRpg0FeglRpi0BeilRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-008-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-008",
+    "displayName": "PCO",
+    "formLabel": "PCO (8.1)",
+    "pieceSignature": [
+      "O",
+      "O",
+      "S",
+      "T"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-008-f000-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-008-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-008-f000-p3",
+        "piece": "S",
+        "cells": [
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-008-f000-p4",
+        "piece": "T",
+        "cells": [
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gRpwwGeRpxwFeRpwwR4EeRpR4PeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-009-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-009",
+    "displayName": "OOTLS Setup 9",
+    "formLabel": "OOTLS Setup 9 (9.1)",
+    "pieceSignature": [
+      "L",
+      "O",
+      "O",
+      "S"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-009-f000-p1",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-009-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-009-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-009-f000-p4",
+        "piece": "S",
+        "cells": [
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@FhRpglGeRpglBeR4CeRphlR4DeRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-010-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-010",
+    "displayName": "OOTLS Setup 10",
+    "formLabel": "OOTLS Setup 10 (10.1)",
+    "pieceSignature": [
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-010-f000-p1",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-010-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-010-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gRpHeRpHeRpGeglRpEeilJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-011-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-011",
+    "displayName": "Hill",
+    "formLabel": "Hill (11.1)",
+    "pieceSignature": [
+      "L",
+      "O",
+      "O",
+      "Z"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-011-f000-p1",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-011-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-011-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-011-f000-p4",
+        "piece": "Z",
+        "cells": [
+          {
+            "x": 6,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 2
+          },
+          {
+            "x": 7,
+            "y": 2
+          },
+          {
+            "x": 7,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@EhAtRpFeBtRpFeAtglRpEeilRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-012-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-012",
+    "displayName": "Jaws",
+    "formLabel": "Jaws (12.1)",
+    "pieceSignature": [
+      "L",
+      "O",
+      "O",
+      "Z"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-012-f000-p1",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 2
+          },
+          {
+            "x": 6,
+            "y": 3
+          },
+          {
+            "x": 7,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-012-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-012-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-012-f000-p4",
+        "piece": "Z",
+        "cells": [
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@DhhlRpGeglRpEeBtglRpFeBtRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-013-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-013",
+    "displayName": "OOTLZ QB 13",
+    "formLabel": "OOTLZ QB 13 (13.1)",
+    "pieceSignature": [
+      "L",
+      "O",
+      "O",
+      "Z"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-013-f000-p1",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-013-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-013-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-013-f000-p4",
+        "piece": "Z",
+        "cells": [
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@FhRpHeRpBeBtCeglRpCeBtilRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-014-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-014",
+    "displayName": "OOTSZ Setup 14",
+    "formLabel": "OOTSZ Setup 14 (14.1)",
+    "pieceSignature": [
+      "O",
+      "O",
+      "S",
+      "Z"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-014-f000-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-014-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-014-f000-p3",
+        "piece": "S",
+        "cells": [
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 3
+          },
+          {
+            "x": 5,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-014-f000-p4",
+        "piece": "Z",
+        "cells": [
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@BhR4BeRpCeR4CeRpBeBtDeRpCeBtCeRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-014-f001",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-014",
+    "displayName": "OOTSZ Setup 14",
+    "formLabel": "OOTSZ Setup 14 (14.2)",
+    "pieceSignature": [
+      "O",
+      "O",
+      "S",
+      "Z"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-014-f001-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-014-f001-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-014-f001-p3",
+        "piece": "S",
+        "cells": [
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 5,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-014-f001-p4",
+        "piece": "Z",
+        "cells": [
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 4,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@/gBtDeRpCeBtCeRpDeR4BeRpCeR4CeRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-015-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-015",
+    "displayName": "2L PC",
+    "formLabel": "2L PC (15.1)",
+    "pieceSignature": [
+      "I",
+      "J",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-015-f000-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-015-f000-p2",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-015-f000-p3",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-015-f000-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-015-f000-p5",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@RhRpg0zhglTpi0ilRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-016-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-016",
+    "displayName": "Antidote",
+    "formLabel": "Antidote (16.1)",
+    "pieceSignature": [
+      "I",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-016-f000-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-016-f000-p2",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-016-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-016-f000-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gwhGeRpwhGeRpwhilDeRpwhglFeRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-017-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-017",
+    "displayName": "Legs",
+    "formLabel": "Legs (17.1)",
+    "pieceSignature": [
+      "I",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-017-f000-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-017-f000-p2",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-017-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-017-f000-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gwhGeRpwhGeRpwhFeglRpwhDeilRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-018-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-018",
+    "displayName": "Legs 1",
+    "formLabel": "Legs 1 (18.1)",
+    "pieceSignature": [
+      "I",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-018-f000-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-018-f000-p2",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-018-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-018-f000-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gglGeRpglGeRphlFeRpzhDeRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-019-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-019",
+    "displayName": "Legs 2",
+    "formLabel": "Legs 2 (19.1)",
+    "pieceSignature": [
+      "I",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-019-f000-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-019-f000-p2",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-019-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-019-f000-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gRpGewhRpGewhRpFeglwhRpDeilwhJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-020-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-020",
+    "displayName": "Hill",
+    "formLabel": "Hill (20.1)",
+    "pieceSignature": [
+      "L",
+      "O",
+      "O",
+      "Z"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-020-f000-p1",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-020-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-020-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-020-f000-p4",
+        "piece": "Z",
+        "cells": [
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gRpGeAtRpFeBtRpFeAtglRpEeilJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-021-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-021",
+    "displayName": "Jaws",
+    "formLabel": "Jaws (21.1)",
+    "pieceSignature": [
+      "L",
+      "O",
+      "O",
+      "Z"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-021-f000-p1",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 9,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-021-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-021-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-021-f000-p4",
+        "piece": "Z",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 8,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gRpFehlRpGeglRpEeBtglRpFeBtJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-022-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-022",
+    "displayName": "Legs",
+    "formLabel": "Legs (22.1)",
+    "pieceSignature": [
+      "I",
+      "L",
+      "O",
+      "Z"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-022-f000-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-022-f000-p2",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-022-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-022-f000-p4",
+        "piece": "Z",
+        "cells": [
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gilGeglBtGeRpBtFeRpzhNeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-024-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-024",
+    "displayName": "Hill",
+    "formLabel": "Hill (24.1)",
+    "pieceSignature": [
+      "J",
+      "O",
+      "O",
+      "S"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-024-f000-p1",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-024-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-024-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-024-f000-p4",
+        "piece": "S",
+        "cells": [
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gQ4GeRpR4FeRpg0Q4FeRpi0EeRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-025-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-025",
+    "displayName": "OOLJS Setup 25",
+    "formLabel": "OOLJS Setup 25 (25.1)",
+    "pieceSignature": [
+      "J",
+      "O",
+      "O",
+      "S"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-025-f000-p1",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-025-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-025-f000-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-025-f000-p4",
+        "piece": "S",
+        "cells": [
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gRpHeRpHeRpCeR4i0RpBeR4Ceg0JeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-027-f000",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-027",
+    "displayName": "Jaws + O",
+    "formLabel": "Jaws + O (27.1)",
+    "pieceSignature": [
+      "L",
+      "O",
+      "S",
+      "Z"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-027-f000-p1",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-027-f000-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-027-f000-p3",
+        "piece": "S",
+        "cells": [
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-027-f000-p4",
+        "piece": "Z",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 2
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gilGeglAtHeBtR4DeRpAtR4EeRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-2008fcd74edc3aff6e25-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-3c0f07c07",
+    "displayName": "Elephant",
+    "pieceSignature": [
+      "I",
+      "J",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-2008fcd74edc3aff6e25-f0-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-2008fcd74edc3aff6e25-f0-p2",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-2008fcd74edc3aff6e25-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-2008fcd74edc3aff6e25-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 3,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gTpFeTpFeg0zhEei0QeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-e2af00a05931a5709e57-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-1c0703c3f",
+    "displayName": "Legs",
+    "pieceSignature": [
+      "I",
+      "J",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-e2af00a05931a5709e57-f0-p1",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-e2af00a05931a5709e57-f0-p2",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-e2af00a05931a5709e57-f0-p3",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-e2af00a05931a5709e57-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gRpwhGeRpwhGeRpwhg0FeRpwhi0NeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-3db580f2bbdba6eb542e-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-3c07c1f03",
+    "displayName": "Cliff + O",
+    "pieceSignature": [
+      "I",
+      "J",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-3db580f2bbdba6eb542e-f0-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-3db580f2bbdba6eb542e-f0-p2",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-3db580f2bbdba6eb542e-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-3db580f2bbdba6eb542e-f0-p4",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gzhFei0GeRpg0EeTpFeRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-5beea81d99d596e94210-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-c0380e0fc3",
+    "displayName": "Hill + O",
+    "pieceSignature": [
+      "I",
+      "J",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-5beea81d99d596e94210-f0-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-5beea81d99d596e94210-f0-p2",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-5beea81d99d596e94210-f0-p3",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-5beea81d99d596e94210-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@FhRpGeg0TpEei0RpDezhJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-026b4603678dcb0bab49-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-c0380f83f0",
+    "displayName": "Shoe",
+    "pieceSignature": [
+      "I",
+      "J",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-026b4603678dcb0bab49-f0-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-026b4603678dcb0bab49-f0-p2",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-026b4603678dcb0bab49-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-026b4603678dcb0bab49-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gRpHeRpg0GeRpi0EeRpzhNeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-ae45e99872885f6d1996-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-c0380e0fc3",
+    "displayName": "Hill + O",
+    "pieceSignature": [
+      "I",
+      "J",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-ae45e99872885f6d1996-f0-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-ae45e99872885f6d1996-f0-p2",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-ae45e99872885f6d1996-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-ae45e99872885f6d1996-f0-p4",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gh0Heg0RpGeg0RpEeRpzhDeRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-e7be25bed4bc0f1939c3-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-1c0703c3f",
+    "displayName": "Legs",
+    "pieceSignature": [
+      "I",
+      "J",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-e7be25bed4bc0f1939c3-f0-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-e7be25bed4bc0f1939c3-f0-p2",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 6,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 2
+          },
+          {
+            "x": 7,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-e7be25bed4bc0f1939c3-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-e7be25bed4bc0f1939c3-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@Ehg0RpGeg0RpFeh0RpDezhRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-c41dbc45b0e616d44e7d-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-1c0f03c1f",
+    "displayName": "Hill",
+    "pieceSignature": [
+      "I",
+      "J",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-c41dbc45b0e616d44e7d-f0-p1",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-c41dbc45b0e616d44e7d-f0-p2",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 2
+          },
+          {
+            "x": 7,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-c41dbc45b0e616d44e7d-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-c41dbc45b0e616d44e7d-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@EhwhRpFeg0whRpFeg0whRpEeh0whRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-1e62bb1a4b1b84b623ec-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-1c0f07c0f",
+    "displayName": "PCO",
+    "pieceSignature": [
+      "I",
+      "O",
+      "O",
+      "T"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-1e62bb1a4b1b84b623ec-f0-p1",
+        "piece": "T",
+        "cells": [
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-1e62bb1a4b1b84b623ec-f0-p2",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 2
+          },
+          {
+            "x": 7,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-1e62bb1a4b1b84b623ec-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-1e62bb1a4b1b84b623ec-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@EhwhRpFewwwhRpEexwwhRpFewwwhRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-46ccfad903388b124283-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-3c07c1f03",
+    "displayName": "Cliff + O",
+    "pieceSignature": [
+      "I",
+      "J",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-46ccfad903388b124283-f0-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-46ccfad903388b124283-f0-p2",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 6,
+            "y": 3
+          },
+          {
+            "x": 7,
+            "y": 3
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-46ccfad903388b124283-f0-p3",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-46ccfad903388b124283-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 2
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@DhzhGeRpg0RpEeRpg0RpFeh0JeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-dbe75675d30d8e2063f6-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-3c0707c0f",
+    "displayName": "Alt. Jaws",
+    "pieceSignature": [
+      "J",
+      "O",
+      "O",
+      "S"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-dbe75675d30d8e2063f6-f0-p1",
+        "piece": "S",
+        "cells": [
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-dbe75675d30d8e2063f6-f0-p2",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 3
+          },
+          {
+            "x": 3,
+            "y": 3
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-dbe75675d30d8e2063f6-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-dbe75675d30d8e2063f6-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gRph0FeRpg0GeRpg0R4EeRpR4PeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-87061647fe273a8e93df-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-1c0707c1f",
+    "displayName": "3x4 Box + O",
+    "pieceSignature": [
+      "J",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-87061647fe273a8e93df-f0-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-87061647fe273a8e93df-f0-p2",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-87061647fe273a8e93df-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-87061647fe273a8e93df-f0-p4",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gi0GeRpg0GeRpglRpEeilRpOeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-9073d50a50741437e3b5-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-1c0707c1f",
+    "displayName": "3x4 Box + O",
+    "pieceSignature": [
+      "J",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-9073d50a50741437e3b5-f0-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-9073d50a50741437e3b5-f0-p2",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-9073d50a50741437e3b5-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-9073d50a50741437e3b5-f0-p4",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gilGeglRpGeg0TpEei0RpOeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-f50af181b325b87da6c4-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-1c07c1f07",
+    "displayName": "3x4 Box + O",
+    "pieceSignature": [
+      "J",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-f50af181b325b87da6c4-f0-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-f50af181b325b87da6c4-f0-p2",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-f50af181b325b87da6c4-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 1,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-f50af181b325b87da6c4-f0-p4",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 2,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gi0GeRpg0GeRpglEeRpilEeRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-b6bdc16026e2430dd2e2-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-1c07c1f07",
+    "displayName": "3x4 Box + O",
+    "pieceSignature": [
+      "J",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-b6bdc16026e2430dd2e2-f0-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-b6bdc16026e2430dd2e2-f0-p2",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-b6bdc16026e2430dd2e2-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 2
+          },
+          {
+            "x": 2,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-b6bdc16026e2430dd2e2-f0-p4",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 0,
+            "y": 2
+          },
+          {
+            "x": 0,
+            "y": 3
+          },
+          {
+            "x": 1,
+            "y": 3
+          },
+          {
+            "x": 2,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@9gilGeglRpGeg0RpEeRpi0EeRpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-e20f2f35cc417960688f-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-c0380f0f83",
+    "displayName": "PCO + O",
+    "pieceSignature": [
+      "L",
+      "O",
+      "O",
+      "T"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-e20f2f35cc417960688f-f0-p1",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-e20f2f35cc417960688f-f0-p2",
+        "piece": "T",
+        "cells": [
+          {
+            "x": 6,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-e20f2f35cc417960688f-f0-p3",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-e20f2f35cc417960688f-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@FhRpGewwTpDeywglRpEeilJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-normal-5804891cbf79a85e7592-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-normal-c0380f83f0",
+    "displayName": "Shoe",
+    "pieceSignature": [
+      "J",
+      "O",
+      "O",
+      "S"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-normal-5804891cbf79a85e7592-f0-p1",
+        "piece": "S",
+        "cells": [
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-5804891cbf79a85e7592-f0-p2",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 2
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-5804891cbf79a85e7592-f0-p3",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-normal-5804891cbf79a85e7592-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 2
+          },
+          {
+            "x": 9,
+            "y": 2
+          },
+          {
+            "x": 8,
+            "y": 3
+          },
+          {
+            "x": 9,
+            "y": 3
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@FhRpGeg0RpEeR4g0RpDeR4h0RpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-2l-iloot-tj-01d152e98a5121b18671-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-2l-iloot-tj",
+    "displayName": "2L PC",
+    "pieceSignature": [
+      "I",
+      "J",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-2l-iloot-tj-01d152e98a5121b18671-f0-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-2l-iloot-tj-01d152e98a5121b18671-f0-p2",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 5,
+            "y": 1
+          },
+          {
+            "x": 6,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-2l-iloot-tj-01d152e98a5121b18671-f0-p3",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 1
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-2l-iloot-tj-01d152e98a5121b18671-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-2l-iloot-tj-01d152e98a5121b18671-f0-p5",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@RhRpili0Tpglzhg0RpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  },
+  {
+    "id": "cycle4-duplicate-o-2l-jloot-ti-0d17fdc375da6942581a-f0",
+    "cycle": 4,
+    "family": "cycle4-duplicate-o-2l-jloot-ti",
+    "displayName": "2L PC",
+    "pieceSignature": [
+      "I",
+      "J",
+      "L",
+      "O",
+      "O"
+    ],
+    "placements": [
+      {
+        "id": "cycle4-duplicate-o-2l-jloot-ti-0d17fdc375da6942581a-f0-p1",
+        "piece": "I",
+        "cells": [
+          {
+            "x": 1,
+            "y": 0
+          },
+          {
+            "x": 2,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 0
+          },
+          {
+            "x": 4,
+            "y": 0
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-2l-jloot-ti-0d17fdc375da6942581a-f0-p2",
+        "piece": "J",
+        "cells": [
+          {
+            "x": 5,
+            "y": 0
+          },
+          {
+            "x": 3,
+            "y": 1
+          },
+          {
+            "x": 4,
+            "y": 1
+          },
+          {
+            "x": 5,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-2l-jloot-ti-0d17fdc375da6942581a-f0-p3",
+        "piece": "L",
+        "cells": [
+          {
+            "x": 0,
+            "y": 0
+          },
+          {
+            "x": 0,
+            "y": 1
+          },
+          {
+            "x": 1,
+            "y": 1
+          },
+          {
+            "x": 2,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-2l-jloot-ti-0d17fdc375da6942581a-f0-p4",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 6,
+            "y": 0
+          },
+          {
+            "x": 7,
+            "y": 0
+          },
+          {
+            "x": 6,
+            "y": 1
+          },
+          {
+            "x": 7,
+            "y": 1
+          }
+        ]
+      },
+      {
+        "id": "cycle4-duplicate-o-2l-jloot-ti-0d17fdc375da6942581a-f0-p5",
+        "piece": "O",
+        "cells": [
+          {
+            "x": 8,
+            "y": 0
+          },
+          {
+            "x": 9,
+            "y": 0
+          },
+          {
+            "x": 8,
+            "y": 1
+          },
+          {
+            "x": 9,
+            "y": 1
+          }
+        ]
+      }
+    ],
+    "fumen": "v115@Rhili0Tpglzhg0TpJeAgH",
+    "runtimeEligible": true,
+    "difficulty": 3,
+    "reviewStatus": "reviewed"
+  }
+]

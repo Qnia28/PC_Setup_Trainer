@@ -7,13 +7,20 @@ import { convertCycle2Duplicate, cycle2DuplicateTargetId, projectCycle2Duplicate
 import type { OqbSetupRef } from "../setups/policy/oqbIr";
 import type { BundleOf } from "../setups/registry/types";
 import type { SetupVariant } from "../setups/schema";
+import { projectCycle4DuplicateDictionarySource } from "./cycle4Duplicate";
 import type { DictionaryEntry } from "./model";
 import { checkpointBranches, groupedConditions, initialConditions, observationText } from "./policyDisplay";
 
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): RecordValue => value && typeof value === "object" && !Array.isArray(value) ? value as RecordValue : {};
 
-export interface DictionarySource { setups: string; policy?: string; cycle: number; qb: boolean; cycle2Duplicate?: true }
+export interface DictionarySource {
+  setups: string;
+  policy?: string;
+  cycle: number;
+  qb: boolean;
+  duplicate?: "cycle2-duplicate" | "cycle4-duplicate";
+}
 export function dictionarySources(value: unknown): DictionarySource[] {
   const result: DictionarySource[] = [];
   function visit(value: unknown, cycle: number, active: boolean, qb: boolean) {
@@ -24,13 +31,13 @@ export function dictionarySources(value: unknown): DictionarySource[] {
       policy: typeof node.policy === "string" ? node.policy : undefined, cycle,
       qb: qb || node.setups.startsWith("QB/") });
     for (const [key, child] of Object.entries(node)) {
-      if (key === "duplicate" && cycle === 2) {
+      if (key === "duplicate" && (cycle === 2 || cycle === 4)) {
         const duplicate = record(child);
         if (node.runtimeEnabled !== true || duplicate.runtimeEnabled !== true) continue;
         for (const value of Object.values(record(duplicate.classFiles))) {
           const leaf = record(value);
           if (leaf.runtimeEnabled === true && typeof leaf.setups === "string" && typeof leaf.policy === "string") {
-            result.push({ setups: leaf.setups, policy: leaf.policy, cycle, qb: false, cycle2Duplicate: true });
+            result.push({ setups: leaf.setups, policy: leaf.policy, cycle, qb: false, duplicate: `cycle${cycle}-duplicate` });
           }
         }
         continue;
@@ -186,17 +193,20 @@ export function loadDictionary(cycle: number): Promise<DictionaryEntry[]> {
   const pending = Promise.all([
     import("./sourcePolicy"),
     Promise.all(sources.map(async source => {
-      if (source.cycle2Duplicate) {
+      if (source.duplicate) {
         const { promotedRegistry } = await import("../setups/registry/promoted");
-        const bundles = promotedRegistry().filter((bundle) => bundle.kind === "cycle2-duplicate");
-        return { source, duplicateEntries: projectCycle2DuplicateDictionarySource(source, bundles) };
+        const bundles = promotedRegistry();
+        const duplicateEntries = source.duplicate === "cycle2-duplicate"
+          ? projectCycle2DuplicateDictionarySource(source, bundles.filter((bundle) => bundle.kind === "cycle2-duplicate"))
+          : projectCycle4DuplicateDictionarySource(source.setups, bundles.filter((bundle) => bundle.kind === "cycle4-duplicate"));
+        return { source, duplicateEntries };
       }
       const [setups, policy] = await Promise.all([load(source.setups), source.policy ? load(source.policy) : Promise.resolve({})]);
       return { source, setups, policy };
     })),
   ]).then(async ([sourcePolicy, files]) => {
-    const groups = files.flatMap(file => file.source.cycle2Duplicate
-      ? (file.duplicateEntries ?? []).map(entry => ({ entry, duplicate: true }))
+    const groups = files.flatMap(file => "duplicateEntries" in file && file.duplicateEntries
+      ? file.duplicateEntries.map(entry => ({ entry, duplicate: true }))
       : projectDictionarySource(file.source, file.setups, file.policy, sourcePolicy).map(entry => ({ entry, duplicate: false })));
     const { setupCatalog } = await import("../setups/catalog");
     const physical = new Map<string, SetupVariant[]>();

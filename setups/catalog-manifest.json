@@ -189,7 +189,7 @@
           "logicalSetupCount": 3,
           "runtimeEnabled": true,
           "setupsSha256": "51e1a3fa9e78c8d7b26b4e6269ca535278c26655d852e72e4986cd27741eefc9",
-          "policySha256": "b4216cf05eea4183e14d7634c973c8c1bac5dc12226752f2ec7ffd9df747441d"
+          "policySha256": "c17d539f918059da33ecc99863ad48f89cb19698bb0343379f4e152f7c10f4ce"
         },
         "no-oloj": {
           "setups": "cycle-4-no-oloj-setups.json",
@@ -198,7 +198,7 @@
           "logicalSetupCount": 4,
           "runtimeEnabled": true,
           "setupsSha256": "5f0e1d377ec1ebb1059c6335c107e6299d2720d8e2d1d97628efbe0d0fe2029d",
-          "policySha256": "50564c235ea6d49c665482c7e3a4f4a3623fb051b75bf748be7c31087c530ce6"
+          "policySha256": "721ba9298e256ed6ebf9dc4e55d67b34b1c45370e80f9ea73bc20ba06e167b58"
         },
         "no-osoz": {
           "setups": "cycle-4-no-osoz-setups.json",
@@ -207,7 +207,7 @@
           "logicalSetupCount": 5,
           "runtimeEnabled": true,
           "setupsSha256": "9fbb4f41ac233fbab6f09182e71621a65205a347f7184439811644321fe93acc",
-          "policySha256": "644a0de5c00af33a9417c1e90eb891f168f675d3f839ada11ddbbb2bc09fd134"
+          "policySha256": "6e0629a614f1cadd358381c72cc8b0fcee2f472273bd51c2dfbc6e05e40614a0"
         },
         "no-ilij": {
           "setups": "cycle-4-no-ilij-setups.json",
@@ -261,7 +261,7 @@
           "logicalSetupCount": 2,
           "runtimeEnabled": true,
           "setupsSha256": "1565117973a9cad951b1c3b480d89642ad7ac9bca73989e4010b39f7948050aa",
-          "policySha256": "9a1e1df9fe018bb474cb986138b9390d7ca9da07af0c52d4800db74c5cb47898"
+          "policySha256": "077d8ee2994017e18b0471aec2c996f91570d37f4ae1050f0e085311d8423a7e"
         },
         "no-tstz": {
           "setups": "cycle-4-no-tstz-setups.json",
@@ -317,6 +317,60 @@
             "conditionCompilerReady": true,
             "setupsSha256": "5286457de8d80d4fbc89f04101fb936fd0eaf5fdb3487145e8ebae5b0735cd9e",
             "policySha256": "09c7bf855db859b8cb89e45cf1eade3c2dd2ffbe36e8e4f1022d2caa7102855b"
+          }
+        }
+      },
+      "duplicate": {
+        "classIndex": "cycle-4-duplicate-class-index.json",
+        "classIndexSha256": "774d7fa5db064416cd474cca47e0a4c20a6bffcb0984adc9b9765cb9e31f94ce",
+        "setupCount": 329,
+        "logicalSetupCount": 234,
+        "runtimeEnabled": true,
+        "classFiles": {
+          "t": {
+            "setups": "cycle-4-duplicate-t-setups.json",
+            "policy": "cycle-4-duplicate-t-policy.json",
+            "setupsSha256": "3f3accd43c39fc102a329119d1840cd3c87ed418280fe0fe41fe2ddd3046ca1f",
+            "policySha256": "32596250706672cb1b1ee1030bd47cd0abf9eade3aca0bfb1826c95b3916a5b6",
+            "setupCount": 56,
+            "logicalSetupCount": 40,
+            "runtimeEnabled": true
+          },
+          "o": {
+            "setups": "cycle-4-duplicate-o-setups.json",
+            "policy": "cycle-4-duplicate-o-policy.json",
+            "setupsSha256": "c1e96004ea05132a282b2c54b7891d18e6cd6c1eda4117f2e0d046ffcf93c647",
+            "policySha256": "bba131e28c972eadbad92afb93afabf250da0b0b5d2b9cf783583f17b1799394",
+            "setupCount": 46,
+            "logicalSetupCount": 38,
+            "runtimeEnabled": true
+          },
+          "i": {
+            "setups": "cycle-4-duplicate-i-setups.json",
+            "policy": "cycle-4-duplicate-i-policy.json",
+            "setupsSha256": "37e1953c8861ba469cdf9836f4827c84f57bee477351489bdf5da8b24b724cae",
+            "policySha256": "c517182531eff14c52559523b7f756a6c2bf93e914bf9f825f9f542d4fa0d418",
+            "setupCount": 60,
+            "logicalSetupCount": 51,
+            "runtimeEnabled": true
+          },
+          "lj": {
+            "setups": "cycle-4-duplicate-lj-setups.json",
+            "policy": "cycle-4-duplicate-lj-policy.json",
+            "setupsSha256": "9411c246a356b886982d21e5d43e5193705c13ef66a2b1c3db63ce32c2782aa0",
+            "policySha256": "3ba3ddc535baf7b36e75e88046fc08e73692de787a8e430c308bb3bd97aa6bde",
+            "setupCount": 134,
+            "logicalSetupCount": 72,
+            "runtimeEnabled": true
+          },
+          "sz": {
+            "setups": "cycle-4-duplicate-sz-setups.json",
+            "policy": "cycle-4-duplicate-sz-policy.json",
+            "setupsSha256": "160eed4d07fab7e68e11e25e555c9a655490c40fdff50016778864550c204fee",
+            "policySha256": "2e8a56303aa40e749b7aeaf6f4782274b2dcbbd2126dfc14250335248dc3b3a0",
+            "setupCount": 33,
+            "logicalSetupCount": 33,
+            "runtimeEnabled": true
           }
         }
       }
@@ -787,8 +841,8 @@
     "colored": true,
     "comments": false,
     "operations": false,
-    "fileCount": 69,
-    "setupCount": 2861,
+    "fileCount": 74,
+    "setupCount": 3190,
     "allRoundTripExact": true
   }
 }

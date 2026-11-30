@@ -668,7 +668,9 @@ export function ReplayApp() {
                   : recommendationView.status === "error"
                     ? recommendationView.message
                     : recommendationView.status === "ready"
-                      ? "No buildable setup is available for this PC start."
+                       ? recommendationView.result.candidates.some(candidate => candidate.cycle4TwoLinePc)
+                         ? "Choose a setup from the list."
+                         : "No buildable setup is available for this PC start."
                       : "This replay segment has no trustworthy complete 0P start state."}</p></div>}
             </div>
             <div className="replay-recommendation-list">

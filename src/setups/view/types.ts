@@ -8,6 +8,7 @@ import type { Cycle, Piece } from "../../engine/types";
  * - `active-next`: ACTIVE followed by NEXT.
  * - `build`: the cycle's ordered build pool (the context's buildPieces).
  * - `following-bag`: visible pieces after the placeable build window, never inferred.
+ * - `current-pool-stream`: Cycle 4 duplicate pool in ACTIVE/NEXT order, excluding start HOLD.
  * - `new-bag`: the visible pieces of the bag that started this cycle, plus the inferred final piece
  *   when the context infers one (Cycle 1 HOLD-empty, Cycle 3). Cycle 5: NEXT[0:5].
  * - `visible-seven`: HOLD, ACTIVE, NEXT[0:5] (Cycle 5).
@@ -20,6 +21,7 @@ export type BaseWindow =
   | "active-next"
   | "build"
   | "following-bag"
+  | "current-pool-stream"
   | "new-bag"
   | "visible-seven"
   | "last-two";

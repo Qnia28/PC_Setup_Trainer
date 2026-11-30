@@ -3,11 +3,13 @@ import { setupPolicyForCycle, setupsForCycle3Class } from "../catalog";
 import { canonicalSourceSetupId } from "../core/setupIdentity";
 import { cycle4NoSzOqbRegistryEntry } from "../cycle4NoSzOqbCatalog";
 import { cycle8TxRegistryEntry } from "../cycle8TxCatalog";
+import { convertCycle4Duplicate, cycle4DuplicateOqbPolicy } from "../policy/convert/cycle4Duplicate";
 import { compileCycle3Oqb } from "../policy/cycle3Oqb";
 import { compileCycle4NoSzOqb } from "../policy/cycle4NoSzOqb";
 import { compileCycle5AdvancedOqb } from "../policy/cycle5AdvancedOqb";
 import { compileCycle8TxOqb } from "../policy/cycle8TxOqb";
 import type { OqbPlan, OqbPolicyIR } from "../policy/oqbIr";
+import { promotedRegistry } from "../registry/promoted";
 import { catalogForBundle } from "../registry/projection";
 import type { BundleRegistry } from "../registry/types";
 import type { SetupQuery } from "../query";
@@ -22,6 +24,10 @@ export function oqbPoliciesForRegistry(registry: BundleRegistry): OqbPolicyIR[] 
         return bundle.cycle === 3 ? [compileCycle3Oqb({ ...bundle, catalog: catalogForBundle(bundle) })] : [];
       case "cycle4-no-sz-oqb":
         return [compileCycle4NoSzOqb(bundle)];
+      case "cycle4-duplicate": {
+        const source = cycle4DuplicateOqbPolicy(bundle, convertCycle4Duplicate(bundle));
+        return source.plans.length ? [source] : [];
+      }
       case "cycle5-advanced":
         return [compileCycle5AdvancedOqb({
           ...bundle,
@@ -36,7 +42,7 @@ export function oqbPoliciesForRegistry(registry: BundleRegistry): OqbPolicyIR[] 
 }
 
 const promotedCycle3 = new Map<Piece, OqbPolicyIR>();
-let promotedCycle4: OqbPolicyIR | undefined;
+let promotedCycle4: readonly OqbPolicyIR[] | undefined;
 let promotedCycle8: OqbPolicyIR | undefined;
 
 export function cycle3OqbClass(hold: Piece | null, sourceSetupId: string): Piece | null {
@@ -62,8 +68,11 @@ export function promotedOqbPolicies(cycle: number, classPiece: Piece | null): re
     }
     return [policy];
   }
-  if (cycle === 4 && cycle4NoSzOqbRegistryEntry.active) {
-    return [promotedCycle4 ??= compileCycle4NoSzOqb(cycle4NoSzOqbRegistryEntry)];
+  if (cycle === 4) {
+    return promotedCycle4 ??= [
+      ...(cycle4NoSzOqbRegistryEntry.active ? [compileCycle4NoSzOqb(cycle4NoSzOqbRegistryEntry)] : []),
+      ...oqbPoliciesForRegistry(promotedRegistry().filter((bundle) => bundle.kind === "cycle4-duplicate")),
+    ];
   }
   if (cycle === 8) return [promotedCycle8 ??= compileCycle8TxOqb(cycle8TxRegistryEntry)];
   return [];

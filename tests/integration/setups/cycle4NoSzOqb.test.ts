@@ -30,7 +30,7 @@ describe("Cycle 4 No SZ staged OQB", () => {
     const withBox = querySetups({ ...initial, hold: "I", active: "J", next: ["L", "O", "T", "I", "J"] });
     expect(withBox.some(({ setup }) => setup.displayName === "Box")).toBe(true);
     expect(setupsForCycle4Class(["S", "Z"]).find(({ displayName }) => displayName === "PCO")?.solveRate)
-      .toBe(99.96);
+      .toBe(99.9);
     expect(withBox.every(({ qbCondition }) => !qbCondition)).toBe(true);
   });
 

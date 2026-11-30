@@ -13,7 +13,8 @@ export function parseDictionarySearch(pc: DictionaryPc, value: string): Dictiona
   if (/^[TILJOSZ]{7}$/.test(input)) return { kind: "queue", value: input };
   const length = CLASS_LENGTH[pc];
   if (!length) throw new Error(`Enter a 7-piece queue for PC# ${pc}.`);
-  if (pc === 2 && /^[TILJOSZ]{4}$/.test(input) && new Set(input).size === 3) {
+  if ((pc === 2 || pc === 4) && input.length === length && /^[TILJOSZ]+$/.test(input)
+    && new Set(input).size === length - 1) {
     const pieces = [...input] as Piece[];
     return { kind: "class", pc, pieces, value: formatDuplicatePairForDisplay(pieces) };
   }

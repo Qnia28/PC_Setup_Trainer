@@ -7,9 +7,11 @@ import type { SetupQuery } from "../query";
 import type { OqbProgressObservation } from "./types";
 
 type Observation = { source: OqbProgressObservation; visible: OqbProgressObservation };
-type Reading = Observation | { reason?: string };
+type Reading = Observation | { status: "pending" } | { reason?: string };
 
-export function readOqbObservation(spec: OqbObservationSpec, query: SetupQuery, mirrored: boolean): Reading {
+export function readOqbObservation(
+  spec: OqbObservationSpec, query: SetupQuery, mirrored: boolean, startPlaceableNextCount?: number,
+): Reading {
   const inSourceBasis = (piece: Piece) => mirrored ? mirrorPiece(piece) : piece;
   switch (spec.kind) {
     case "cycle3-visible-next-tail": {
@@ -23,6 +25,17 @@ export function readOqbObservation(spec: OqbObservationSpec, query: SetupQuery, 
       const skip = query.hold === null ? spec.skipWithoutHold : spec.skipWithHold;
       const observed = { kind: "sequence", source: spec.kind, pieces: query.next.slice(skip, spec.nextWidth) } as const;
       return { source: observed, visible: observed };
+    }
+    case "cycle4-duplicate-following-three": {
+      if ((startPlaceableNextCount !== 3 && startPlaceableNextCount !== 4)
+        || (startPlaceableNextCount === 3 && query.hold === null)) return { reason: "cycle4-duplicate-oqb-invalid-cursor" };
+      const draws = startPlaceableNextCount === 4 && query.hold !== null ? 2 : 1;
+      const first = startPlaceableNextCount - draws;
+      const pieces = query.next.slice(first, first + 3);
+      if (pieces.length < 3) return { status: "pending" };
+      if (new Set(pieces).size !== 3) return { reason: "cycle4-duplicate-oqb-invalid-following-bag" };
+      const visible = { kind: "sequence", source: spec.kind, pieces } as const;
+      return { source: { ...visible, pieces: pieces.map(inSourceBasis) }, visible };
     }
     case "cycle5-advanced": {
       // Only read the queue here; an empty probe delegates all branch selection to the IR.

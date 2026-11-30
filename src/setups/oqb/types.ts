@@ -1,4 +1,4 @@
-import type { Piece } from "../../engine/types";
+import type { Piece, RunState } from "../../engine/types";
 import type { Cycle5AdvancedObservedQueue, Cycle5AdvancedPolicyBundle } from "../cycle5AdvancedPolicy";
 import type { OqbPlan, OqbPolicyIR } from "../policy/oqbIr";
 import type { SetupCandidate, SetupQuery } from "../query";
@@ -22,6 +22,8 @@ export interface OqbProgressPolicyProvider {
 export interface OqbProgressInput {
   selectedCandidate: SetupCandidate;
   query: SetupQuery;
+  /** Live lock/clear counts when resolving an opener in a running game. */
+  run?: Pick<RunState, "piecesLockedSinceLastPc" | "linesSinceLastPc">;
   /** Required when one precondition geometry is shared by multiple plans. */
   planId?: string;
   /** Selected-catalog mode. When supplied, no promoted sources are consulted. */
@@ -32,7 +34,7 @@ export interface OqbProgressInput {
 export type OqbProgressObservation = Cycle5AdvancedObservedQueue | {
   kind: "sequence";
   pieces: Piece[];
-  source: "cycle3-visible-next-tail" | "cycle4-visible-following-bag" | "cycle8-post-build-seven";
+  source: "cycle3-visible-next-tail" | "cycle4-visible-following-bag" | "cycle4-duplicate-following-three" | "cycle8-post-build-seven";
 };
 
 export interface OqbContinuationCandidate {
@@ -64,6 +66,7 @@ interface OqbProgressBase {
 
 export type OqbProgressResult =
   | (OqbProgressBase & { status: "precondition"; stage: "precondition" })
+  | (OqbProgressBase & { status: "pending"; stage: "checkpoint" })
   | (OqbProgressBase & {
       status: "continuation";
       stage: "continuation";

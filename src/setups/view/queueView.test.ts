@@ -37,6 +37,11 @@ test.each(cycles)("Cycle %i preserves context fields and observations (17,528 qu
         const view = queueViewFor(query);
         const label = `Cycle ${cycle}: ${hold ?? "-"}/${active}/${next.join("")}`;
         count++;
+        if (cycle === 4) {
+          const count = hold === null ? 4 : 3;
+          const pool = [hold, active, ...next.slice(0, count)].filter(piece => piece !== null);
+          if (pool.length === 5 && new Set(pool).size === 4) continue;
+        }
         deepStrictEqual(view === null, context === null, label);
         if (!view || !context) continue;
         deepStrictEqual(view.build, {
@@ -86,6 +91,20 @@ test("Cycle 2 keys only a single duplicated pair", () => {
   expect(queueViewFor(makeQuery(2, null, "L", "LJTSZ"))?.classKey).toBe("JLLT");
   expect(queueViewFor(makeQuery(2, "T", "O", "ISLJZ"))?.classKey).toBeUndefined();
   expect(queueViewFor(makeQuery(2, "T", "T", "TSLJZ"))?.classKey).toBeUndefined();
+});
+
+test.each([
+  { hold: "T", active: "I", buildNext: "OST", stream: "IOST", count: 3 },
+  { hold: null, active: "T", buildNext: "IOST", stream: "TIOST", count: 4 },
+] as const)("Cycle 4 duplicate keeps its two queue windows with HOLD $hold", ({ hold, active, buildNext, stream, count }) => {
+  for (const following of ["", "JL"]) {
+    const query = makeQuery(4, hold, active, `${buildNext}${following}`);
+    expect(queueViewFor(query)).toMatchObject({
+      classKey: "IOSTT",
+      build: { pieces: [...(hold === null ? [] : [hold]), ...stream], searchNext: query.next, placeableNextCount: count },
+      windows: { "following-bag": [...following], "current-pool-stream": [...stream] },
+    });
+  }
 });
 
 test("Cycle 5 duplicate pair keeps its windows but has no class key", () => {

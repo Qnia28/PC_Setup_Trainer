@@ -15,6 +15,7 @@ export interface OqbSetupRef {
 export type OqbObservationSpec =
   | { kind: "cycle3-visible-next-tail"; length: number }
   | { kind: "cycle4-visible-following-bag"; nextWidth: number; skipWithHold: number; skipWithoutHold: number }
+  | { kind: "cycle4-duplicate-following-three" }
   | { kind: "cycle5-advanced"; observation: Cycle5AdvancedOqbObservation }
   | { kind: "cycle8-post-build-seven"; branchObservation: Cycle8TxOqbPlan["observation"] };
 
@@ -64,7 +65,7 @@ export type OqbOrientation =
 
 export interface OqbPlan {
   id: string;
-  policyKind: "cycle3-staged" | "cycle4-no-sz-oqb" | "cycle5-advanced" | "cycle8-tx";
+  policyKind: "cycle3-staged" | "cycle4-no-sz-oqb" | "cycle4-duplicate-oqb" | "cycle5-advanced" | "cycle8-tx";
   sourceOrder: number;
   initial: readonly OqbSetupRef[];
   initialBestsave?: boolean | null;

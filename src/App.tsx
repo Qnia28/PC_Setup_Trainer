@@ -456,6 +456,7 @@ export default function App({ mode = "game" }: { mode?: "game" | "practice" } = 
 
   const selectedCandidate = useMemo(() => candidates.find(({ setup }) => setup.id === selectedId) ?? null, [candidates, selectedId]);
   const selected = selectedCandidate?.setup ?? null;
+  const twoLinePc = selectedCandidate?.cycle4TwoLinePc;
   const liveSolvePreparation = useMemo(() => prepareLiveSolveRequest({
     board: state.board,
     active: state.active.piece,
@@ -537,12 +538,14 @@ export default function App({ mode = "game" }: { mode?: "game" | "practice" } = 
     ? predictSavedPiece(liveSolveView.queueAnalysis, liveSolveOption.save)
     : null;
   const splitCandidateSections = splitsSetupCandidatesByPieceCount(state.run.cycle);
-  const qbCandidates = useMemo(() => candidates.filter(({ qbCondition }) => qbCondition !== undefined), [candidates]);
+  const ordinaryCandidates = useMemo(() => candidates.filter(candidate => !candidate.cycle4TwoLinePc), [candidates]);
+  const twoLineCandidates = useMemo(() => candidates.filter(candidate => candidate.cycle4TwoLinePc), [candidates]);
+  const qbCandidates = useMemo(() => ordinaryCandidates.filter(({ qbCondition }) => qbCondition !== undefined), [ordinaryCandidates]);
   const showQbCandidateSection = state.run.cycle === 7 || qbCandidates.length > 0;
   const showCategorizedCandidates = splitCandidateSections || showQbCandidateSection;
   const candidateSections = useMemo(() => {
     if (!showCategorizedCandidates) return [];
-    const standardCandidates = candidates.filter(({ qbCondition }) => qbCondition === undefined);
+    const standardCandidates = ordinaryCandidates.filter(({ qbCondition }) => qbCondition === undefined);
     const sections = [
       { label: "4P+ Setups", candidates: standardCandidates.filter(({ setup }) => setup.placements.length >= 4) },
       { label: "3P Setups", candidates: standardCandidates.filter(({ setup }) => setup.placements.length === 3) },
@@ -550,10 +553,13 @@ export default function App({ mode = "game" }: { mode?: "game" | "practice" } = 
     const otherCandidates = standardCandidates.filter(({ setup }) => setup.placements.length < 3);
     if (otherCandidates.length > 0) sections.push({ label: "Other Setups", candidates: otherCandidates });
     return sections;
-  }, [candidates, showCategorizedCandidates]);
+  }, [ordinaryCandidates, showCategorizedCandidates]);
   useEffect(() => {
-    if (!selectedCandidate || guideDone || !targetCompleted(session.current.state, selectedCandidate.setup)) return;
+    if (!selectedCandidate || selectedCandidate.cycle4TwoLinePc || guideDone) return;
     const current = session.current.state;
+    if (selectedCandidate.cycle4DuplicateOqb) {
+      if (current.run.piecesLockedSinceLastPc === 0) return;
+    } else if (!targetCompleted(current, selectedCandidate.setup)) return;
     const query = {
       cycle: current.run.cycle,
       board: current.board,
@@ -565,6 +571,10 @@ export default function App({ mode = "game" }: { mode?: "game" | "practice" } = 
     let active = true;
     const applyProgress = (progress: OqbProgressResult) => {
       if (!active) return;
+      if (progress.status === "pending") {
+        setStagedInstruction(progress.instruction);
+        return;
+      }
       if (progress.status !== "continuation") {
         if (progress.status !== "no-follow-up") setStagedInstruction(progress.instruction);
         setGuideDone(true);
@@ -602,12 +612,12 @@ export default function App({ mode = "game" }: { mode?: "game" | "practice" } = 
           setGuideDone(true);
         });
     } else {
-      applyProgress(resolveOqbProgress({ selectedCandidate, query }));
+      applyProgress(resolveOqbProgress({ selectedCandidate, query, run: current.run }));
     }
     return () => { active = false; };
   }, [revision, selectedCandidate, guideDone]);
 
-  const setupShadowAutoHidden = selected
+  const setupShadowAutoHidden = selected && !twoLinePc
     ? shouldAutoHideSetupShadow(state.board, selected, state.run.piecesLockedSinceLastPc)
     : false;
   const liveSolveShadowVisible = showSolveShadow
@@ -615,9 +625,9 @@ export default function App({ mode = "game" }: { mode?: "game" | "practice" } = 
     && liveSolveOption !== null
     && shouldShowLiveSolveShadow(liveSolveView.calculatedLinesSinceLastPc, state.run.linesSinceLastPc);
   const effectiveSetupShadowAutoHidden = setupShadowAutoHidden && !liveSolveShadowVisible;
-  const boardShadow = liveSolveShadowVisible ? liveSolveOption!.shadow : selected;
+  const boardShadow = liveSolveShadowVisible ? liveSolveOption!.shadow : twoLinePc ? null : selected;
   const setupShadowVisible = liveSolveShadowVisible
-    || showSetupShadow && !guideDone && !effectiveSetupShadowAutoHidden;
+    || !twoLinePc && showSetupShadow && !guideDone && !effectiveSetupShadowAutoHidden;
 
   useEffect(() => {
     if (!canvas.current) return;
@@ -788,8 +798,8 @@ export default function App({ mode = "game" }: { mode?: "game" | "practice" } = 
         </div>
         {guideTab === "setup" ? <div className="guide-tab-content" role="tabpanel" aria-label="Setup guide">
         <div className="guide-heading">
-          <div><span>{selected ? `${selected.placements.length}P` : "SETUP"}</span><h2>{guideDone ? "Solve Phase" : selectedCandidate ? setupOptionLabel(selectedCandidate) : recommendationLoading ? "Loading…" : recommendationError ? "Recommendation Error" : "No Suggestion"}</h2></div>
-          <div className="guide-heading-actions">
+          <div><span>{twoLinePc ? "2L REFERENCE" : selected ? `${selected.placements.length}P` : "SETUP"}</span><h2>{guideDone ? "Solve Phase" : selectedCandidate ? setupOptionLabel(selectedCandidate) : recommendationLoading ? "Loading…" : recommendationError ? "Recommendation Error" : twoLineCandidates.length ? "Choose a 2L Setup" : "No Suggestion"}</h2></div>
+          {!twoLinePc && <div className="guide-heading-actions">
             <button
               type="button"
               className={`setup-shadow-toggle ${showSetupShadow ? "enabled" : ""} ${effectiveSetupShadowAutoHidden && showSetupShadow ? "auto-hidden" : ""}`}
@@ -801,14 +811,15 @@ export default function App({ mode = "game" }: { mode?: "game" | "practice" } = 
               <span className="setup-shadow-toggle-label">SETUP SHADOW</span>
               <strong className="setup-shadow-toggle-state">{effectiveSetupShadowAutoHidden && showSetupShadow ? "AUTO OFF" : showSetupShadow ? "ON" : "OFF"}</strong>
             </button>
-          </div>
+          </div>}
         </div>
         {recommendationError && <div className="recommendation-error" role="alert"><span>{candidates.length > 0 ? "Some additional recommendations could not be loaded." : "Setup recommendations could not be loaded."}</span><button type="button" onClick={() => setRecommendationRetryNonce((value) => value + 1)}>Retry</button></div>}
         {selected ? <>
           <SetupPreview setup={selected} />
-          <p className="setup-meta">{setupRateMetrics(selected).map(({ label, value }) => `${label} ${value}`).join(" · ")}</p>
+          {twoLinePc ? twoLinePc.probabilityPercent !== undefined && <p className="setup-meta">2L {twoLinePc.probabilityPercent}%</p>
+            : <p className="setup-meta">{setupRateMetrics(selected).map(({ label, value }) => `${label} ${value}`).join(" · ")}</p>}
           {stagedInstruction && <p className="policy-note">{stagedInstruction}</p>}
-        </> : <p className="empty-copy">{recommendationLoading
+        </> : (!twoLineCandidates.length || recommendationLoading || recommendationError) && <p className="empty-copy">{recommendationLoading
           ? "Reading the PC-start queue and finding buildable setups…"
           : recommendationError
           ? "Recommendation loading failed. Free practice continues."
@@ -818,7 +829,7 @@ export default function App({ mode = "game" }: { mode?: "game" | "practice" } = 
             ? `Cycle ${state.run.cycle} setup data has been promoted but is not yet linked to the recommendation engine. Free practice continues.`
             : `Cycle ${state.run.cycle} setup data is not yet registered. Free practice continues.`}</p>}
 
-        {showCategorizedCandidates && candidates.length > 0
+        {showCategorizedCandidates && ordinaryCandidates.length > 0
           ? <div className="candidate-list candidate-sections">{candidateSections.map((section) => <section className="candidate-group" key={section.label}>
               <h3><span>{section.label}</span><small>{section.candidates.length}</small></h3>
               {section.candidates.length > 0
@@ -831,8 +842,10 @@ export default function App({ mode = "game" }: { mode?: "game" | "practice" } = 
                   : <p className="candidate-empty">No QB setup for this queue</p>}
               </div>}
             </section>)}</div>
-          : candidates.length > 1 && <div className="candidate-list"><h3>{candidates.length} Candidates</h3>{candidates.map((candidate) =>
+          : (ordinaryCandidates.length > 1 || (twoLinePc && ordinaryCandidates.length > 0)) && <div className="candidate-list"><h3>{ordinaryCandidates.length} Candidates</h3>{ordinaryCandidates.map((candidate) =>
               <button key={candidate.setup.id} type="button" className={selectedId === candidate.setup.id ? "selected" : ""} onClick={() => { setSelectedId(candidate.setup.id); setGuideDone(false); setStagedInstruction(undefined); }}>{setupOptionLabel(candidate)}</button>)}</div>}
+        {twoLineCandidates.length > 0 && <div className="candidate-list"><h3>2L Setups</h3>{twoLineCandidates.map((candidate) =>
+          <button key={candidate.setup.id} type="button" className={selectedId === candidate.setup.id ? "selected" : ""} onClick={() => { setSelectedId(candidate.setup.id); setGuideDone(false); setStagedInstruction(undefined); }}>{setupOptionLabel(candidate)}</button>)}</div>}
         {!practiceMode && <form className="queue-jump-panel" onSubmit={jumpToQueue}>
           <label>QUEUE JUMP<input value={queueJumpInput} maxLength={20} placeholder="TS or TOSIZ" onChange={(event) => setQueueJumpInput(event.target.value.toUpperCase())} /></label>
           <button type="submit">Go</button>

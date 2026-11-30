@@ -23,7 +23,11 @@ describe("queue and class input", () => {
   });
   it("accepts a PC# 2 class with one duplicated pair in source notation", () => {
     expect(parseDictionarySearch(2, "tiio")).toEqual({ kind: "class", pc: 2, pieces: ["T", "I", "I", "O"], value: "IITO" });
-    expect(() => parseDictionarySearch(4, "TTOSZ")).toThrow();
+  });
+  it("accepts only a single duplicated pair in a PC# 4 class", () => {
+    expect(parseDictionarySearch(4, "sltjt")).toEqual({ kind: "class", pc: 4, pieces: ["S", "L", "T", "J", "T"], value: "TTLJS" });
+    expect(() => parseDictionarySearch(4, "TTOOS")).toThrow();
+    expect(() => parseDictionarySearch(4, "TTTOS")).toThrow();
   });
   it("validates class size against the selected PC number", () => {
     expect(() => parseDictionarySearch(4, "NO I")).toThrow("5 distinct");

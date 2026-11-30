@@ -54,7 +54,7 @@ const cycle2Duplicate: CycleRecipe = {
       tier: "duplicate",
       from: { kind: "cycle2-duplicate", route: "class" },
       select: "specific-else-fallback",
-      finalize: [{ op: "rank-cycle2-duplicate" }],
+      finalize: [{ op: "rank-duplicate" }],
     },
     { emit: "primary", tiers: ["duplicate"], complete: true },
   ],
@@ -86,9 +86,30 @@ const cycle3: CycleRecipe = {
   ],
 };
 
+const cycle4Duplicate: CycleRecipe = {
+  view: queueViewFor,
+  steps: [
+    {
+      tier: "duplicate",
+      from: { kind: "cycle4-duplicate", route: "class" },
+      select: "all-buildable",
+      finalize: [{ op: "rank-duplicate" }],
+    },
+    {
+      tier: "two-line-pc",
+      from: { kind: "cycle4-duplicate", route: "class" },
+      family: "two-line-pc",
+      select: "all-buildable",
+      finalize: [sort],
+    },
+    { emit: "primary", tiers: ["duplicate", "two-line-pc"], complete: true, autoSelectOnly: true },
+  ],
+};
+
 const cycle4: CycleRecipe = {
   view: classifiedView,
   steps: [
+    { named: "cycle4-duplicate", recipe: cycle4Duplicate },
     { tier: "standard", from: { kind: "structured", route: "class-or-none" }, select: "all-buildable", finalize: [sort, slice8] },
     {
       tier: "oqb",

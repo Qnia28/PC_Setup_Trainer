@@ -8,6 +8,7 @@ import {
 import { isMirroredRuntimeVariant } from "../core/setupIdentity";
 import { canonicalLabeledMirrorGeometryKey } from "../logicalGrouping";
 import type { PolicyEvaluation } from "../policy";
+import type { Cycle4DuplicateTwoLinePc } from "../policy/schema/cycle4Duplicate";
 import type { SetupCandidate, SetupQuery } from "../query";
 import {
   findBuildPlan,
@@ -18,6 +19,7 @@ import {
 } from "../reachability";
 import type { RecommendationSourceIdentity } from "../registry/types";
 import { isSolutionShadowSetup, type SetupVariant } from "../schema";
+import { searchCycle4TwoLine } from "./cycle4TwoLineSearch";
 
 export interface RecommendationCatalogSearch {
   catalog: readonly SetupVariant[];
@@ -25,6 +27,7 @@ export interface RecommendationCatalogSearch {
   /** Present for a policy even when it has no annotation for this geometry. */
   annotate?: (setup: SetupVariant) => PolicyEvaluation | null;
   placeableNextCount?: number;
+  cycle4TwoLinePc?: Cycle4DuplicateTwoLinePc;
   candidateLimit?: number;
   scoreForSetup?: (setup: SetupVariant) => readonly number[];
   setupCycle?: number;
@@ -32,12 +35,14 @@ export interface RecommendationCatalogSearch {
 }
 
 export function searchCatalog(search: RecommendationCatalogSearch): SetupCandidate[] {
-  const { query, placeableNextCount } = search;
+  const { query, placeableNextCount, cycle4TwoLinePc } = search;
   const prepared = prepareCatalogQuery(search);
   const cache: ReachabilityCache = new Map();
   for (const entry of prepared.rankedSetups) {
     if (!prepared.shouldSearch(entry.setup)) continue;
-    const plan = findBuildPlan(
+    const plan = cycle4TwoLinePc ? drainTwoLineSearch(searchCycle4TwoLine(
+      entry.setup, query, placeableNextCount!, cycle4TwoLinePc,
+    )) : findBuildPlan(
       entry.setup, query.board, query.active, query.hold, query.next,
       query.holdAvailable ?? true, placeableNextCount, cache,
     );
@@ -50,18 +55,38 @@ export async function searchCatalogCooperative(
   search: RecommendationCatalogSearch,
   control: CooperativeSearchControl,
 ): Promise<SetupCandidate[]> {
-  const { query, placeableNextCount } = search;
+  const { query, placeableNextCount, cycle4TwoLinePc } = search;
   const prepared = prepareCatalogQuery(search);
   const cache: ReachabilityCache = new Map();
   for (const entry of prepared.rankedSetups) {
     if (!prepared.shouldSearch(entry.setup)) continue;
-    const plan = await findBuildPlanCooperative(
+    const plan = cycle4TwoLinePc ? await drainTwoLineSearchCooperatively(searchCycle4TwoLine(
+      entry.setup, query, placeableNextCount!, cycle4TwoLinePc,
+    ), control) : await findBuildPlanCooperative(
       entry.setup, query.board, query.active, query.hold, query.next,
       query.holdAvailable ?? true, placeableNextCount, cache, control,
     );
     if (plan && prepared.recordBuildable(entry, plan)) break;
   }
   return prepared.finish();
+}
+
+function drainTwoLineSearch(search: Generator<void, BuildPlan | null>): BuildPlan | null {
+  let step = search.next();
+  while (!step.done) step = search.next();
+  return step.value;
+}
+
+async function drainTwoLineSearchCooperatively(
+  search: Generator<void, BuildPlan | null>, control: CooperativeSearchControl,
+): Promise<BuildPlan | null> {
+  let step = search.next();
+  while (!step.done) {
+    const pause = control.onNode();
+    if (pause) await pause;
+    step = search.next();
+  }
+  return step.value;
 }
 
 interface RankedCatalogSetup {

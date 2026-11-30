@@ -58,7 +58,7 @@ export interface DictionaryEntry {
   title: string;
   source: string;
   dataCycle: number;
-  kind: "General" | "QB" | "OQB";
+  kind: "General" | "QB" | "OQB" | "2L";
   forms: SetupVariant[];
   conditions: string[];
   branches: DictionaryBranch[];
@@ -93,7 +93,9 @@ export function searchedEntries(entries: DictionaryEntry[], candidates: SetupCan
     const matches = entries.filter(entry => entry.forms.some(form => canonicalId(form) === id));
     // PC# 8 shares the runtime cycle with PC# 1, but not its dictionary page.
     if (!matches.length) continue;
-    const exact = matches.filter(entry => entry.planId && candidate.policy?.ruleId?.replace(/--mirror$/, "") === entry.planId.replace(/--mirror$/, ""));
+    const ruleId = candidate.policy?.ruleId;
+    const entryId = candidate.cycle4DuplicateOqb ? ruleId?.split(":")[1] : ruleId;
+    const exact = matches.filter(entry => entry.planId && entryId?.replace(/--mirror$/, "") === entry.planId.replace(/--mirror$/, ""));
     const entry = exact[0] ?? matches.find(entry => !entry.planId);
     // A valid runtime-derived form may not be a standalone source record.
     const key = entry?.key ?? `${candidate.setup.cycle}:${id}:${candidate.policy?.ruleId ?? ""}`;

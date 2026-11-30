@@ -20,6 +20,9 @@ import { convertCycle1AdvancedQb } from "../policy/convert/cycle1AdvancedQb";
 import {
   convertCycle2Duplicate, cycle2DuplicateTargetId, projectCycle2DuplicateCatalog,
 } from "../policy/convert/cycle2Duplicate";
+import {
+  convertCycle4Duplicate, cycle4DuplicateTargetId, projectCycle4DuplicateCatalog, type Cycle4DuplicateSelectionEntry,
+} from "../policy/convert/cycle4Duplicate";
 import { convertCycle4NoSzOqb } from "../policy/convert/cycle4NoSzOqb";
 import { convertCycle5Advanced } from "../policy/convert/cycle5Advanced";
 import { convertCycle7Advanced4p } from "../policy/convert/cycle7Advanced4p";
@@ -38,6 +41,7 @@ import type {
   StructuredSelection,
 } from "../policy/selectionIr";
 import type { SetupCandidate } from "../query";
+import { cycle4TwoLineDestination, recommendationSetupLabel } from "../recommendationLabel";
 import { catalogForBundle } from "../registry/projection";
 import type { BundleOf, BundleRegistry } from "../registry/types";
 import { expandBoxSetups } from "../rotation";
@@ -58,6 +62,7 @@ export function adaptRegistry(registry: BundleRegistry): RecipeRegistry {
     if (bundle.kind === "cycle1-advanced-qb") return [adaptCycle1AdvancedQb(bundle)];
     if (bundle.kind === "cycle2-qb") return [adaptCycle2Qb(bundle)];
     if (bundle.kind === "cycle2-duplicate") return [adaptCycle2Duplicate(bundle)];
+    if (bundle.kind === "cycle4-duplicate") return [adaptCycle4Duplicate(bundle)];
     if (bundle.kind === "cycle4-no-sz-oqb") return [adaptCycle4Oqb(bundle)];
     if (bundle.kind === "cycle5-advanced") return [adaptCycle5Advanced(bundle)];
     if (bundle.kind === "cycle7-qb") return [adaptCycle7Qb(bundle)];
@@ -355,6 +360,118 @@ function decorateCycle2Duplicate(
   };
 }
 
+type Cycle4DuplicateTarget = Cycle4DuplicateSelectionEntry["alternatives"][number]["targets"][number];
+
+function adaptCycle4Duplicate(bundle: BundleOf<"cycle4-duplicate">): RecipeBundle {
+  let compiled: ReturnType<typeof compileCycle4Duplicate> | undefined;
+  return {
+    ...bundle,
+    prepare: (context, family) => {
+      const { ir, setups, constraints } = compiled ??= compileCycle4Duplicate(bundle);
+      if (family === "two-line-pc") return prepareCycle4TwoLine(context, ir.entries, setups);
+      const { query, view: { classKey, build, windows } } = context;
+      const catalog = new Set<SetupVariant>();
+      const matches: TierMatch[] = [];
+      const targets = new Map<TierMatch, Cycle4DuplicateTarget>();
+      for (const entry of ir.entries) {
+        for (const { when, targets: paths } of entry.alternatives) {
+          for (const target of paths) {
+            if (target.family === "two-line-pc"
+              || evaluateCondition(when, windows, { reflect: target.queueBasis.direction === "reflected" }) !== "matched") continue;
+            const setup = setups.get(cycle4DuplicateTargetId(target))!;
+            const constraint = constraints.get(entry.id);
+            if (constraint
+              ? classKey !== constraint.exactPoolSignature
+                || !fitsPieceMultiset([...setup.pieceSignature, constraint.requiredSavedPiece], build.pieces)
+              : !fitsPieceMultiset(setup.pieceSignature, build.pieces)) continue;
+            const match: TierMatch = {
+              setupId: setup.id, entry, rank: Number(target.solveRate === undefined),
+              requiresUnbuildableSetupIds: entry.initialEligibility?.requiresUnbuildableSetupIds,
+            };
+            catalog.add(setup);
+            matches.push(match);
+            targets.set(match, target);
+          }
+        }
+      }
+      if (!catalog.size) return [];
+      return [{
+        search: {
+          catalog: [...catalog],
+          query: { ...query, next: [...build.searchNext], includeAllForms: true },
+          placeableNextCount: build.placeableNextCount,
+        },
+        matches: matches.sort((a, b) => a.rank - b.rank || a.entry.sourceOrder - b.entry.sourceOrder),
+        decorate: (candidate, match) => decorateCycle4Duplicate(
+          candidate, match!, targets.get(match!)!, classKey!, build.placeableNextCount,
+        ),
+      }];
+    },
+  };
+}
+
+function prepareCycle4TwoLine(
+  { query, view: { build, windows } }: TierContext,
+  entries: readonly Cycle4DuplicateSelectionEntry[],
+  setups: ReadonlyMap<string, SetupVariant>,
+): TierSearch[] {
+  return entries.flatMap(({ id, sourceOrder, alternatives: [{ when, targets: [target] }] }) => {
+    const plan = target.annotate.cycle4TwoLinePc;
+    if (target.family !== "two-line-pc" || !plan
+      || evaluateCondition(when, windows, { reflect: target.queueBasis.direction === "reflected" }) !== "matched") return [];
+    const setup = setups.get(cycle4DuplicateTargetId(target))!;
+    const destination = cycle4TwoLineDestination(plan);
+    const additional = target.search?.kind === "extend-placeable-next" ? target.search.additional : 0;
+    return [{
+      search: {
+        catalog: [setup], query: { ...query, next: [...build.searchNext] },
+        placeableNextCount: build.placeableNextCount + additional, cycle4TwoLinePc: plan,
+      },
+      decorate: (candidate: SetupCandidate) => ({
+        ...candidate,
+        cycle4TwoLinePc: plan,
+        recommendationLabel: `${recommendationSetupLabel(setup.displayName)} · ${destination}`,
+        autoSelect: false,
+        policy: { ruleId: id, branchId: "initial", preferred: false },
+        score: [sourceOrder],
+        reasons: [destination, ...candidate.reasons],
+      }),
+    }];
+  });
+}
+
+function compileCycle4Duplicate(bundle: BundleOf<"cycle4-duplicate">) {
+  const ir = convertCycle4Duplicate(bundle);
+  // The catalog's geometry-level rate must not reach the search's reasons before rule selection.
+  const setups = new Map(projectCycle4DuplicateCatalog(bundle, ir).map((setup) =>
+    [setup.id, { ...setup, solveRate: undefined }] as const));
+  const constraints = new Map(ir.structured?.buildConstraints?.map((constraint) => [constraint.id, constraint]));
+  return { ir, setups, constraints };
+}
+
+function decorateCycle4Duplicate(
+  candidate: SetupCandidate, { entry }: TierMatch, { solveRate, annotate }: Cycle4DuplicateTarget, pool: string,
+  startPlaceableNextCount: number,
+): SetupCandidate {
+  const { conditionLabel, sourceRecommended, computedSolveRate } = annotate;
+  const { then } = entry;
+  return {
+    ...candidate,
+    setup: { ...candidate.setup, solveRate },
+    score: [Number(solveRate === undefined), -(solveRate ?? 0), sourceRecommended ? 0 : 1,
+      candidate.setup.difficulty, entry.sourceOrder],
+    reasons: [
+      `${pool} duplicate Cycle 4${conditionLabel ? ` · ${conditionLabel}` : ""}`,
+      ...(then ? ["Build the opener, then read the following three pieces after one placement."] : []),
+      ...candidate.reasons,
+      ...(solveRate === undefined ? [] : [`${computedSolveRate ? "SFinder-computed" : "Documented"} PC rate: ${solveRate}%.`]),
+    ],
+    policy: { ruleId: then?.id ?? entry.id, branchId: then ? "precondition" : "initial", preferred: true },
+    ...(then && { cycle4DuplicateOqb: { startPlaceableNextCount } }),
+    qbCondition: conditionLabel,
+  };
+}
+
 function cycle3InitialCatalog(
   catalog: readonly SetupVariant[],
   structured: StructuredSelection | undefined,
@@ -531,7 +648,7 @@ function bindsCycle5Target(setup: SetupVariant, target: SelectionTargetPath) {
 
 function decorateCycle5Advanced(
   candidate: SetupCandidate,
-  entry: SelectionEntry,
+  entry: Pick<TierMatch["entry"], "id" | "then" | "annotate">,
   pattern: Cycle5Pattern,
   classPieces: readonly Piece[],
   reflect: boolean,
@@ -751,7 +868,7 @@ function adaptCycle7Advanced4p(bundle: BundleOf<"cycle7-advanced-4p">): RecipeBu
 
 type Cycle8Bundle = BundleOf<"cycle8-iox" | "cycle8-ljx" | "cycle8-tx">;
 type ReplacementClass = `${Piece}>${Piece}`;
-type Cycle8Path = TierMatch & { target: SelectionTargetPath };
+type Cycle8Path = TierMatch & { entry: SelectionEntry; target: SelectionTargetPath };
 
 function adaptCycle8(bundle: Cycle8Bundle, compile: () => SelectionPolicy): RecipeBundle {
   let ir: SelectionPolicy | undefined;

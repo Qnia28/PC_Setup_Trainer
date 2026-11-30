@@ -1,4 +1,15 @@
 import manifest from "../../../setups/catalog-manifest.json";
+import cycle4DuplicateClassIndex from "../../../setups/cycle-4-duplicate-class-index.json";
+import cycle4DuplicateIPolicy from "../../../setups/cycle-4-duplicate-i-policy.json";
+import cycle4DuplicateISetups from "../../../setups/cycle-4-duplicate-i-setups.json";
+import cycle4DuplicateLjPolicy from "../../../setups/cycle-4-duplicate-lj-policy.json";
+import cycle4DuplicateLjSetups from "../../../setups/cycle-4-duplicate-lj-setups.json";
+import cycle4DuplicateOPolicy from "../../../setups/cycle-4-duplicate-o-policy.json";
+import cycle4DuplicateOSetups from "../../../setups/cycle-4-duplicate-o-setups.json";
+import cycle4DuplicateSzPolicy from "../../../setups/cycle-4-duplicate-sz-policy.json";
+import cycle4DuplicateSzSetups from "../../../setups/cycle-4-duplicate-sz-setups.json";
+import cycle4DuplicateTPolicy from "../../../setups/cycle-4-duplicate-t-policy.json";
+import cycle4DuplicateTSetups from "../../../setups/cycle-4-duplicate-t-setups.json";
 import noIQb from "../../../setups/QB/cycle-6-no-i-qb-setups.json";
 import noIQbPolicy from "../../../setups/QB/cycle-6-no-i-qb-policy.json";
 import noLjQb from "../../../setups/QB/cycle-6-no-lj-qb-setups.json";
@@ -30,6 +41,7 @@ import { cycle8TxRegistryEntry } from "../cycle8TxCatalog";
 import type { StructuredSetupPolicy } from "../policy";
 import type { SetupVariant } from "../schema";
 import { promotedCycle2DuplicateEntries } from "./cycle2Duplicate";
+import { promotedCycle4DuplicateEntries } from "./cycle4Duplicate";
 import type { BundleClassRoute, BundleOf, BundleRegistry } from "./types";
 
 const { cycles } = manifest;
@@ -84,6 +96,19 @@ export function promotedRegistry(): BundleRegistry {
     ...cycle4ClassDescriptors.map(({ missingPieces, sourceDirection, sourceFileClass }) =>
       structured(4, cycles[4].classFiles[sourceFileClass as keyof typeof cycles[4]["classFiles"]],
         setupsForCycle4Class(missingPieces), undefined, { classKey: cycle4PiecePairKey(missingPieces), sourceDirection })),
+    ...promotedCycle4DuplicateEntries(cycles[4], {
+      "cycle-4-duplicate-class-index.json": cycle4DuplicateClassIndex,
+      "cycle-4-duplicate-i-policy.json": cycle4DuplicateIPolicy,
+      "cycle-4-duplicate-i-setups.json": cycle4DuplicateISetups,
+      "cycle-4-duplicate-lj-policy.json": cycle4DuplicateLjPolicy,
+      "cycle-4-duplicate-lj-setups.json": cycle4DuplicateLjSetups,
+      "cycle-4-duplicate-o-policy.json": cycle4DuplicateOPolicy,
+      "cycle-4-duplicate-o-setups.json": cycle4DuplicateOSetups,
+      "cycle-4-duplicate-sz-policy.json": cycle4DuplicateSzPolicy,
+      "cycle-4-duplicate-sz-setups.json": cycle4DuplicateSzSetups,
+      "cycle-4-duplicate-t-policy.json": cycle4DuplicateTPolicy,
+      "cycle-4-duplicate-t-setups.json": cycle4DuplicateTSetups,
+    }),
     cycle4NoSzOqbRegistryEntry,
     ...cycle5ClassDescriptors.map(({ firstBagPieces, sourceDirection, sourceFileClass }) =>
       structured(5, cycles[5].classFiles[sourceFileClass as keyof typeof cycles[5]["classFiles"]],
@@ -109,6 +134,9 @@ export function promotedRegistry(): BundleRegistry {
 /** A file can represent two class routes. Explicit selection changes activation, not projection. */
 export function selectPromotedFile(path: string, bundleId = `promoted:${path}`): BundleRegistry {
   return promotedRegistry().filter((bundle) => bundle.sourcePath === path)
-    .map((bundle) => ({ ...bundle, bundleId, active: bundle.kind !== "cycle2-duplicate" || bundle.policy.reviewStatus === "reviewed",
-      reportSource: true }));
+    .map((bundle) => ({
+      ...bundle, bundleId, reportSource: true,
+      active: bundle.kind === "cycle2-duplicate" || bundle.kind === "cycle4-duplicate"
+        ? bundle.policy.reviewStatus === "reviewed" : true,
+    }));
 }

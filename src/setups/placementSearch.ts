@@ -1,5 +1,5 @@
 import { localCells, sortedCellKey, spawnPiece } from "../engine/pieces";
-import { BOARD_WIDTH, ORIENTATIONS, type Board, type Cell, type Piece } from "../engine/types";
+import { BOARD_WIDTH, ORIENTATIONS, type ActivePiece, type Board, type Cell, type Piece } from "../engine/types";
 import { kickCandidates, nextOrientation } from "../rules/rotation";
 import type { TargetPlacement } from "./schema";
 
@@ -47,7 +47,7 @@ export class PlacementSearch {
   private head = 0;
   private tail = 0;
 
-  constructor(board: Board, piece: Piece) {
+  constructor(board: Board, private readonly piece: Piece) {
     let geometry = pieces.get(piece);
     if (!geometry) {
       geometry = compilePiece(piece);
@@ -122,6 +122,16 @@ export class PlacementSearch {
 
   reached(targets: readonly number[]): boolean {
     return targets.some((id) => this.visited[id] !== 0);
+  }
+
+  reachedPlacement(targets: readonly number[]): ActivePiece | undefined {
+    const id = targets.find((target) => this.visited[target] !== 0);
+    if (id === undefined) return;
+    const position = id % this.plane;
+    return {
+      piece: this.piece, orientation: ORIENTATIONS[Math.floor(id / this.plane)],
+      x: position % STRIDE - PADDING, y: Math.floor(position / STRIDE) - PADDING,
+    };
   }
 
   get exhausted(): boolean { return this.head === this.tail; }

@@ -1,0 +1,2554 @@
+{
+  "id": "pcinfokorea-cycle-4-duplicate-t-v1",
+  "schemaVersion": 3,
+  "cycle": 4,
+  "classId": "t",
+  "reviewStatus": "reviewed",
+  "entries": [
+    {
+      "id": "cycle4-duplicate-t-rule-001-f000",
+      "sourceOrder": 1,
+      "classKey": "ILOTT",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-001-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-002-f000",
+      "sourceOrder": 2,
+      "classKey": "IOSTT",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-002-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-003-f000",
+      "sourceOrder": 3,
+      "classKey": "IOSTT",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-003-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-004-f000",
+      "sourceOrder": 4,
+      "classKey": "IOSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-004-f000",
+      "transform": "identity",
+      "when": {
+        "op": "prefix-in",
+        "window": {
+          "base": "following-bag",
+          "length": 2
+        },
+        "values": [
+          "OT",
+          "ST",
+          "TO",
+          "TS",
+          "TZ",
+          "ZT"
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-002-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-005-f000",
+      "sourceOrder": 5,
+      "classKey": "IOSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-005-f000",
+      "transform": "identity",
+      "when": {
+        "op": "prefix-in",
+        "window": {
+          "base": "following-bag",
+          "length": 2
+        },
+        "values": [
+          "IT",
+          "TI"
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-002-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-006-f000",
+      "sourceOrder": 6,
+      "classKey": "IOSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-003-f000",
+      "transform": "identity",
+      "when": {
+        "op": "prefix-in",
+        "window": {
+          "base": "following-bag",
+          "length": 2
+        },
+        "values": [
+          "IS",
+          "SI"
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-002-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-007-f000",
+      "sourceOrder": 7,
+      "classKey": "IOSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-007-f000",
+      "transform": "identity",
+      "when": {
+        "op": "prefix-in",
+        "window": {
+          "base": "following-bag",
+          "length": 2
+        },
+        "values": [
+          "IZ",
+          "ZI"
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-002-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-008-f000",
+      "sourceOrder": 8,
+      "classKey": "IOSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-007-f000",
+      "transform": "identity",
+      "when": {
+        "op": "any",
+        "of": [
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 1
+            },
+            "values": [
+              "J",
+              "L"
+            ]
+          },
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 2
+            },
+            "values": [
+              "IJ",
+              "IL",
+              "IO",
+              "OI",
+              "OJ",
+              "OL",
+              "OS",
+              "OZ",
+              "SJ",
+              "SL",
+              "SO",
+              "SZ",
+              "TJ",
+              "TL",
+              "ZJ",
+              "ZL",
+              "ZO",
+              "ZS"
+            ]
+          }
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-002-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-008-f001",
+      "sourceOrder": 8,
+      "classKey": "IOSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-003-f000",
+      "transform": "identity",
+      "when": {
+        "op": "any",
+        "of": [
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 1
+            },
+            "values": [
+              "J",
+              "L"
+            ]
+          },
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 2
+            },
+            "values": [
+              "IJ",
+              "IL",
+              "IO",
+              "OI",
+              "OJ",
+              "OL",
+              "OS",
+              "OZ",
+              "SJ",
+              "SL",
+              "SO",
+              "SZ",
+              "TJ",
+              "TL",
+              "ZJ",
+              "ZL",
+              "ZO",
+              "ZS"
+            ]
+          }
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-002-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-009-f000",
+      "sourceOrder": 9,
+      "classKey": "JLOTT",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-009-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-009-f001",
+      "sourceOrder": 9,
+      "classKey": "JLOTT",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-009-f000",
+      "transform": "mirror-x"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-010-f000",
+      "sourceOrder": 10,
+      "classKey": "JLOTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-010-f000",
+      "transform": "identity",
+      "when": {
+        "op": "prefix-in",
+        "window": {
+          "base": "following-bag",
+          "length": 2
+        },
+        "values": [
+          "LT",
+          "OZ",
+          "TL",
+          "ZO"
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-009-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-011-f000",
+      "sourceOrder": 11,
+      "classKey": "JLOTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-011-f000",
+      "transform": "identity",
+      "when": {
+        "op": "prefix-in",
+        "window": {
+          "base": "following-bag",
+          "length": 2
+        },
+        "values": [
+          "JT",
+          "OS",
+          "SO",
+          "TJ"
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-009-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-012-f000",
+      "sourceOrder": 12,
+      "classKey": "JLOTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-012-f000",
+      "transform": "identity",
+      "when": {
+        "op": "any",
+        "of": [
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 1
+            },
+            "values": [
+              "I"
+            ]
+          },
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 2
+            },
+            "values": [
+              "JI",
+              "JL",
+              "JO",
+              "JS",
+              "JZ",
+              "LI",
+              "LJ",
+              "LO",
+              "LS",
+              "LZ",
+              "OI",
+              "OJ",
+              "OL",
+              "OT",
+              "SI",
+              "SJ",
+              "SL",
+              "ST",
+              "SZ",
+              "TI",
+              "TO",
+              "TS",
+              "TZ",
+              "ZI",
+              "ZJ",
+              "ZL",
+              "ZS",
+              "ZT"
+            ]
+          }
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-009-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-012-f001",
+      "sourceOrder": 12,
+      "classKey": "JLOTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-012-f000",
+      "transform": "mirror-x",
+      "when": {
+        "op": "any",
+        "of": [
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 1
+            },
+            "values": [
+              "I"
+            ]
+          },
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 2
+            },
+            "values": [
+              "JI",
+              "JL",
+              "JO",
+              "JS",
+              "JZ",
+              "LI",
+              "LJ",
+              "LO",
+              "LS",
+              "LZ",
+              "OI",
+              "OJ",
+              "OL",
+              "OT",
+              "SI",
+              "SJ",
+              "SL",
+              "ST",
+              "SZ",
+              "TI",
+              "TO",
+              "TS",
+              "TZ",
+              "ZI",
+              "ZJ",
+              "ZL",
+              "ZS",
+              "ZT"
+            ]
+          }
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-009-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-013-f000",
+      "sourceOrder": 13,
+      "classKey": "LOSTT",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-013-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-014-f000",
+      "sourceOrder": 14,
+      "classKey": "LOTTZ",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-014-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-015-f000",
+      "sourceOrder": 15,
+      "classKey": "OSTTZ",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-015-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-015-f001",
+      "sourceOrder": 15,
+      "classKey": "OSTTZ",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-015-f000",
+      "transform": "mirror-x"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-016-f000",
+      "sourceOrder": 16,
+      "classKey": "IJLTT",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-011-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-016-f001",
+      "sourceOrder": 16,
+      "classKey": "IJLTT",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-011-f000",
+      "transform": "mirror-x"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-017-f000",
+      "sourceOrder": 17,
+      "classKey": "IJLTT",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-017-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-017-f001",
+      "sourceOrder": 17,
+      "classKey": "IJLTT",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-017-f000",
+      "transform": "mirror-x"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-018-f000",
+      "sourceOrder": 18,
+      "classKey": "ILSTT",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-018-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-019-f000",
+      "sourceOrder": 19,
+      "classKey": "ILSTT",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-019-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-020-f000",
+      "sourceOrder": 20,
+      "classKey": "ILSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-020-f000",
+      "transform": "identity",
+      "when": {
+        "op": "prefix-in",
+        "window": {
+          "base": "following-bag",
+          "length": 2
+        },
+        "values": [
+          "OS",
+          "SO"
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-018-f000",
+        "cycle4-duplicate-t-019-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-021-f000",
+      "sourceOrder": 21,
+      "classKey": "ILSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-021-f000",
+      "transform": "identity",
+      "when": {
+        "op": "prefix-in",
+        "window": {
+          "base": "following-bag",
+          "length": 2
+        },
+        "values": [
+          "LT",
+          "TL"
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-018-f000",
+        "cycle4-duplicate-t-019-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-022-f000",
+      "sourceOrder": 22,
+      "classKey": "ILSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-022-f000",
+      "transform": "identity",
+      "when": {
+        "op": "any",
+        "of": [
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 1
+            },
+            "values": [
+              "I",
+              "J",
+              "Z"
+            ]
+          },
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 2
+            },
+            "values": [
+              "LI",
+              "LJ",
+              "LO",
+              "LS",
+              "LZ",
+              "OI",
+              "OJ",
+              "OL",
+              "OT",
+              "OZ",
+              "SI",
+              "SJ",
+              "SL",
+              "ST",
+              "SZ",
+              "TI",
+              "TJ",
+              "TO",
+              "TS",
+              "TZ"
+            ]
+          }
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-018-f000",
+        "cycle4-duplicate-t-019-f000"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-023-f000",
+      "sourceOrder": 23,
+      "classKey": "ILTTZ",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-023-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-023-f001",
+      "sourceOrder": 23,
+      "classKey": "ILTTZ",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-023-f001",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-024-f000",
+      "sourceOrder": 24,
+      "classKey": "ILTTZ",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-024-f000",
+      "transform": "identity",
+      "when": {
+        "op": "prefix-in",
+        "window": {
+          "base": "following-bag",
+          "length": 2
+        },
+        "values": [
+          "OS",
+          "SO",
+          "SZ",
+          "ZS"
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-023-f000",
+        "cycle4-duplicate-t-023-f001"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-025-f000",
+      "sourceOrder": 25,
+      "classKey": "ILTTZ",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-025-f000",
+      "transform": "identity",
+      "when": {
+        "op": "prefix-in",
+        "window": {
+          "base": "following-bag",
+          "length": 2
+        },
+        "values": [
+          "LO",
+          "LZ",
+          "OL",
+          "OZ",
+          "ZL",
+          "ZO"
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-023-f000",
+        "cycle4-duplicate-t-023-f001"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-026-f000",
+      "sourceOrder": 26,
+      "classKey": "ILTTZ",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-026-f000",
+      "transform": "identity",
+      "when": {
+        "op": "any",
+        "of": [
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 1
+            },
+            "values": [
+              "I",
+              "J",
+              "T"
+            ]
+          },
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 2
+            },
+            "values": [
+              "LI",
+              "LJ",
+              "LS",
+              "LT",
+              "OI",
+              "OJ",
+              "OT",
+              "SI",
+              "SJ",
+              "SL",
+              "ST",
+              "ZI",
+              "ZJ",
+              "ZT"
+            ]
+          }
+        ]
+      },
+      "requiresUnbuildableSetupIds": [
+        "cycle4-duplicate-t-023-f000",
+        "cycle4-duplicate-t-023-f001"
+      ]
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-027-f000",
+      "sourceOrder": 27,
+      "classKey": "ISTTZ",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-027-f000",
+      "transform": "identity",
+      "when": {
+        "op": "any",
+        "of": [
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 1
+            },
+            "values": [
+              "I",
+              "J",
+              "Z"
+            ]
+          },
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 2
+            },
+            "values": [
+              "LI",
+              "LJ",
+              "LO",
+              "LS",
+              "LZ",
+              "OI",
+              "OJ",
+              "OL",
+              "OT",
+              "OZ",
+              "SI",
+              "SJ",
+              "SL",
+              "ST",
+              "SZ",
+              "TI",
+              "TJ",
+              "TO",
+              "TS",
+              "TZ"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-027-f001",
+      "sourceOrder": 27,
+      "classKey": "ISTTZ",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-027-f000",
+      "transform": "mirror-x",
+      "when": {
+        "op": "any",
+        "of": [
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 1
+            },
+            "values": [
+              "I",
+              "L",
+              "S"
+            ]
+          },
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 2
+            },
+            "values": [
+              "JI",
+              "JL",
+              "JO",
+              "JS",
+              "JZ",
+              "OI",
+              "OJ",
+              "OL",
+              "OS",
+              "OT",
+              "TI",
+              "TL",
+              "TO",
+              "TS",
+              "TZ",
+              "ZI",
+              "ZJ",
+              "ZL",
+              "ZS",
+              "ZT"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-030-f000",
+      "sourceOrder": 30,
+      "classKey": "JLSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-030-f000",
+      "transform": "identity",
+      "when": {
+        "op": "all",
+        "of": [
+          {
+            "op": "before",
+            "window": {
+              "base": "current-pool-stream"
+            },
+            "a": "J",
+            "b": "S"
+          },
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 2
+            },
+            "values": [
+              "OT",
+              "TO"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-031-f000",
+      "sourceOrder": 31,
+      "classKey": "JLSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-031-f000",
+      "transform": "identity",
+      "when": {
+        "op": "all",
+        "of": [
+          {
+            "op": "before",
+            "window": {
+              "base": "current-pool-stream"
+            },
+            "a": "J",
+            "b": "S"
+          },
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 2
+            },
+            "values": [
+              "OS",
+              "OZ",
+              "SO",
+              "ZO"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-032-f000",
+      "sourceOrder": 32,
+      "classKey": "JLSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-032-f000",
+      "transform": "identity",
+      "when": {
+        "op": "all",
+        "of": [
+          {
+            "op": "before",
+            "window": {
+              "base": "current-pool-stream"
+            },
+            "a": "J",
+            "b": "S"
+          },
+          {
+            "op": "any",
+            "of": [
+              {
+                "op": "prefix-in",
+                "window": {
+                  "base": "following-bag",
+                  "length": 1
+                },
+                "values": [
+                  "I",
+                  "J",
+                  "L"
+                ]
+              },
+              {
+                "op": "prefix-in",
+                "window": {
+                  "base": "following-bag",
+                  "length": 2
+                },
+                "values": [
+                  "OI",
+                  "OJ",
+                  "OL",
+                  "SI",
+                  "SJ",
+                  "SL",
+                  "ST",
+                  "SZ",
+                  "TI",
+                  "TJ",
+                  "TL",
+                  "TS",
+                  "TZ",
+                  "ZI",
+                  "ZJ",
+                  "ZL",
+                  "ZS",
+                  "ZT"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-033-f000",
+      "sourceOrder": 33,
+      "classKey": "JLSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-033-f000",
+      "transform": "identity",
+      "when": {
+        "op": "all",
+        "of": [
+          {
+            "op": "before",
+            "window": {
+              "base": "current-pool-stream"
+            },
+            "a": "S",
+            "b": "J"
+          },
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 2
+            },
+            "values": [
+              "JT",
+              "TJ"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-034-f000",
+      "sourceOrder": 34,
+      "classKey": "JLSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-034-f000",
+      "transform": "identity",
+      "when": {
+        "op": "all",
+        "of": [
+          {
+            "op": "before",
+            "window": {
+              "base": "current-pool-stream"
+            },
+            "a": "S",
+            "b": "J"
+          },
+          {
+            "op": "prefix-in",
+            "window": {
+              "base": "following-bag",
+              "length": 2
+            },
+            "values": [
+              "OZ",
+              "ZO"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-035-f000",
+      "sourceOrder": 35,
+      "classKey": "JLSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-035-f000",
+      "transform": "identity",
+      "when": {
+        "op": "all",
+        "of": [
+          {
+            "op": "before",
+            "window": {
+              "base": "current-pool-stream"
+            },
+            "a": "S",
+            "b": "J"
+          },
+          {
+            "op": "any",
+            "of": [
+              {
+                "op": "prefix-in",
+                "window": {
+                  "base": "following-bag",
+                  "length": 1
+                },
+                "values": [
+                  "I",
+                  "L",
+                  "S"
+                ]
+              },
+              {
+                "op": "prefix-in",
+                "window": {
+                  "base": "following-bag",
+                  "length": 2
+                },
+                "values": [
+                  "JI",
+                  "JL",
+                  "JO",
+                  "JS",
+                  "JZ",
+                  "OI",
+                  "OJ",
+                  "OL",
+                  "OS",
+                  "OT",
+                  "TI",
+                  "TL",
+                  "TO",
+                  "TS",
+                  "TZ",
+                  "ZI",
+                  "ZJ",
+                  "ZL",
+                  "ZS",
+                  "ZT"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-035-f001",
+      "sourceOrder": 35,
+      "classKey": "JLSTT",
+      "kind": "qb",
+      "setupId": "cycle4-duplicate-t-035-f001",
+      "transform": "identity",
+      "when": {
+        "op": "all",
+        "of": [
+          {
+            "op": "before",
+            "window": {
+              "base": "current-pool-stream"
+            },
+            "a": "S",
+            "b": "J"
+          },
+          {
+            "op": "any",
+            "of": [
+              {
+                "op": "prefix-in",
+                "window": {
+                  "base": "following-bag",
+                  "length": 1
+                },
+                "values": [
+                  "I",
+                  "L",
+                  "S"
+                ]
+              },
+              {
+                "op": "prefix-in",
+                "window": {
+                  "base": "following-bag",
+                  "length": 2
+                },
+                "values": [
+                  "JI",
+                  "JL",
+                  "JO",
+                  "JS",
+                  "JZ",
+                  "OI",
+                  "OJ",
+                  "OL",
+                  "OS",
+                  "OT",
+                  "TI",
+                  "TL",
+                  "TO",
+                  "TS",
+                  "TZ",
+                  "ZI",
+                  "ZJ",
+                  "ZL",
+                  "ZS",
+                  "ZT"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "cycle4-duplicate-t-rule-036-f000",
+      "sourceOrder": 36,
+      "classKey": "LSTTZ",
+      "kind": "direct",
+      "setupId": "cycle4-duplicate-t-036-f000",
+      "transform": "identity"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-3284ac74d5e19e8b89e7-f0-source-basis-ijltt",
+      "sourceOrder": 37,
+      "kind": "direct",
+      "classKey": "IJLTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-3284ac74d5e19e8b89e7-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-a57b7b315cb0e54e8588-f0-source-basis-ijltt",
+      "sourceOrder": 38,
+      "kind": "direct",
+      "classKey": "IJLTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-a57b7b315cb0e54e8588-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-7c4a28fd6a7294a139fd-f0-source-basis-ijltt",
+      "sourceOrder": 39,
+      "kind": "direct",
+      "classKey": "IJLTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-7c4a28fd6a7294a139fd-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-30ed52ab3b2e6075c78a-f0-source-basis-ijltt",
+      "sourceOrder": 40,
+      "kind": "direct",
+      "classKey": "IJLTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-30ed52ab3b2e6075c78a-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-b4943f36a802973925e6-f0-source-basis-ijltt",
+      "sourceOrder": 41,
+      "kind": "direct",
+      "classKey": "IJLTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-b4943f36a802973925e6-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0-source-basis-ijltt",
+      "sourceOrder": 42,
+      "kind": "direct",
+      "classKey": "IJLTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-3284ac74d5e19e8b89e7-f0-mirror-class-ijltt",
+      "sourceOrder": 43,
+      "kind": "direct",
+      "classKey": "IJLTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-3284ac74d5e19e8b89e7-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0-mirror-class-ijltt",
+      "sourceOrder": 44,
+      "kind": "direct",
+      "classKey": "IJLTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-a57b7b315cb0e54e8588-f0-mirror-class-ijltt",
+      "sourceOrder": 45,
+      "kind": "direct",
+      "classKey": "IJLTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-a57b7b315cb0e54e8588-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-b4943f36a802973925e6-f0-mirror-class-ijltt",
+      "sourceOrder": 46,
+      "kind": "direct",
+      "classKey": "IJLTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-b4943f36a802973925e6-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-30ed52ab3b2e6075c78a-f0-mirror-class-ijltt",
+      "sourceOrder": 47,
+      "kind": "direct",
+      "classKey": "IJLTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-30ed52ab3b2e6075c78a-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-7c4a28fd6a7294a139fd-f0-mirror-class-ijltt",
+      "sourceOrder": 48,
+      "kind": "direct",
+      "classKey": "IJLTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-7c4a28fd6a7294a139fd-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-fd712d884136183ba1ee-f0-source-basis-ijott",
+      "sourceOrder": 49,
+      "kind": "direct",
+      "classKey": "IJOTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-fd712d884136183ba1ee-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-f9a68903de0511cf6eb7-f0-source-basis-ijott",
+      "sourceOrder": 50,
+      "kind": "direct",
+      "classKey": "IJOTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-f9a68903de0511cf6eb7-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-273dae122d04bc9d4358-f0-source-basis-ijott",
+      "sourceOrder": 51,
+      "kind": "direct",
+      "classKey": "IJOTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-273dae122d04bc9d4358-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0-mirror-class-ijott",
+      "sourceOrder": 52,
+      "kind": "direct",
+      "classKey": "IJOTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "O"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-f94170bbc30890a47051-f0-source-basis-ijstt",
+      "sourceOrder": 53,
+      "kind": "direct",
+      "classKey": "IJSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-f94170bbc30890a47051-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-cfd06c3a44d40850085e-f0-source-basis-ijstt",
+      "sourceOrder": 54,
+      "kind": "direct",
+      "classKey": "IJSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-cfd06c3a44d40850085e-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0-source-basis-ijstt",
+      "sourceOrder": 55,
+      "kind": "direct",
+      "classKey": "IJSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-f6234c97e4224f69d6ee-f0-source-basis-ijttz",
+      "sourceOrder": 56,
+      "kind": "direct",
+      "classKey": "IJTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-f6234c97e4224f69d6ee-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-92eaac99c6da363abbaf-f0-source-basis-ijttz",
+      "sourceOrder": 57,
+      "kind": "direct",
+      "classKey": "IJTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-92eaac99c6da363abbaf-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "Z"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-46b08d5849675a6122de-f0-source-basis-ijttz",
+      "sourceOrder": 58,
+      "kind": "direct",
+      "classKey": "IJTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-46b08d5849675a6122de-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-fd712d884136183ba1ee-f0-mirror-class-ilott",
+      "sourceOrder": 59,
+      "kind": "direct",
+      "classKey": "ILOTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-fd712d884136183ba1ee-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-f9a68903de0511cf6eb7-f0-mirror-class-ilott",
+      "sourceOrder": 60,
+      "kind": "direct",
+      "classKey": "ILOTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-f9a68903de0511cf6eb7-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0-source-basis-ilott",
+      "sourceOrder": 61,
+      "kind": "direct",
+      "classKey": "ILOTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "O"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-273dae122d04bc9d4358-f0-mirror-class-ilott",
+      "sourceOrder": 62,
+      "kind": "direct",
+      "classKey": "ILOTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-273dae122d04bc9d4358-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-92eaac99c6da363abbaf-f0-mirror-class-ilstt",
+      "sourceOrder": 63,
+      "kind": "direct",
+      "classKey": "ILSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-92eaac99c6da363abbaf-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "Z"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-46b08d5849675a6122de-f0-mirror-class-ilstt",
+      "sourceOrder": 64,
+      "kind": "direct",
+      "classKey": "ILSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-46b08d5849675a6122de-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-f6234c97e4224f69d6ee-f0-mirror-class-ilstt",
+      "sourceOrder": 65,
+      "kind": "direct",
+      "classKey": "ILSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-f6234c97e4224f69d6ee-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-cfd06c3a44d40850085e-f0-mirror-class-ilttz",
+      "sourceOrder": 66,
+      "kind": "direct",
+      "classKey": "ILTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-cfd06c3a44d40850085e-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-f94170bbc30890a47051-f0-mirror-class-ilttz",
+      "sourceOrder": 67,
+      "kind": "direct",
+      "classKey": "ILTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-f94170bbc30890a47051-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0-mirror-class-ilttz",
+      "sourceOrder": 68,
+      "kind": "direct",
+      "classKey": "ILTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0-source-basis-iostt",
+      "sourceOrder": 69,
+      "kind": "direct",
+      "classKey": "IOSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "I"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0-source-basis-iostt",
+      "sourceOrder": 70,
+      "kind": "direct",
+      "classKey": "IOSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "I"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0-source-basis-iostt",
+      "sourceOrder": 71,
+      "kind": "direct",
+      "classKey": "IOSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "O"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0-mirror-class-iottz",
+      "sourceOrder": 72,
+      "kind": "direct",
+      "classKey": "IOTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "I"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0-mirror-class-iottz",
+      "sourceOrder": 73,
+      "kind": "direct",
+      "classKey": "IOTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "I"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0-mirror-class-iottz",
+      "sourceOrder": 74,
+      "kind": "direct",
+      "classKey": "IOTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "O"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-3091eb0b4e9b0b860bcd-f0-source-basis-jlstt",
+      "sourceOrder": 75,
+      "kind": "direct",
+      "classKey": "JLSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-3091eb0b4e9b0b860bcd-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "S"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-a618b10c9d2f08f621d7-f0-source-basis-jlstt",
+      "sourceOrder": 76,
+      "kind": "direct",
+      "classKey": "JLSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-a618b10c9d2f08f621d7-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "S"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-49dd434b7262a16ee2e9-f0-source-basis-jlstt",
+      "sourceOrder": 77,
+      "kind": "direct",
+      "classKey": "JLSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-49dd434b7262a16ee2e9-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-df969ddf192ab9b0919c-f0-source-basis-jlstt",
+      "sourceOrder": 78,
+      "kind": "direct",
+      "classKey": "JLSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-df969ddf192ab9b0919c-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-d7fc2babfca46b3c4bbb-f0-source-basis-jlstt",
+      "sourceOrder": 79,
+      "kind": "direct",
+      "classKey": "JLSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-d7fc2babfca46b3c4bbb-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-06a279e7fcbd0ed1cbeb-f0-source-basis-jlstt",
+      "sourceOrder": 80,
+      "kind": "direct",
+      "classKey": "JLSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-06a279e7fcbd0ed1cbeb-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-3091eb0b4e9b0b860bcd-f0-mirror-class-jlttz",
+      "sourceOrder": 81,
+      "kind": "direct",
+      "classKey": "JLTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-3091eb0b4e9b0b860bcd-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "S"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-a618b10c9d2f08f621d7-f0-mirror-class-jlttz",
+      "sourceOrder": 82,
+      "kind": "direct",
+      "classKey": "JLTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-a618b10c9d2f08f621d7-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "S"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-49dd434b7262a16ee2e9-f0-mirror-class-jlttz",
+      "sourceOrder": 83,
+      "kind": "direct",
+      "classKey": "JLTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-49dd434b7262a16ee2e9-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-df969ddf192ab9b0919c-f0-mirror-class-jlttz",
+      "sourceOrder": 84,
+      "kind": "direct",
+      "classKey": "JLTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-df969ddf192ab9b0919c-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-d7fc2babfca46b3c4bbb-f0-mirror-class-jlttz",
+      "sourceOrder": 85,
+      "kind": "direct",
+      "classKey": "JLTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-d7fc2babfca46b3c4bbb-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-06a279e7fcbd0ed1cbeb-f0-mirror-class-jlttz",
+      "sourceOrder": 86,
+      "kind": "direct",
+      "classKey": "JLTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-06a279e7fcbd0ed1cbeb-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0-source-basis-jostt",
+      "sourceOrder": 87,
+      "kind": "direct",
+      "classKey": "JOSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "J"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0-mirror-class-jottz",
+      "sourceOrder": 88,
+      "kind": "direct",
+      "classKey": "JOTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0-source-basis-lostt",
+      "sourceOrder": 89,
+      "kind": "direct",
+      "classKey": "LOSTT",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0",
+      "transform": "identity",
+      "requiredSavedPiece": "L"
+    },
+    {
+      "id": "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0-mirror-class-lottz",
+      "sourceOrder": 90,
+      "kind": "direct",
+      "classKey": "LOTTZ",
+      "routeScope": "exact",
+      "setupId": "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0",
+      "transform": "mirror-x",
+      "requiredSavedPiece": "J"
+    }
+  ],
+  "metrics": [
+    {
+      "setupId": "cycle4-duplicate-t-001-f000",
+      "direction": "source-basis-ilott",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-001-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-001-f000",
+      "direction": "mirror-class-ijott",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-001-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-002-f000",
+      "direction": "source-basis-iostt",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-002-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-002-f000",
+      "direction": "mirror-class-iottz",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-002-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-003-f000",
+      "direction": "source-basis-iostt",
+      "values": {
+        "solveRate": 99.7
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-003-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-003-f000",
+      "direction": "mirror-class-iottz",
+      "values": {
+        "solveRate": 99.7
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-003-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-009-f000",
+      "direction": "source-basis-jlott",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-009-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-009-f000",
+      "direction": "mirror-class-jlott",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-009-f001"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-013-f000",
+      "direction": "source-basis-lostt",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-013-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-013-f000",
+      "direction": "mirror-class-jottz",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-013-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-014-f000",
+      "direction": "source-basis-lottz",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-014-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-014-f000",
+      "direction": "mirror-class-jostt",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-014-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-015-f000",
+      "direction": "source-basis-osttz",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-015-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-015-f000",
+      "direction": "mirror-class-osttz",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-015-f001"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-011-f000",
+      "direction": "source-basis-ijltt",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-016-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-011-f000",
+      "direction": "mirror-class-ijltt",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-016-f001"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-017-f000",
+      "direction": "source-basis-ijltt",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-017-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-017-f000",
+      "direction": "mirror-class-ijltt",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-017-f001"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-018-f000",
+      "direction": "source-basis-ilstt",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-018-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-018-f000",
+      "direction": "mirror-class-ijttz",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-018-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-019-f000",
+      "direction": "source-basis-ilstt",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-019-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-019-f000",
+      "direction": "mirror-class-ijttz",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-019-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-023-f000",
+      "direction": "source-basis-ilttz",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-023-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-023-f000",
+      "direction": "mirror-class-ijstt",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-023-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-023-f001",
+      "direction": "source-basis-ilttz",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-023-f001"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-023-f001",
+      "direction": "mirror-class-ijstt",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-023-f001"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-027-f000",
+      "direction": "source-basis-isttz",
+      "values": {
+        "solveRate": 99.92
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-027-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-027-f000",
+      "direction": "mirror-class-isttz",
+      "values": {
+        "solveRate": 99.92
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-027-f001"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-036-f000",
+      "direction": "source-basis-lsttz",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-036-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-036-f000",
+      "direction": "mirror-class-jsttz",
+      "values": {
+        "solveRate": 100
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-rule-036-f000"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-3284ac74d5e19e8b89e7-f0",
+      "direction": "source-basis-ijltt",
+      "values": {
+        "solveRate": 96.07
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-3284ac74d5e19e8b89e7-f0-source-basis-ijltt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-a57b7b315cb0e54e8588-f0",
+      "direction": "source-basis-ijltt",
+      "values": {
+        "solveRate": 94.07
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-a57b7b315cb0e54e8588-f0-source-basis-ijltt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-7c4a28fd6a7294a139fd-f0",
+      "direction": "source-basis-ijltt",
+      "values": {
+        "solveRate": 99.6
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-7c4a28fd6a7294a139fd-f0-source-basis-ijltt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-30ed52ab3b2e6075c78a-f0",
+      "direction": "source-basis-ijltt",
+      "values": {
+        "solveRate": 96.94
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-30ed52ab3b2e6075c78a-f0-source-basis-ijltt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-b4943f36a802973925e6-f0",
+      "direction": "source-basis-ijltt",
+      "values": {
+        "solveRate": 96.94
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-b4943f36a802973925e6-f0-source-basis-ijltt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0",
+      "direction": "source-basis-ijltt",
+      "values": {
+        "solveRate": 95.38
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0-source-basis-ijltt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-3284ac74d5e19e8b89e7-f0",
+      "direction": "mirror-class-ijltt",
+      "values": {
+        "solveRate": 96.07
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-3284ac74d5e19e8b89e7-f0-mirror-class-ijltt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0",
+      "direction": "mirror-class-ijltt",
+      "values": {
+        "solveRate": 95.38
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0-mirror-class-ijltt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-a57b7b315cb0e54e8588-f0",
+      "direction": "mirror-class-ijltt",
+      "values": {
+        "solveRate": 94.07
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-a57b7b315cb0e54e8588-f0-mirror-class-ijltt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-b4943f36a802973925e6-f0",
+      "direction": "mirror-class-ijltt",
+      "values": {
+        "solveRate": 97.22
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-b4943f36a802973925e6-f0-mirror-class-ijltt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-30ed52ab3b2e6075c78a-f0",
+      "direction": "mirror-class-ijltt",
+      "values": {
+        "solveRate": 97.22
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-30ed52ab3b2e6075c78a-f0-mirror-class-ijltt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-7c4a28fd6a7294a139fd-f0",
+      "direction": "mirror-class-ijltt",
+      "values": {
+        "solveRate": 99.5
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-7c4a28fd6a7294a139fd-f0-mirror-class-ijltt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-fd712d884136183ba1ee-f0",
+      "direction": "source-basis-ijott",
+      "values": {
+        "solveRate": 95.62
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-fd712d884136183ba1ee-f0-source-basis-ijott"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-f9a68903de0511cf6eb7-f0",
+      "direction": "source-basis-ijott",
+      "values": {
+        "solveRate": 98.47
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-f9a68903de0511cf6eb7-f0-source-basis-ijott"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-273dae122d04bc9d4358-f0",
+      "direction": "source-basis-ijott",
+      "values": {
+        "solveRate": 99.31
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-273dae122d04bc9d4358-f0-source-basis-ijott"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0",
+      "direction": "mirror-class-ijott",
+      "values": {
+        "solveRate": 90.06
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0-mirror-class-ijott"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-f94170bbc30890a47051-f0",
+      "direction": "source-basis-ijstt",
+      "values": {
+        "solveRate": 96.07
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-f94170bbc30890a47051-f0-source-basis-ijstt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-cfd06c3a44d40850085e-f0",
+      "direction": "source-basis-ijstt",
+      "values": {
+        "solveRate": 93.61
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-cfd06c3a44d40850085e-f0-source-basis-ijstt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0",
+      "direction": "source-basis-ijstt",
+      "values": {
+        "solveRate": 95.38
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0-source-basis-ijstt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-f6234c97e4224f69d6ee-f0",
+      "direction": "source-basis-ijttz",
+      "values": {
+        "solveRate": 93.61
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-f6234c97e4224f69d6ee-f0-source-basis-ijttz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-92eaac99c6da363abbaf-f0",
+      "direction": "source-basis-ijttz",
+      "values": {
+        "solveRate": 92.54
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-92eaac99c6da363abbaf-f0-source-basis-ijttz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-46b08d5849675a6122de-f0",
+      "direction": "source-basis-ijttz",
+      "values": {
+        "solveRate": 94.07
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-46b08d5849675a6122de-f0-source-basis-ijttz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-fd712d884136183ba1ee-f0",
+      "direction": "mirror-class-ilott",
+      "values": {
+        "solveRate": 95.62
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-fd712d884136183ba1ee-f0-mirror-class-ilott"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-f9a68903de0511cf6eb7-f0",
+      "direction": "mirror-class-ilott",
+      "values": {
+        "solveRate": 98.47
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-f9a68903de0511cf6eb7-f0-mirror-class-ilott"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0",
+      "direction": "source-basis-ilott",
+      "values": {
+        "solveRate": 90.06
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-c5471777481e4bdaa9b6-f0-source-basis-ilott"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-273dae122d04bc9d4358-f0",
+      "direction": "mirror-class-ilott",
+      "values": {
+        "solveRate": 99.15
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-273dae122d04bc9d4358-f0-mirror-class-ilott"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-92eaac99c6da363abbaf-f0",
+      "direction": "mirror-class-ilstt",
+      "values": {
+        "solveRate": 92.54
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-92eaac99c6da363abbaf-f0-mirror-class-ilstt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-46b08d5849675a6122de-f0",
+      "direction": "mirror-class-ilstt",
+      "values": {
+        "solveRate": 94.07
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-46b08d5849675a6122de-f0-mirror-class-ilstt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-f6234c97e4224f69d6ee-f0",
+      "direction": "mirror-class-ilstt",
+      "values": {
+        "solveRate": 93.61
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-f6234c97e4224f69d6ee-f0-mirror-class-ilstt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-cfd06c3a44d40850085e-f0",
+      "direction": "mirror-class-ilttz",
+      "values": {
+        "solveRate": 93.61
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-cfd06c3a44d40850085e-f0-mirror-class-ilttz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-f94170bbc30890a47051-f0",
+      "direction": "mirror-class-ilttz",
+      "values": {
+        "solveRate": 96.07
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-f94170bbc30890a47051-f0-mirror-class-ilttz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0",
+      "direction": "mirror-class-ilttz",
+      "values": {
+        "solveRate": 95.38
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0-mirror-class-ilttz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0",
+      "direction": "source-basis-iostt",
+      "values": {
+        "solveRate": 92.96
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0-source-basis-iostt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0",
+      "direction": "source-basis-iostt",
+      "values": {
+        "solveRate": 92.96
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0-source-basis-iostt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0",
+      "direction": "source-basis-iostt",
+      "values": {
+        "solveRate": 90.06
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0-source-basis-iostt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0",
+      "direction": "mirror-class-iottz",
+      "values": {
+        "solveRate": 92.96
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0-mirror-class-iottz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0",
+      "direction": "mirror-class-iottz",
+      "values": {
+        "solveRate": 92.96
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0-mirror-class-iottz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0",
+      "direction": "mirror-class-iottz",
+      "values": {
+        "solveRate": 90.06
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-a2ce5f877cd4c54632d8-f0-mirror-class-iottz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-3091eb0b4e9b0b860bcd-f0",
+      "direction": "source-basis-jlstt",
+      "values": {
+        "solveRate": 92.54
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-3091eb0b4e9b0b860bcd-f0-source-basis-jlstt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-a618b10c9d2f08f621d7-f0",
+      "direction": "source-basis-jlstt",
+      "values": {
+        "solveRate": 92.54
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-a618b10c9d2f08f621d7-f0-source-basis-jlstt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-49dd434b7262a16ee2e9-f0",
+      "direction": "source-basis-jlstt",
+      "values": {
+        "solveRate": 94.07
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-49dd434b7262a16ee2e9-f0-source-basis-jlstt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-df969ddf192ab9b0919c-f0",
+      "direction": "source-basis-jlstt",
+      "values": {
+        "solveRate": 94.07
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-df969ddf192ab9b0919c-f0-source-basis-jlstt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-d7fc2babfca46b3c4bbb-f0",
+      "direction": "source-basis-jlstt",
+      "values": {
+        "solveRate": 99.6
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-d7fc2babfca46b3c4bbb-f0-source-basis-jlstt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-06a279e7fcbd0ed1cbeb-f0",
+      "direction": "source-basis-jlstt",
+      "values": {
+        "solveRate": 99.6
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-06a279e7fcbd0ed1cbeb-f0-source-basis-jlstt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-3091eb0b4e9b0b860bcd-f0",
+      "direction": "mirror-class-jlttz",
+      "values": {
+        "solveRate": 92.54
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-3091eb0b4e9b0b860bcd-f0-mirror-class-jlttz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-a618b10c9d2f08f621d7-f0",
+      "direction": "mirror-class-jlttz",
+      "values": {
+        "solveRate": 92.54
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-a618b10c9d2f08f621d7-f0-mirror-class-jlttz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-49dd434b7262a16ee2e9-f0",
+      "direction": "mirror-class-jlttz",
+      "values": {
+        "solveRate": 94.07
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-49dd434b7262a16ee2e9-f0-mirror-class-jlttz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-df969ddf192ab9b0919c-f0",
+      "direction": "mirror-class-jlttz",
+      "values": {
+        "solveRate": 94.07
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-df969ddf192ab9b0919c-f0-mirror-class-jlttz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-d7fc2babfca46b3c4bbb-f0",
+      "direction": "mirror-class-jlttz",
+      "values": {
+        "solveRate": 99.5
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-d7fc2babfca46b3c4bbb-f0-mirror-class-jlttz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-06a279e7fcbd0ed1cbeb-f0",
+      "direction": "mirror-class-jlttz",
+      "values": {
+        "solveRate": 99.5
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-06a279e7fcbd0ed1cbeb-f0-mirror-class-jlttz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0",
+      "direction": "source-basis-jostt",
+      "values": {
+        "solveRate": 95.62
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0-source-basis-jostt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0",
+      "direction": "mirror-class-jottz",
+      "values": {
+        "solveRate": 95.62
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0-mirror-class-jottz"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0",
+      "direction": "source-basis-lostt",
+      "values": {
+        "solveRate": 95.62
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-fabc835c310d17acd3b8-f0-source-basis-lostt"
+      ]
+    },
+    {
+      "setupId": "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0",
+      "direction": "mirror-class-lottz",
+      "values": {
+        "solveRate": 95.62
+      },
+      "entryIds": [
+        "cycle4-duplicate-t-normal-5f19fc6c77d0d519c0e8-f0-mirror-class-lottz"
+      ]
+    }
+  ]
+}

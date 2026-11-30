@@ -76,6 +76,13 @@ describe("setup mirror variants", () => {
     expect(mirrored.displayName).toBe("PCO + HILLS");
   });
 
+  it("숫자 뒤의 줄 수 표기는 미노로 바꾸지 않는다", () => {
+    const source = sourceSetupCatalog.find(({ id }) => id === "cycle1-hills-a")!;
+    const mirrored = mirrorSetup({ ...source, displayName: "2L PC", formLabel: "3L-Specific Setup · L" });
+    expect(mirrored.displayName).toBe("2L PC");
+    expect(mirrored.formLabel).toBe("3L-Specific Setup · J");
+  });
+
   it("파생 미러가 원본을 참조하며 모두 유효한 geometry다", () => {
     const expanded = expandMirroredSetups(sourceSetupCatalog);
     const ids = new Set(expanded.map(({ id }) => id));

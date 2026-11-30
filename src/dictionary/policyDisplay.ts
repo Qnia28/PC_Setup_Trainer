@@ -57,6 +57,7 @@ export function observationText({ observe, placedCount }: OqbCheckpoint): string
 function observationLabel(observe: Exclude<OqbObservationSpec, { kind: "cycle3-visible-next-tail" }>): string {
   switch (observe.kind) {
     case "cycle4-visible-following-bag": return "visible next-bag pieces";
+    case "cycle4-duplicate-following-three": return "following three pieces";
     case "cycle8-post-build-seven": {
       const observation = observe.branchObservation;
       return observation.kind === "post-build-next-slot" ? `NEXT[${observation.index}]` : "H+A+N";

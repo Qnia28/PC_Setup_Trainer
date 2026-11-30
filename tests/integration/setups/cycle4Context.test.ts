@@ -10,6 +10,7 @@ import {
 } from "../../../src/setups/catalog";
 import { cycle4QueueContext, fitsCycle4BuildPool } from "../../../src/setups/cycle4Context";
 import { queryCatalog, querySetups, type SetupQuery } from "../../../src/setups/query";
+import { promotedRegistry } from "../../../src/setups/registry/promoted";
 import type { SetupVariant } from "../../../src/setups/schema";
 
 function query(overrides: Partial<SetupQuery> = {}): SetupQuery {
@@ -116,8 +117,8 @@ describe("4회차 5+6 일반 셋업 추천", () => {
     const id = "cycle4-no-osoz-005-f000";
     const source = setupsForCycle4Class(["O", "S"]).find((setup) => setup.id === id);
     const mirror = setupsForCycle4Class(["O", "Z"]).find(({ mirrorOf }) => mirrorOf === id);
-    expect(source?.solveRate).toBe(99.96);
-    expect(mirror?.solveRate).toBe(99.96);
+    expect(source?.solveRate).toBe(99.9);
+    expect(mirror?.solveRate).toBe(99.9);
   });
 
   it("Dragon + O의 양쪽 물리 geometry를 유지하고 큐마다 구축 가능한 방향만 추천한다", () => {
@@ -248,7 +249,13 @@ describe("4회차 5+6 일반 셋업 추천", () => {
       missingPieces: [],
       classificationMode: "duplicate-pool-unsupported",
     });
-    expect(querySetups(duplicate)).toEqual([]);
+    const ids = querySetups(duplicate).map(({ setup }) => setup.id);
+    expect(ids).toContain("cycle4-duplicate-t-normal-06a279e7fcbd0ed1cbeb-f0");
+    expect(ids.every((id) => id.startsWith("cycle4-duplicate-"))).toBe(true);
+    const inactive = promotedRegistry().map((bundle) =>
+      bundle.kind === "cycle4-duplicate" && bundle.route.classKey === "JLSTT"
+        ? { ...bundle, active: false } : bundle);
+    expect(querySetups(duplicate, inactive)).toEqual([]);
   });
 
   it("기본 후보 제한과 사용자 지정 후보 제한을 적용한다", () => {
