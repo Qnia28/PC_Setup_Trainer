@@ -39,6 +39,7 @@ import { setupCoverageForCycle, type SetupCatalogCoverage } from "./setups/catal
 import { displayCycleForQuery } from "./setups/cycle1Context";
 import { cycle4ClassLabel } from "./setups/cycle4Catalog";
 import { GuideUndoHistory, guideSegmentIdentity, type GuideSnapshot } from "./setups/guideHistory";
+import { targetCompleted } from "./setups/liveSetupGeometry";
 import { shouldAutoHideSetupShadow } from "./setups/shadow";
 import { splitsSetupCandidatesByPieceCount } from "./setups/core/candidates";
 import type { SetupCandidate } from "./setups/query";
@@ -135,10 +136,6 @@ function SolutionPreview({ setup, board }: { setup: SetupVariant; board: GameSta
 function setupOptionLabel(candidate: SetupCandidate): string {
   return candidate.recommendationLabel
     ?? recommendationSetupLabel(candidate.setup.displayName, candidate.qbSaveTargets);
-}
-
-function targetCompleted(state: GameState, setup: SetupVariant): boolean {
-  return setup.placements.every((placement) => placement.cells.every(({ x, y }) => state.board[y]?.[x] === placement.piece));
 }
 
 const PRACTICE_NEW_QUEUE_STORAGE_KEY = "guided-pc-practice-new-queue-v1";
@@ -618,7 +615,7 @@ export default function App({ mode = "game" }: { mode?: "game" | "practice" } = 
   }, [revision, selectedCandidate, guideDone]);
 
   const setupShadowAutoHidden = selected && !twoLinePc
-    ? shouldAutoHideSetupShadow(state.board, selected, state.run.piecesLockedSinceLastPc)
+    ? shouldAutoHideSetupShadow(state.board, selected, state.run.piecesLockedSinceLastPc, state.run.linesSinceLastPc)
     : false;
   const liveSolveShadowVisible = showSolveShadow
     && liveSolveView.status === "ready"

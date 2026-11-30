@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBoard, placeCells } from "../engine/board";
-import type { GameState } from "../engine/types";
+import { createGameState } from "../engine/game";
 import type { SetupVariant } from "../setups/schema";
 import { solutionPreviewOccupiedCells, visibleSetupShadowCells } from "./canvas";
 
@@ -28,7 +28,9 @@ describe("setup shadow cell projection", () => {
       reviewStatus: "reviewed",
     };
     const board = placeCells(createBoard(), [{ x: 2, y: 0 }], "O");
-    const state = { board } as GameState;
+    const state = createGameState("shadow");
+    state.board = board;
+    state.run.linesSinceLastPc = 1;
 
     expect(visibleSetupShadowCells(state, setup)).toEqual([
       { cell: { x: 0, y: 0 }, piece: "Z" },

@@ -1,6 +1,7 @@
-import { boardHash, placeCells } from "../engine/board";
+import { boardHash, clearFullLines, placeCells } from "../engine/board";
 import { sortedCellKey } from "../engine/pieces";
 import type { Board, Orientation, Piece } from "../engine/types";
+import { authoredRowsAfterLock, remapPlacementRows } from "./liveRows";
 import { occupancyKey, sharedPlacementSearch } from "./placementSearch";
 import type { SetupVariant, TargetPlacement } from "./schema";
 
@@ -34,6 +35,7 @@ export interface CooperativeSearchControl {
 
 interface SearchState {
   board: Board;
+  liveRows: number[];
   active: Piece;
   activePlaceable: boolean;
   hold: Piece | null;
@@ -100,8 +102,42 @@ async function canReachPlacementCachedCooperative(
   return reachable;
 }
 
-function remainingKey(remaining: TargetPlacement[]): string {
-  return remaining.map(({ id }) => id).sort().join(",");
+function buildStateKey(state: SearchState): string {
+  const key = [
+    boardHash(state.board),
+    state.active,
+    state.activePlaceable,
+    state.hold ?? "-",
+    state.holdPlaceable ?? "-",
+    state.queueIndex,
+    state.remaining.map(({ id }) => id).sort().join(","),
+    state.heldSincePlacement,
+  ].join("|");
+  // A full-length mapping is always the identity, which keeps the old key.
+  return state.liveRows.length === state.board.length ? key : `${key}|${state.liveRows}`;
+}
+
+function afterPlacement(
+  state: SearchState, target: TargetPlacement, next: Piece[], placeableNextCount: number,
+): BuildPlan | SearchState | null {
+  const remaining = state.remaining.filter(({ id }) => id !== target.id);
+  const plan = [...state.plan, { action: "place" as const, piece: state.active, placementId: target.id }];
+  if (remaining.length === 0) return { steps: plan, holds: state.holds };
+  const nextPiece = next[state.queueIndex];
+  if (!nextPiece) return null;
+  const locked = placeCells(state.board, target.cells, target.piece);
+  const { board, cleared } = clearFullLines(locked);
+  return {
+    ...state,
+    board,
+    liveRows: cleared ? authoredRowsAfterLock(state.liveRows, locked) : state.liveRows,
+    active: nextPiece,
+    activePlaceable: state.queueIndex < placeableNextCount,
+    queueIndex: state.queueIndex + 1,
+    remaining,
+    plan,
+    heldSincePlacement: false,
+  };
 }
 
 function afterUnlimitedHold(state: SearchState, next: Piece[], placeableNextCount: number): SearchState | null {
@@ -149,7 +185,7 @@ export function findBuildPlan(
   reachabilityCache?: ReachabilityCache,
 ): BuildPlan | null {
   const pending: SearchState[] = [{
-    board: board.map((row) => [...row]), active, activePlaceable: true,
+    board: board.map((row) => [...row]), liveRows: board.map((_, y) => y), active, activePlaceable: true,
     hold, holdPlaceable: hold === null ? null : true, queueIndex: 0,
     remaining: setup.placements, plan: [], holds: 0, heldSincePlacement: false,
   }];
@@ -157,38 +193,19 @@ export function findBuildPlan(
   const visited = new Set<string>();
   while (pendingIndex < pending.length) {
     const state = pending[pendingIndex++]!;
-    const key = [
-      boardHash(state.board),
-      state.active,
-      state.activePlaceable,
-      state.hold ?? "-",
-      state.holdPlaceable ?? "-",
-      state.queueIndex,
-      remainingKey(state.remaining),
-      state.heldSincePlacement,
-    ].join("|");
+    const key = buildStateKey(state);
     if (visited.has(key)) continue;
     visited.add(key);
 
     for (const placement of state.activePlaceable
       ? state.remaining.filter(({ piece }) => piece === state.active)
       : []) {
-      if (!canReachPlacementCached(state.board, state.active, placement, reachabilityCache)) continue;
-      const remaining = state.remaining.filter(({ id }) => id !== placement.id);
-      const plan = [...state.plan, { action: "place" as const, piece: state.active, placementId: placement.id }];
-      if (remaining.length === 0) return { steps: plan, holds: state.holds };
-      const nextPiece = next[state.queueIndex];
-      if (!nextPiece) continue;
-      pending.push({
-        ...state,
-        board: placeCells(state.board, placement.cells, placement.piece),
-        active: nextPiece,
-        activePlaceable: state.queueIndex < placeableNextCount,
-        queueIndex: state.queueIndex + 1,
-        remaining,
-        plan,
-        heldSincePlacement: false,
-      });
+      const target = state.liveRows.length === state.board.length ? placement : remapPlacementRows(placement, state.liveRows);
+      if (!canReachPlacementCached(state.board, state.active, target, reachabilityCache)) continue;
+      const placed = afterPlacement(state, target, next, placeableNextCount);
+      if (!placed) continue;
+      if ("steps" in placed) return placed;
+      pending.push(placed);
     }
 
     const held = afterUnlimitedHold(state, next, placeableNextCount);
@@ -210,7 +227,7 @@ export async function findBuildPlanCooperative(
   control: CooperativeSearchControl,
 ): Promise<BuildPlan | null> {
   const pending: SearchState[] = [{
-    board: board.map((row) => [...row]), active, activePlaceable: true,
+    board: board.map((row) => [...row]), liveRows: board.map((_, y) => y), active, activePlaceable: true,
     hold, holdPlaceable: hold === null ? null : true, queueIndex: 0,
     remaining: setup.placements, plan: [], holds: 0, heldSincePlacement: false,
   }];
@@ -220,38 +237,19 @@ export async function findBuildPlanCooperative(
     const pause = control.onNode();
     if (pause) await pause;
     const state = pending[pendingIndex++]!;
-    const key = [
-      boardHash(state.board),
-      state.active,
-      state.activePlaceable,
-      state.hold ?? "-",
-      state.holdPlaceable ?? "-",
-      state.queueIndex,
-      remainingKey(state.remaining),
-      state.heldSincePlacement,
-    ].join("|");
+    const key = buildStateKey(state);
     if (visited.has(key)) continue;
     visited.add(key);
 
     for (const placement of state.activePlaceable
       ? state.remaining.filter(({ piece: targetPiece }) => targetPiece === state.active)
       : []) {
-      if (!await canReachPlacementCachedCooperative(state.board, state.active, placement, reachabilityCache, control)) continue;
-      const remaining = state.remaining.filter(({ id }) => id !== placement.id);
-      const plan = [...state.plan, { action: "place" as const, piece: state.active, placementId: placement.id }];
-      if (remaining.length === 0) return { steps: plan, holds: state.holds };
-      const nextPiece = next[state.queueIndex];
-      if (!nextPiece) continue;
-      pending.push({
-        ...state,
-        board: placeCells(state.board, placement.cells, placement.piece),
-        active: nextPiece,
-        activePlaceable: state.queueIndex < placeableNextCount,
-        queueIndex: state.queueIndex + 1,
-        remaining,
-        plan,
-        heldSincePlacement: false,
-      });
+      const target = state.liveRows.length === state.board.length ? placement : remapPlacementRows(placement, state.liveRows);
+      if (!await canReachPlacementCachedCooperative(state.board, state.active, target, reachabilityCache, control)) continue;
+      const placed = afterPlacement(state, target, next, placeableNextCount);
+      if (!placed) continue;
+      if ("steps" in placed) return placed;
+      pending.push(placed);
     }
 
     const held = afterUnlimitedHold(state, next, placeableNextCount);

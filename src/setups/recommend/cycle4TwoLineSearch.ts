@@ -4,6 +4,7 @@ import { applyUnlimitedHold, lockGameState } from "../../engine/placement";
 import { PIECES, type GameState, type Piece } from "../../engine/types";
 import { sortedSignature } from "../core/pieces";
 import { cycle1QueueContext } from "../cycle1Context";
+import { authoredRowsAfterLock, remapPlacementRows } from "../liveRows";
 import { sharedPlacementSearch } from "../placementSearch";
 import type { Cycle4DuplicateTwoLinePc } from "../policy/schema/cycle4Duplicate";
 import type { SetupQuery } from "../query";
@@ -61,7 +62,7 @@ export function* searchCycle4TwoLine(
       for (const target of remaining) {
         if (target.piece !== game.active.piece) continue;
         const graph = sharedPlacementSearch(game.board, target.piece, cache);
-        const targets = graph.targets({ ...target, cells: target.cells.map(({ x, y }) => ({ x, y: liveRows.indexOf(y) })) });
+        const targets = graph.targets(remapPlacementRows(target, liveRows));
         while (targets.length && !graph.reached(targets) && !graph.exhausted) {
           yield;
           graph.step();
@@ -69,7 +70,7 @@ export function* searchCycle4TwoLine(
         const pose = graph.reachedPlacement(targets);
         if (!pose) continue;
         const locked = lockPiece(game.board, pose);
-        const rows = liveRows.filter((_, y) => locked[y].some(cell => cell === null));
+        const rows = authoredRowsAfterLock(liveRows, locked);
         const after = lockGameState({ ...game, active: pose }, finite);
         const placed: SearchState = {
           ...state, game: after, liveRows: rows, activeSlot: nextSlot, nextSlot: nextSlot + 1,

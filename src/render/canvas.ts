@@ -1,6 +1,7 @@
 import { ghostPiece } from "../engine/game";
 import { occupiedCells } from "../engine/pieces";
 import { BOARD_WIDTH, VISIBLE_HEIGHT, type BoardCell, type Cell, type GameState, type Piece } from "../engine/types";
+import { liveSetupGeometry } from "../setups/liveSetupGeometry";
 import type { SetupVariant } from "../setups/schema";
 
 export const PIECE_COLORS: Record<Exclude<BoardCell, null>, string> = {
@@ -21,7 +22,7 @@ export interface SetupShadowCell {
 
 /** Returns only empty-board target cells; source geometry itself remains unchanged. */
 export function visibleSetupShadowCells(state: GameState, setup: SetupVariant): SetupShadowCell[] {
-  return setup.placements.flatMap((placement) => placement.cells
+  return liveSetupGeometry(setup, state.board, state.run.linesSinceLastPc).placements.flatMap((placement) => placement.cells
     .filter((cell) => state.board[cell.y]?.[cell.x] === null)
     .map((cell) => ({ cell, piece: placement.piece })));
 }

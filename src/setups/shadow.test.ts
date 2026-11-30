@@ -34,7 +34,7 @@ describe("setup shadow auto-hide", () => {
     fillPlacement(board, 3);
     expect(countSetupShadowWrongCells(board, setup)).toBe(0);
     expect(countSetupShadowDifferenceCells(board, setup, 4)).toBe(0);
-    expect(shouldAutoHideSetupShadow(board, setup, 4)).toBe(false);
+    expect(shouldAutoHideSetupShadow(board, setup, 4, 0)).toBe(false);
   });
 
   it("keeps the shadow when four placements differ by fewer than eight cells", () => {
@@ -45,7 +45,7 @@ describe("setup shadow auto-hide", () => {
     fillPlacement(board, 3);
     expect(countSetupShadowWrongCells(board, setup)).toBe(4);
     expect(countSetupShadowDifferenceCells(board, setup, 4)).toBe(4);
-    expect(shouldAutoHideSetupShadow(board, setup, 4)).toBe(false);
+    expect(shouldAutoHideSetupShadow(board, setup, 4, 0)).toBe(false);
   });
 
   it("hides the shadow when four placements differ by eight cells", () => {
@@ -55,7 +55,7 @@ describe("setup shadow auto-hide", () => {
     fillPlacement(board, 2, "J");
     fillPlacement(board, 3);
     expect(countSetupShadowDifferenceCells(board, setup, 4)).toBe(8);
-    expect(shouldAutoHideSetupShadow(board, setup, 4)).toBe(true);
+    expect(shouldAutoHideSetupShadow(board, setup, 4, 0)).toBe(true);
   });
 
   it("hides the stale shadow when a line clear removes eight target cells", () => {
@@ -64,7 +64,7 @@ describe("setup shadow auto-hide", () => {
     fillPlacement(board, 3);
     expect(countSetupShadowWrongCells(board, setup)).toBe(0);
     expect(countSetupShadowDifferenceCells(board, setup, 4)).toBe(8);
-    expect(shouldAutoHideSetupShadow(board, setup, 4)).toBe(true);
+    expect(shouldAutoHideSetupShadow(board, setup, 4, 1)).toBe(true);
   });
 
   it("shows the shadow again when undo returns progress below four pieces", () => {
@@ -73,7 +73,7 @@ describe("setup shadow auto-hide", () => {
     fillPlacement(board, 1, "J");
     fillPlacement(board, 2);
     expect(countSetupShadowDifferenceCells(board, setup, 3)).toBeGreaterThanOrEqual(8);
-    expect(shouldAutoHideSetupShadow(board, setup, 3)).toBe(false);
+    expect(shouldAutoHideSetupShadow(board, setup, 3, 0)).toBe(false);
   });
 
   it("does not count unbuilt placements of a longer setup as differences", () => {
@@ -90,6 +90,6 @@ describe("setup shadow auto-hide", () => {
     const board = createBoard();
     for (let index = 0; index < 4; index += 1) fillPlacement(board, index);
     expect(countSetupShadowDifferenceCells(board, longer, 4)).toBe(0);
-    expect(shouldAutoHideSetupShadow(board, longer, 4)).toBe(false);
+    expect(shouldAutoHideSetupShadow(board, longer, 4, 0)).toBe(false);
   });
 });

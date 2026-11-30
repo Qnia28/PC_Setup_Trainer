@@ -1,4 +1,5 @@
 import type { Board } from "../engine/types";
+import { liveSetupGeometry } from "./liveSetupGeometry";
 import type { SetupVariant } from "./schema";
 
 export function countSetupShadowWrongCells(board: Board, setup: SetupVariant): number {
@@ -75,7 +76,8 @@ export function shouldAutoHideSetupShadow(
   board: Board,
   setup: SetupVariant,
   piecesLockedSinceLastPc: number,
+  linesSinceLastPc: number,
 ): boolean {
   return piecesLockedSinceLastPc >= 4
-    && countSetupShadowDifferenceCells(board, setup, piecesLockedSinceLastPc) >= 8;
+    && countSetupShadowDifferenceCells(board, liveSetupGeometry(setup, board, linesSinceLastPc), piecesLockedSinceLastPc) >= 8;
 }
