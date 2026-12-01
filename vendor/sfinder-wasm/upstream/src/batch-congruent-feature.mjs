@@ -8,7 +8,7 @@ import { batchReachability, boolMirror, solutionFromOps } from "./batch-feature-
 import { fieldMasks } from "./batch-geometry.mjs";
 import { findCongruentSolutions } from "./batch-setup.mjs";
 import { solutionPage } from "./fumen.mjs";
-import { expandPattern, expandPatternCases, queuesForFinder } from "./pattern.mjs";
+import { expandPattern, expandPatternCasesInternal, queuesForFinder } from "./pattern.mjs";
 import { validateTargetLines } from "./pc-input.mjs";
 
 export async function calculateCongruent({
@@ -93,20 +93,20 @@ export async function calculateCongruentCover({
     }
     queues=[...unique];
   }
-  const congruent = await calculateCongruent({sourceFumen,pattern,clear,blueGarbage,useHold,maxSolutions,_keepVariants:outputMode==='variants'},
+  const congruent = await calculateCongruent({sourceFumen,pattern,clear,blueGarbage,useHold,maxSolutions},
     {queues,encode:outputMode==='variants'});
-  const targets=congruent.solutions.map(solution=>({base:solution.base,operations:solution.operations,
-    ...(outputMode==='variants'?{orders:solution.orders,variants:solution.variants}:{}),comment:solution.comment,key:solution.key}));
+  // Setup uses TETRIO; the subsequent cover must derive its own Jstris orders.
+  const targets=congruent.solutions.map(({base,operations,comment,key})=>({base,operations,comment,key}));
   if(outputMode==='count'){
     const counted=await calculateTargetCoverCount({targets,pattern,clear,mode,mirror,useHold,maxBatchPrefixes});
     const {targets:coverTargets,...summary}=counted;
     return {...summary,count:congruent.count,coverTargets};
   }
   const reachability=await batchReachability(clear,'jstris');
-  const result=coverTargets({targets,queues:expandPatternCases(congruent.pathPattern),height:clear,reachability,
+  const result=coverTargets({targets,queues:expandPatternCasesInternal(congruent.pathPattern),height:clear,reachability,
     useHold,mirror:boolMirror(mirror),mode,coverageOnly:outputMode==='coverage'});
   const common={mode:result.mode,mirror:boolMirror(mirror),covered:result.covered,total:result.total,
     failed:result.failed.length,failedQueues:result.failed,percent:result.total?result.covered/result.total*100:0,coverTargets:result.targets};
   if(outputMode==='coverage')return {outputMode,pathPattern:congruent.pathPattern,analysisPattern:pattern,count:congruent.count,...common};
-  return {...congruent,solutions:congruent.solutions.map(({variants,...solution})=>solution),...common};
+  return {...congruent,...common};
 }

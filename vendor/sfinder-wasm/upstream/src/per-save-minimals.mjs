@@ -1,8 +1,10 @@
 import {decoder} from 'tetris-fumen';
 import {boardFromFumenPage,popcount} from './board.mjs';
-import {expandPatternCases} from './pattern.mjs';
+import {expandPatternCasesInternal} from './pattern.mjs';
 import {calculatePerSaveMinimalsFromBoard,calculatePerSaveMinimalsFromBoardAsync} from './per-save-minimals-core.mjs';
 import {combineWithIntro,solutionPage} from './fumen.mjs';
+import {resolveSecondaryPolicy} from './secondary-policy.mjs';
+import {DEFAULT_FAST_POLICY} from './fast-budget-policy.mjs';
 
 export class PerSaveMinimalsInputError extends Error{
   constructor(message){super(message);this.name='PerSaveMinimalsInputError'}
@@ -44,12 +46,12 @@ export function perSaveInputGeometry({sourceFumen,targetLines},context){
 export function calculatePerSaveMinimals({sourceFumen,pattern,solver,useHold=true,targetLines,clear,candidateLimit=16},context){
   const resolvedTargetLines=resolvePerSaveTargetLines({targetLines,clear});
   const geometry=perSaveInputGeometry({sourceFumen,targetLines:resolvedTargetLines},context);
-  const queues=expandPatternCases(pattern);
+  const queues=expandPatternCasesInternal(pattern);
   if(queues.length===0)throw new PerSaveMinimalsInputError('pattern expands to no queues');
   const badQueue=queues.find(entry=>entry.queue.length!==geometry.expectedQueueLength);
   if(badQueue){
     throw new PerSaveMinimalsInputError(
-      `queue length is incompatible with this board: expected see${geometry.expectedQueueLength} `+
+      `queue length is incompatible with this board: expected ${geometry.expectedQueueLength} `+
       `(${geometry.piecesNeeded} pieces needed + 1 save), got ${badQueue.queue.length}`,
     );
   }
@@ -78,24 +80,27 @@ export function encodePerSaveMinimals({sourceFumen,title='',calculation},sourceP
 
 export async function calculatePerSaveMinimalsAsync({
   sourceFumen,pattern,solver,useHold=true,targetLines,clear,candidateLimit=16,
-  primary=undefined,Primary=undefined,exactHumanQuality="true",useHiGHS="auto",UseHiGHS=undefined,fastStateBudget=undefined,
-  tinyExactMaxCandidates=48,includeCoverage=true,secondaryWorkers='auto',
+  primary=undefined,Primary=undefined,exactHumanQuality=undefined,useHiGHS=undefined,UseHiGHS=undefined,fastStateBudget=undefined,
+  tinyExactMaxCandidates=48,includeCoverage=true,secondaryWorkers='auto',filterWorkers=0,signal=null,secondary='auto',
+  fastPolicy=DEFAULT_FAST_POLICY,fastPreviewBudget=undefined,fastGraceBudget=undefined,fastDiagnostics=false,
 },context){
+  const policy=resolveSecondaryPolicy(secondary,exactHumanQuality);
   const resolvedTargetLines=resolvePerSaveTargetLines({targetLines,clear});
   const geometry=perSaveInputGeometry({sourceFumen,targetLines:resolvedTargetLines},context);
-  const queues=expandPatternCases(pattern);
+  const queues=expandPatternCasesInternal(pattern);
   if(queues.length===0)throw new PerSaveMinimalsInputError('pattern expands to no queues');
   const badQueue=queues.find(entry=>entry.queue.length!==geometry.expectedQueueLength);
   if(badQueue){
     throw new PerSaveMinimalsInputError(
-      `queue length is incompatible with this board: expected see${geometry.expectedQueueLength} `+
+      `queue length is incompatible with this board: expected ${geometry.expectedQueueLength} `+
       `(${geometry.piecesNeeded} pieces needed + 1 save), got ${badQueue.queue.length}`,
     );
   }
   return{
     ...await calculatePerSaveMinimalsFromBoardAsync({
       board:geometry.board,queues,solver,useHold,candidateLimit,
-      exactHumanQuality,primary:primary??Primary,useHiGHS:UseHiGHS??useHiGHS,fastStateBudget,tinyExactMaxCandidates,includeCoverage,secondaryWorkers,
+      exactHumanQuality:policy.exactQuality,primary:primary??Primary,useHiGHS:useHiGHS??UseHiGHS??"auto",fastStateBudget,tinyExactMaxCandidates,includeCoverage,secondaryWorkers,filterWorkers,signal,secondary:policy.engine,
+      fastPolicy,fastPreviewBudget,fastGraceBudget,fastDiagnostics,
     }),
     targetLines:geometry.targetLines,
     occupiedCells:geometry.occupiedCells,

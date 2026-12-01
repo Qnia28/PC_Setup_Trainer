@@ -12,7 +12,7 @@ import {
   defaultTargetLines,
   fieldFromFumen,
   formatCalculationDuration,
-  formatRatioPercentage,
+  formatOutcomePercentage,
   groupPerSavePages,
   isAdaptiveMinimalsCommand,
   minimumCoverWorkerOptions,
@@ -70,9 +70,9 @@ function metricEntries(result: ResultRecord): [string, string][] {
   };
   const addRatio = (label: string, key: string) => {
     const value = result[key];
-    if (typeof value === "number") metrics.push([label, formatRatioPercentage(value)]);
+    if (typeof value === "number") metrics.push([label, formatOutcomePercentage(value * 100, result.total)]);
   };
-  add("Chance", "percent", "%");
+  if (typeof result.percent === "number") metrics.push(["Chance", formatOutcomePercentage(result.percent, result.total)]);
   add("Success", "success");
   add("Covered", "covered");
   add("Total", "total");
@@ -170,7 +170,7 @@ function ResultPanel({
       {[...PER_SAVE_RESULT_ORDER].flatMap((piece) => {
         const row = saveResults[piece];
         if (!row) return [];
-        const saveRate = typeof row.saveRate === "number" ? formatRatioPercentage(row.saveRate) : "N/A";
+        const saveRate = typeof row.saveRate === "number" && row.pcSuccess !== 0 ? formatOutcomePercentage(row.saveRate * 100, row.total) : "N/A";
         const cardinalityBackend = backendLabel(row.cardinalityBackend ?? row.minimumCoverBackend);
         const qualityBackend = backendLabel(row.qualityBackend);
         return <div key={piece}>
@@ -185,7 +185,7 @@ function ResultPanel({
       <h3>{savesOutcomes.title}</h3>
       <div className="sfinder-saves-outcome-grid">
         {savesOutcomes.rows.map((row) => <article key={row.key} className="sfinder-saves-outcome">
-          <header><strong>{row.label}</strong><b>{Number.isInteger(row.percent) ? row.percent : row.percent.toFixed(2)}%</b></header>
+          <header><strong>{row.label}</strong><b>{formatOutcomePercentage(row.percent, row.total)}</b></header>
           {row.expression && row.expression !== row.label ? <code>{row.expression}</code> : null}
           <span>{row.success}/{row.total} queues · {row.failed} failed</span>
           {row.failedQueues.length ? <details><summary>Failed queues</summary><code>{row.failedQueues.join(" ")}</code></details> : null}

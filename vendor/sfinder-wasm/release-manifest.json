@@ -1,0 +1,2149 @@
+{
+  "schema": "sfinder-curated-runtime-v1",
+  "taskId": "SFINDER-330-20261201",
+  "version": "3.3.0",
+  "sourceDirectory": "D:/AI/sfinder-wasm/release-3.3.0",
+  "sourceCommit": "b6119f6e18eb7664fa864df1748358af7b7552af",
+  "sourceStatus": "",
+  "roots": [
+    "src/features.mjs",
+    "src/promise-utils.mjs",
+    "src/wasm-backend.mjs",
+    "src/batch-worker-runtime.mjs"
+  ],
+  "dynamicDependencies": {
+    "src/ortools-primary-worker.mjs": [
+      "src/vendor/ortools/node/cp-sat.js"
+    ],
+    "src/secondary-engine.worker.mjs": [
+      "src/vendor/ortools/node/cp-sat.js"
+    ],
+    "src/vendor/ortools/node/runtime_loader.js": [
+      "src/vendor/ortools/node-wasm/cp_sat_runtime_node.js",
+      "src/vendor/ortools/node-wasm/cp_sat_runtime_node.wasm"
+    ]
+  },
+  "unsupportedReference": {
+    "file": "src/vendor/ortools/node/cp-sat.js",
+    "reference": "./cp_sat/worker.js",
+    "reason": "Unshipped generic executor; SFinder primary and secondary explicitly use executor: direct inside owned Workers."
+  },
+  "externalDependencies": [
+    "node:fs/promises",
+    "node:module",
+    "node:url",
+    "node:worker_threads",
+    "tetris-fumen"
+  ],
+  "retainedLegacy": [
+    ".gitignore",
+    "rust/.gitignore"
+  ],
+  "excludedSource": [
+    "src/batch-worker-client.mjs",
+    "src/batch.worker.mjs",
+    "src/highs-min-cover.mjs",
+    "src/min-cover-secondary-portfolio.mjs",
+    "src/path-engine.mjs",
+    "src/pc.worker.mjs",
+    "src/worker-client.mjs",
+    "src/worker-runtime.mjs"
+  ],
+  "excludedGroups": [
+    ".gitignore",
+    "HIGHS_INTEGRATION_AND_LICENSE.md",
+    "ORTOOLS_INTEGRATION_AND_LICENSE.md",
+    "README.md",
+    "SFinder_User_Guide_EN.md",
+    "SFinder_User_Guide_KO.md",
+    "docs",
+    "package-lock.json"
+  ],
+  "removedSuperseded": [
+    "package-lock.json",
+    "rust/Cargo.lock",
+    "rust/Cargo.toml",
+    "rust/batch-wasm/Cargo.toml",
+    "rust/batch-wasm/src/common.rs",
+    "rust/batch-wasm/src/diagnostics.rs",
+    "rust/batch-wasm/src/engine.rs",
+    "rust/batch-wasm/src/lib.rs",
+    "rust/batch-wasm/src/optimization_tests.rs",
+    "rust/batch-wasm/src/placement.rs",
+    "rust/legal-gen/Cargo.toml",
+    "rust/legal-gen/src/main.rs",
+    "rust/pc-core/Cargo.toml",
+    "rust/pc-core/src/best_language.rs",
+    "rust/pc-core/src/board.rs",
+    "rust/pc-core/src/dag.rs",
+    "rust/pc-core/src/geometry.rs",
+    "rust/pc-core/src/hashing.rs",
+    "rust/pc-core/src/legal.rs",
+    "rust/pc-core/src/lib.rs",
+    "rust/pc-core/src/min_cover.rs",
+    "rust/pc-core/src/min_cover_primary.rs",
+    "rust/pc-core/src/min_cover_tests.rs",
+    "rust/pc-core/src/movement.rs",
+    "rust/pc-core/src/order_language.rs",
+    "rust/pc-core/src/pattern.rs",
+    "rust/pc-core/src/piece.rs",
+    "rust/pc-core/src/queue_codec.rs",
+    "rust/pc-core/src/queue_trie.rs",
+    "rust/pc-core/src/reverse.rs",
+    "rust/pc-core/src/single_queue.rs",
+    "rust/pc-core/src/tests.rs",
+    "rust/pc-core/tests/legal_oracle.rs",
+    "rust/pc-wasm/Cargo.toml",
+    "rust/pc-wasm/src/enumeration.rs",
+    "rust/pc-wasm/src/lib.rs",
+    "rust/pc-wasm/src/min_cover.rs",
+    "rust/pc-wasm/src/runtime.rs",
+    "rust/pc-wasm/src/state.rs",
+    "rust/pc-wasm/src/stats.rs",
+    "scripts/benchmark-hard-minimals.mjs",
+    "scripts/build-wasm.sh",
+    "scripts/generate-legal.sh",
+    "scripts/run-tests.mjs",
+    "scripts/test-rust.sh",
+    "scripts/verify-release.mjs",
+    "src/batch-worker-client.mjs",
+    "src/batch.worker.mjs",
+    "src/highs-min-cover.mjs",
+    "src/path-engine.mjs",
+    "src/pc.worker.mjs",
+    "src/worker-client.mjs",
+    "src/worker-runtime.mjs",
+    "tests/adaptive-routing-cache.test.mjs",
+    "tests/batch-congruent-golden.test.mjs",
+    "tests/batch-congruent-rust.test.mjs",
+    "tests/batch-cover-golden.test.mjs",
+    "tests/batch-cover-multifumen-regression.test.mjs",
+    "tests/batch-cover-related-multifumen.test.mjs",
+    "tests/batch-coverpercent-golden.test.mjs",
+    "tests/batch-extended.test.mjs",
+    "tests/batch-fixtures.mjs",
+    "tests/batch-heights-extended.test.mjs",
+    "tests/batch-hold-ground.test.mjs",
+    "tests/batch-modes.test.mjs",
+    "tests/batch-optimization.test.mjs",
+    "tests/batch-rust-cover-engine.test.mjs",
+    "tests/batch-tspin-history.test.mjs",
+    "tests/batch-worker-runtime.test.mjs",
+    "tests/browser-import-graph.test.mjs",
+    "tests/browser/fixtures.json",
+    "tests/browser/index.html",
+    "tests/browser/main.mjs",
+    "tests/browser/verify.mjs",
+    "tests/browser/vite.config.mjs",
+    "tests/build-tooling.test.mjs",
+    "tests/caseid-propagation.test.mjs",
+    "tests/cover-chance-compressed.test.mjs",
+    "tests/fast-dominance-preview.test.mjs",
+    "tests/fast-threshold-grace.test.mjs",
+    "tests/fifth.test.mjs",
+    "tests/fourth-contract.test.mjs",
+    "tests/fourth.test.mjs",
+    "tests/heights-extended.test.mjs",
+    "tests/heights.test.mjs",
+    "tests/helpers/naive-refine.mjs",
+    "tests/helpers/refine-release27.mjs",
+    "tests/highs-min-cover-top3.test.mjs",
+    "tests/highs-min-cover.test.mjs",
+    "tests/human-ranking-contract.test.mjs",
+    "tests/initial-complete-rows.test.mjs",
+    "tests/legal-pack.test.mjs",
+    "tests/min-cover.test.mjs",
+    "tests/minimal-order.test.mjs",
+    "tests/numeric-tall-tail.test.mjs",
+    "tests/parallel-secondary.test.mjs",
+    "tests/path-feature.test.mjs",
+    "tests/pattern-batch-5l-regression.test.mjs",
+    "tests/pattern-batch-minimals.test.mjs",
+    "tests/pattern-batch-path-chance.test.mjs",
+    "tests/pattern-java-oracle.test.mjs",
+    "tests/pattern-save-union.test.mjs",
+    "tests/pattern.test.mjs",
+    "tests/per-save-minimals-core.test.mjs",
+    "tests/per-save-minimals-heights.test.mjs",
+    "tests/persistent-promise-layers.test.mjs",
+    "tests/primary-backend.test.mjs",
+    "tests/promise-utils.test.mjs",
+    "tests/quality-weighted-refine.test.mjs",
+    "tests/queue-automaton.test.mjs",
+    "tests/review-hardening.test.mjs",
+    "tests/rounded-cuts.test.mjs",
+    "tests/save-expression-review.test.mjs",
+    "tests/save-outcome-expression-reference.test.mjs",
+    "tests/save-truth-table.test.mjs",
+    "tests/saves-legacy-percent.test.mjs",
+    "tests/saves-minimals.test.mjs",
+    "tests/single-queue-solve.test.mjs",
+    "tests/todo-budget.test.mjs",
+    "tests/todo-chance.test.mjs",
+    "tests/todo-extended.test.mjs",
+    "tests/todo-language.test.mjs",
+    "tests/todo-output.test.mjs",
+    "tests/todo-transport.test.mjs",
+    "tests/wasm-canpc-many.test.mjs",
+    "tests/wasm-chance.test.mjs",
+    "tests/wasm-lifecycle.test.mjs",
+    "tests/wasm-path-b.test.mjs",
+    "tests/wasm-per-save-best.test.mjs",
+    "tests/worker-client.test.mjs",
+    "tests/worker-runtime.test.mjs",
+    "third_party/ORTools/LICENSE_AUDIT.json",
+    "third_party/ORTools/build/link-evidence.txt",
+    "third_party/ORTools/build/prepare-rebuild.py",
+    "third_party/ORTools/build/rebuild-source-audit.json",
+    "third_party/ORTools/build/rebuild.py",
+    "third_party/ORTools/build/rebuilt-runtime-manifest.json",
+    "third_party/ORTools/build/stage-rebuilt.py",
+    "third_party/source/HiGHS-1.15.1.zip"
+  ],
+  "files": [
+    {
+      "path": "LICENSE",
+      "role": "legal",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "NOTICE",
+      "role": "legal",
+      "bytes": 896,
+      "sha256": "bf289167f00a32f0c8506fd8d8611d1c4bb4a2ce77044437aabb4eef31a84749"
+    },
+    {
+      "path": "THIRD_PARTY_NOTICES.md",
+      "role": "legal",
+      "bytes": 7331,
+      "sha256": "4d8b6ab873847de5276525e305952fafe5e6a2f55b5b083e3d306aab2623514f"
+    },
+    {
+      "path": "third_party/HiGHS-THIRD_PARTY_NOTICES.md",
+      "role": "legal",
+      "bytes": 2522,
+      "sha256": "a93082ab82d5f0a01c86b48a142ccea2ed2175f7dccb9e95a04770f4e2ae39a2"
+    },
+    {
+      "path": "third_party/HiGHS-third-party/amd-BSD-3.txt",
+      "role": "legal",
+      "bytes": 1923,
+      "sha256": "e50fdd9a587f4860ce1d503b94576bfff47bccc421f758d1bdc8706c8cd36108"
+    },
+    {
+      "path": "third_party/HiGHS-third-party/cli11-license-header.txt",
+      "role": "legal",
+      "bytes": 1871,
+      "sha256": "89ea4cd6ff9a41299836a6b6bca8385e5cf499b06fe028c81cee8f6c00875a17"
+    },
+    {
+      "path": "third_party/HiGHS-third-party/filereaderlp-MIT.txt",
+      "role": "legal",
+      "bytes": 1061,
+      "sha256": "4374bb8064e5302f5ac6b82fd3e153a36670f04d0a6ee1bc55b3dc3faee923cc"
+    },
+    {
+      "path": "third_party/HiGHS-third-party/metis-Apache-2.0.txt",
+      "role": "legal",
+      "bytes": 641,
+      "sha256": "64ab947d7b289ad76e935adff51b31e4ac160df7dfad24480dbaa452e39bbe79"
+    },
+    {
+      "path": "third_party/HiGHS-third-party/pdqsort-zlib.txt",
+      "role": "legal",
+      "bytes": 874,
+      "sha256": "323fc18e35fcf058d69d684022ef844f206cb8fefb2bac1298fa1767e0b9ae38"
+    },
+    {
+      "path": "third_party/HiGHS-third-party/rcm-MIT.txt",
+      "role": "legal",
+      "bytes": 1083,
+      "sha256": "0d706fbfd83795f271c730a679ce8a84c2f922aade7d9fe0af518e7e6b5de3e5"
+    },
+    {
+      "path": "third_party/HiGHS-third-party/zstr-MIT.txt",
+      "role": "legal",
+      "bytes": 1117,
+      "sha256": "bd61d5fb15992f4c188a0f96dd836b20d449cd080b4e949ab89f9eda3f61c59a"
+    },
+    {
+      "path": "third_party/HiGHS.LICENSE",
+      "role": "legal",
+      "bytes": 1062,
+      "sha256": "795e6090936bcf2e1a0bfb339053de0c5bb6f3102035ead0ecc0ed4a7c41f1b7"
+    },
+    {
+      "path": "third_party/ORTools/Abseil.LICENSE",
+      "role": "legal",
+      "bytes": 11361,
+      "sha256": "c79a7fea0e3cac04cd43f20e7b648e5a0ff8fa5344e644b0ee09ca1162b62747"
+    },
+    {
+      "path": "third_party/ORTools/Eigen/COPYING.APACHE",
+      "role": "legal",
+      "bytes": 11362,
+      "sha256": "03379001a7b12a2ec997a25554247d985270b353c10d5bafee9ac8d6519820b7"
+    },
+    {
+      "path": "third_party/ORTools/Eigen/COPYING.BSD",
+      "role": "legal",
+      "bytes": 1517,
+      "sha256": "51928dce36213c5333ba3172e847d735d4c6e9b7ff2722a326c49067155b82eb"
+    },
+    {
+      "path": "third_party/ORTools/Eigen/COPYING.MINPACK",
+      "role": "legal",
+      "bytes": 2193,
+      "sha256": "c87b7f8ee88f6195e91743820c00354833583aef091b72e2d4a49c8e28e798a0"
+    },
+    {
+      "path": "third_party/ORTools/Eigen/COPYING.MPL2",
+      "role": "legal",
+      "bytes": 16726,
+      "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+    },
+    {
+      "path": "third_party/ORTools/Eigen/COPYING.README",
+      "role": "legal",
+      "bytes": 779,
+      "sha256": "c83230b770f17ef1386ea1fd3681271dd98aa93646bdbfb5bff3a1b7050fff9d"
+    },
+    {
+      "path": "third_party/ORTools/Eigen/SOURCE.md",
+      "role": "legal",
+      "bytes": 510,
+      "sha256": "cbced35fe212fa0f809e8ff0200c7e0303433c9eb311cb6fe4185b9e10bdd6b6"
+    },
+    {
+      "path": "third_party/ORTools/Emscripten.LICENSE",
+      "role": "legal",
+      "bytes": 5093,
+      "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+    },
+    {
+      "path": "third_party/ORTools/OR-Tools.LICENSE",
+      "role": "legal",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "third_party/ORTools/RE2.LICENSE",
+      "role": "legal",
+      "bytes": 1558,
+      "sha256": "6040cda75d90b1738292a631d89934c411ef7ffd543c4d6a1b7edfc8edf29449"
+    },
+    {
+      "path": "third_party/ORTools/UPSTREAM_HEADER_NOTICES.txt",
+      "role": "legal",
+      "bytes": 717482,
+      "sha256": "154efee04a44a640fd54f7cad6b26c984b3f880c39caf289d57d0b4085561cf4"
+    },
+    {
+      "path": "third_party/ORTools/bzip2.LICENSE",
+      "role": "legal",
+      "bytes": 1895,
+      "sha256": "452871c08826ffb38b1a77960f23ef9c4b8b457887c3a6b691b7d42e882426e3"
+    },
+    {
+      "path": "third_party/ORTools/compiler-rt.LICENSE",
+      "role": "legal",
+      "bytes": 16708,
+      "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+    },
+    {
+      "path": "third_party/ORTools/libcxx.LICENSE",
+      "role": "legal",
+      "bytes": 16703,
+      "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+    },
+    {
+      "path": "third_party/ORTools/libcxxabi.LICENSE",
+      "role": "legal",
+      "bytes": 16706,
+      "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"
+    },
+    {
+      "path": "third_party/ORTools/libunwind.LICENSE",
+      "role": "legal",
+      "bytes": 16706,
+      "sha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d"
+    },
+    {
+      "path": "third_party/ORTools/llvm-libc.LICENSE",
+      "role": "legal",
+      "bytes": 15140,
+      "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47"
+    },
+    {
+      "path": "third_party/ORTools/long.LICENSE",
+      "role": "legal",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "third_party/ORTools/mimalloc.LICENSE",
+      "role": "legal",
+      "bytes": 1096,
+      "sha256": "82ade5d7d9b029044b5fbbc326207fc47c2d44ee4dd71e8a559c36d728217de9"
+    },
+    {
+      "path": "third_party/ORTools/musl.COPYRIGHT",
+      "role": "legal",
+      "bytes": 6196,
+      "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"
+    },
+    {
+      "path": "third_party/ORTools/or-tools-wasm.LICENSE",
+      "role": "legal",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "third_party/ORTools/protobuf-es-Apache.LICENSE",
+      "role": "legal",
+      "bytes": 11964,
+      "sha256": "7fcb6f93a0fba3c92395a693a5b0b5fb5e63c2a75119d0d3220536f51cde757b"
+    },
+    {
+      "path": "third_party/ORTools/protobuf-es-BSD.LICENSE",
+      "role": "legal",
+      "bytes": 1812,
+      "sha256": "0e952cb110ff6944789fbe47c25b38819a3866c04c7c5cbea8d0c0d8f3a92f0e"
+    },
+    {
+      "path": "third_party/ORTools/protobuf.LICENSE",
+      "role": "legal",
+      "bytes": 1732,
+      "sha256": "6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d"
+    },
+    {
+      "path": "third_party/ORTools/protobufjs.LICENSE",
+      "role": "legal",
+      "bytes": 1937,
+      "sha256": "49d6a1c9a623784c61c6cb70f773f3457faceb1914a13c8560a9823b7631950c"
+    },
+    {
+      "path": "third_party/ORTools/utf8_range.LICENSE",
+      "role": "legal",
+      "bytes": 1091,
+      "sha256": "02de69b64fc36d9e938f418e52723e42f0b2b226d58a9cb3c8dcbdf7059f5074"
+    },
+    {
+      "path": "third_party/ORTools/zlib.LICENSE",
+      "role": "legal",
+      "bytes": 1002,
+      "sha256": "845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243"
+    },
+    {
+      "path": "third_party/Rust/BSD-2-Clause.txt",
+      "role": "legal",
+      "bytes": 1267,
+      "sha256": "f32fb3b417a194167cfad068223fc975ba96c5960513a10f66a3c28720aec1df"
+    },
+    {
+      "path": "third_party/Rust/COPYRIGHT",
+      "role": "legal",
+      "bytes": 1571,
+      "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af"
+    },
+    {
+      "path": "third_party/Rust/LICENSE-APACHE",
+      "role": "legal",
+      "bytes": 9723,
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    {
+      "path": "third_party/Rust/LICENSE-MIT",
+      "role": "legal",
+      "bytes": 1068,
+      "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1"
+    },
+    {
+      "path": "third_party/Rust/SOURCE.md",
+      "role": "legal",
+      "bytes": 360,
+      "sha256": "dd26a22f5ae0373e29b3a131f08d762de11816e5aae1e8085d17a9a7b78ef982"
+    },
+    {
+      "path": "third_party/Rust/Unicode-3.0.txt",
+      "role": "legal",
+      "bytes": 1995,
+      "sha256": "f5062c9a188d81dfe66b56db4182dcf9e4b17c0d9b0d311a8e20b3a1b075c443"
+    },
+    {
+      "path": "third_party/Rust/library-license-metadata.json",
+      "role": "legal",
+      "bytes": 1586,
+      "sha256": "efca89287a06d6c7728df117e17a3d2230981e37dd31397159fcb05a88842dfd"
+    },
+    {
+      "path": "third_party/highs-js.LICENSE",
+      "role": "legal",
+      "bytes": 1065,
+      "sha256": "a456f4fd829deca0c17ad6c319f12b7bdfe645f2c49d72df0487b540edc13f91"
+    },
+    {
+      "path": "third_party/py-fumen-util.LICENSE",
+      "role": "legal",
+      "bytes": 1067,
+      "sha256": "5ae0ade01816348b4266670ecba7894fa7ca397e0f7f976045d50691ff6eb25b"
+    },
+    {
+      "path": "third_party/sfinder-strict-minimal.LICENSE",
+      "role": "legal",
+      "bytes": 1072,
+      "sha256": "4a1a2c7c7907f3043da4c3a0a118a433b008599740b14c638954f49192b52f20"
+    },
+    {
+      "path": "third_party/solution-finder.LICENSE",
+      "role": "legal",
+      "bytes": 1065,
+      "sha256": "80b0b2750341ed9e94b8729b1509a7bd07051f544194501a113da3510154e5fb"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/Core",
+      "role": "legal",
+      "bytes": 12799,
+      "sha256": "b8ae5f77a30d48bcaf622a56f7047baa8b2fb790f5db7361aa1d57f424fa3c1e"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/SparseCore",
+      "role": "legal",
+      "bytes": 2240,
+      "sha256": "2323c1e3179dfc6abf348161b78c1bf5ecd0caa8f452c70caca9a1cdfdd6a6ae"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/ArithmeticSequence.h",
+      "role": "legal",
+      "bytes": 19214,
+      "sha256": "f2f81c23a86e2fbac5847d8348f7dd10f0fe39812834d34b54446e1bca44fbaf"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Array.h",
+      "role": "legal",
+      "bytes": 16782,
+      "sha256": "dfd7ca3f27664e4e391a251de4da52b457507fc942516a21ab3e8b9fa4fe8da4"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/ArrayBase.h",
+      "role": "legal",
+      "bytes": 8217,
+      "sha256": "87a5c07a596b5225d49b0da2585d81d146f7f23b7a0da7a20c51eb5b746afc5e"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/ArrayWrapper.h",
+      "role": "legal",
+      "bytes": 7018,
+      "sha256": "8bd0a78e64c08c3cbde4af3536ffe6e062a12ce9c7321c43a1469704a937cce4"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Assign.h",
+      "role": "legal",
+      "bytes": 2738,
+      "sha256": "74a400998f745e1897a3f29de0c1f10e6ad2e97269f72945abb259e6617f3b62"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/AssignEvaluator.h",
+      "role": "legal",
+      "bytes": 41673,
+      "sha256": "1395011c35047d223939e6acf3d096e83aec761286e9a109674a5b75e06d65a3"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/BandMatrix.h",
+      "role": "legal",
+      "bytes": 14075,
+      "sha256": "66eb0ca50b93f4dcdc083aa21f431dd9052c319911356d9025576f0cd9c6c893"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Block.h",
+      "role": "legal",
+      "bytes": 18648,
+      "sha256": "1092867fec68004388b0ba38d37ad603cc7cb5d034dc28b6fe3a82e92ad888ad"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/BooleanRedux.h",
+      "role": "legal",
+      "bytes": 4429,
+      "sha256": "51dbe1e82d3639ba7d30b794e0a9982cf8b3bf989955688970d4bcd723c70aa5"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/CommaInitializer.h",
+      "role": "legal",
+      "bytes": 5981,
+      "sha256": "a8027642762277db0114a8f4ef40903035484121d5b4edf9a50d5c10e11a1b20"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/ConditionEstimator.h",
+      "role": "legal",
+      "bytes": 6990,
+      "sha256": "b9276dfb980b45f22ede4e08eee447f5e00847400e66f267967692233e424c27"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/CoreEvaluators.h",
+      "role": "legal",
+      "bytes": 63841,
+      "sha256": "e89d28c6eb156cb659f58a86197fde240ac4c8611a3dd2911e41a2a70d027a33"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/CoreIterators.h",
+      "role": "legal",
+      "bytes": 4745,
+      "sha256": "30bc5387d90ca841e6ec85686d2125318a19d4fdaa05a87fae6ffab0848f749a"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/CwiseBinaryOp.h",
+      "role": "legal",
+      "bytes": 7909,
+      "sha256": "0316cc07e8eb45487ae4f2432791168e1c13407120014ebb3f41613ffc6e302c"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/CwiseNullaryOp.h",
+      "role": "legal",
+      "bytes": 36282,
+      "sha256": "70f5b90290fd0ddc75d0b361df6e2eff4fbbbd997f5b8932140ac581802024df"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/CwiseTernaryOp.h",
+      "role": "legal",
+      "bytes": 8256,
+      "sha256": "97d9e03c73e1a101352d8b00ee191013b6b6acf00e90c887dd54bea4551de7be"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/CwiseUnaryOp.h",
+      "role": "legal",
+      "bytes": 3937,
+      "sha256": "a6d4fe54959a3aad044a15f126688b445ba317c8cd8f60c3a4e18632e3015c90"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/CwiseUnaryView.h",
+      "role": "legal",
+      "bytes": 5551,
+      "sha256": "e59aa61f61a67532d4a6ba173844703c7e98e28d7b8c7e9cee0aa9d30d6b9675"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/DenseBase.h",
+      "role": "legal",
+      "bytes": 31529,
+      "sha256": "868ea8559aa11e574ce734a14ea56f5ce5032746b2d73f4c8c7930f89c598227"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/DenseCoeffsBase.h",
+      "role": "legal",
+      "bytes": 24484,
+      "sha256": "b212b3f08925bc43f7803709976f08cf4a83dadd545d558ba91599e92a009659"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/DenseStorage.h",
+      "role": "legal",
+      "bytes": 25360,
+      "sha256": "235e92f381291ff75dde3f5bd838dcf7e4c6c80ba83940550e26f7ee4b7c0c88"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Diagonal.h",
+      "role": "legal",
+      "bytes": 9870,
+      "sha256": "0e8854fc839b941abf3b09652b5fec4fa5a7cd3a44acfcb5274a7773b69b2fff"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/DiagonalMatrix.h",
+      "role": "legal",
+      "bytes": 14670,
+      "sha256": "2a0d43560b3cceafa37ad26cc7b44a951545e56a87d17e78b896c6d063c64718"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/DiagonalProduct.h",
+      "role": "legal",
+      "bytes": 988,
+      "sha256": "ffa71f347a5914c9e9341ea82bb42bf7b6f7b8d0454bc17bc5629addb82138cb"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Dot.h",
+      "role": "legal",
+      "bytes": 11654,
+      "sha256": "4959d72a6f76f94171e56245e7332d555a7751d29dcbe04b3aaea2c8418e0ef5"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/EigenBase.h",
+      "role": "legal",
+      "bytes": 5841,
+      "sha256": "f6743198aace0229364aef3842d7a4caec4c648268112d5dc88750d139f0261a"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Fuzzy.h",
+      "role": "legal",
+      "bytes": 5759,
+      "sha256": "4da4a3ce3d7a85b30d35977658415e48a4c1051ed6ba1dd4c61cbc8d350027d3"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/GeneralProduct.h",
+      "role": "legal",
+      "bytes": 21679,
+      "sha256": "bb7a50eea61bf87cebb8c5ff2553e3641e1e77d62f561838e1265bf42ac883a0"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/GenericPacketMath.h",
+      "role": "legal",
+      "bytes": 38812,
+      "sha256": "15ab400433df502dc3961993455b563c55d5fa47c5a93204d12ad2a79730afdd"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/GlobalFunctions.h",
+      "role": "legal",
+      "bytes": 11543,
+      "sha256": "3531619ec23b938dff23039a3f0dd892be533f63d681c7d6596659dbb0ae31a2"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/IO.h",
+      "role": "legal",
+      "bytes": 8238,
+      "sha256": "89a4eb492f4a4a0a9e21eff6666383152d0f45ef82d4a1879e61277dafb4ad4f"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/IndexedView.h",
+      "role": "legal",
+      "bytes": 9620,
+      "sha256": "5fa91088fba62f34cf0ab4e6cbbaba88a36b7c4b195de6d2f67c96e293f32fec"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Inverse.h",
+      "role": "legal",
+      "bytes": 3503,
+      "sha256": "5eef2f26e105349881eb1408cc2eb674b264c924d45ba3f6bfcebbcadfe6b10c"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Map.h",
+      "role": "legal",
+      "bytes": 7256,
+      "sha256": "37d3c3611a846089cb30a0d78dddc45d322985bb63fa4df5680f6f33c016a07b"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/MapBase.h",
+      "role": "legal",
+      "bytes": 11281,
+      "sha256": "eeecf78d69227844bb2914dc936d54db6acd9fa8ef8d0e29a9272b84938de1a0"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/MathFunctions.h",
+      "role": "legal",
+      "bytes": 60784,
+      "sha256": "b3c6cd173d4ac879e568ac5708042dd0bb160805c6ba9c55da05c8134656f758"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/MathFunctionsImpl.h",
+      "role": "legal",
+      "bytes": 7156,
+      "sha256": "96f735785742399ffc6109a6d8a41bf2392789b5a713c9cbfb2f089767491247"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Matrix.h",
+      "role": "legal",
+      "bytes": 24343,
+      "sha256": "fd84dfc1c70b042952d299f39f05694f82ca1f17ca013eb336757a3cf71e6d11"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/MatrixBase.h",
+      "role": "legal",
+      "bytes": 23856,
+      "sha256": "3fca778dd610923f7c089fe6f63e600005f14fedc156851591fca999a28e592b"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/NestByValue.h",
+      "role": "legal",
+      "bytes": 2520,
+      "sha256": "5e93bda8542a8ebfb321dc9199b110a53ae2fb8f2c20e10b6f24e4379b0a27cb"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/NoAlias.h",
+      "role": "legal",
+      "bytes": 3620,
+      "sha256": "229d6ce4cb8a1921cacd634f6fe64e698c54077302487c62202b845a7446618d"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/NumTraits.h",
+      "role": "legal",
+      "bytes": 12884,
+      "sha256": "6039578b4c17f244eb6e0b18f29b8089cb4affbd4431365e4fe8b248259199f1"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/PartialReduxEvaluator.h",
+      "role": "legal",
+      "bytes": 9207,
+      "sha256": "863ec1c5b7dedcb8cebda4cb9c38b6fc77dc75d2290dbff2c39a7db98ce33a38"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/PermutationMatrix.h",
+      "role": "legal",
+      "bytes": 20748,
+      "sha256": "c4ea371dc8fd72bc610d97b9e8e241d9765c08d8d6a93e66d851fc095cd9ce60"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/PlainObjectBase.h",
+      "role": "legal",
+      "bytes": 49193,
+      "sha256": "faa54cb79fd74db5fd5fb3c6f60fc252398ebc3529e9607cfde2232244162335"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Product.h",
+      "role": "legal",
+      "bytes": 7336,
+      "sha256": "47958609570712d8c066c8e7529fce3346f0cc794accd390f753d9703d4842cf"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/ProductEvaluators.h",
+      "role": "legal",
+      "bytes": 53832,
+      "sha256": "d8863af78cf309c898d34f0e8b38bb4c1b370b5622a48064211f5b3b0ad91eb0"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Random.h",
+      "role": "legal",
+      "bytes": 7756,
+      "sha256": "fc95b14bef2692647c0891b25906cac988e9519e5f719db0fd9e64e0faf0a6c2"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Redux.h",
+      "role": "legal",
+      "bytes": 19195,
+      "sha256": "dcdb68827c7f9063af745c9a0e1e85cf53c0a69b67d3d4880134a2ef8ed1f3f6"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Ref.h",
+      "role": "legal",
+      "bytes": 17821,
+      "sha256": "f4a08654c367bde51b9589279956c23a1b747a78a5b94eb4c7e43f16ae262ebc"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Replicate.h",
+      "role": "legal",
+      "bytes": 5656,
+      "sha256": "6f77a1da5cd4bcebe1cbb90d52fd7fc23d19a46e8b1b8f2a808ed0ecbf9bdbee"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Reshaped.h",
+      "role": "legal",
+      "bytes": 17033,
+      "sha256": "5101b12821837460013e70adb2d542f5e623cdd6541d3604af628d2a78de7e14"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/ReturnByValue.h",
+      "role": "legal",
+      "bytes": 4284,
+      "sha256": "8a385498f0ba0c67466fe151af42e5537bd3c5d75b89d40b73bc103c77309665"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Reverse.h",
+      "role": "legal",
+      "bytes": 7522,
+      "sha256": "9660864ae4cfc85dec40d82e79a598b71e5c58f53034bdd30c74093c5ab9a154"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Select.h",
+      "role": "legal",
+      "bytes": 6143,
+      "sha256": "0b9bee78d59350121108778bbad203a463d81c71bfb5cd732b859c02605a1eb5"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/SelfAdjointView.h",
+      "role": "legal",
+      "bytes": 14999,
+      "sha256": "6b05fc31cae6f946db7fcf4439efa13eb21cd9b1903ae7910cc74a611b95f68f"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/SelfCwiseBinaryOp.h",
+      "role": "legal",
+      "bytes": 1697,
+      "sha256": "4d0f02140378c8fd28bb05d2f13dc50dd867bdbc2dddce223fe37b82dbf17ab5"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Solve.h",
+      "role": "legal",
+      "bytes": 6837,
+      "sha256": "d1411e4c37b3443d3422dffba6225a70ae186b0ed90a3f09bbec14727edf86f2"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/SolveTriangular.h",
+      "role": "legal",
+      "bytes": 9368,
+      "sha256": "f29b27b474efe5692bbbf1f1863f0ddb4ccf039e3eda02796f54c33889dc86a1"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/SolverBase.h",
+      "role": "legal",
+      "bytes": 6170,
+      "sha256": "339ee50a16430116e2be23b29441ec7fb90b73ff2bf6be8a39e1c74fb3e171ae"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/StableNorm.h",
+      "role": "legal",
+      "bytes": 8700,
+      "sha256": "488e4d101a3d0013b191b80c18fc1c42e988733b6109b704bfa40ccf77d3d187"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/StlIterators.h",
+      "role": "legal",
+      "bytes": 21641,
+      "sha256": "cae751132eb5be81f1974936f9a9041935aa8a91d7d0065b48301e4cf57b10c4"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Stride.h",
+      "role": "legal",
+      "bytes": 4212,
+      "sha256": "5ef8631f1222d499e9c273266ecbb8077891268b20dd11c7bf57e83b3fb7c37d"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Swap.h",
+      "role": "legal",
+      "bytes": 2765,
+      "sha256": "72add24f5533477f1aa3de05213be772eeea9a13d67db82d02f74fcce501ea40"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Transpose.h",
+      "role": "legal",
+      "bytes": 17606,
+      "sha256": "aa104b2fdf7371831d4fcee2383deca5300c49805b99a3c883e13f40b1225750"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Transpositions.h",
+      "role": "legal",
+      "bytes": 13567,
+      "sha256": "390f37b9c86bed1f1708c5f7786b4609665820370a437a222da320a30c7b9867"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/TriangularMatrix.h",
+      "role": "legal",
+      "bytes": 38277,
+      "sha256": "cc4c2090bbf9ed02b0a36129809fb2c39a32d2bd2efea05d0debb1eafe848111"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/VectorBlock.h",
+      "role": "legal",
+      "bytes": 3488,
+      "sha256": "d7f545fba1479e339e3040799ec1a0008b242cbafb456100cb95e7cd64586b49"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/VectorwiseOp.h",
+      "role": "legal",
+      "bytes": 35168,
+      "sha256": "b5a10c9e4ef1a0048e8bd17e514354b1e1647b1d700d59076c1fa34ecf04bc3d"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/Visitor.h",
+      "role": "legal",
+      "bytes": 11997,
+      "sha256": "d32f1b4fb0065a312bf13a2861cf3c3d2ff08d2bef4ad8b014b50061ae8802a4"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/arch/Default/BFloat16.h",
+      "role": "legal",
+      "bytes": 26903,
+      "sha256": "1c3faf2e812a463d0be1c7dab3368ede6afe84d34f042c007bc5dad375e96bd9"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/arch/Default/ConjHelper.h",
+      "role": "legal",
+      "bytes": 5251,
+      "sha256": "fad5548a5fd3f3e4bcb16fe28549ee73c1ede5f9e29f6c9022bd4d8ad3eaa520"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/arch/Default/GenericPacketMathFunctions.h",
+      "role": "legal",
+      "bytes": 67696,
+      "sha256": "e3ef23672902a6a0fef39c9b6c5952ba9ed69e6a0eb32f0ecc13004fc660052d"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/arch/Default/GenericPacketMathFunctionsFwd.h",
+      "role": "legal",
+      "bytes": 3770,
+      "sha256": "6bd2e4d5286176d0b823708e1a699cf4694cb74ebf54f2ddb678270db5c46717"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/arch/Default/Half.h",
+      "role": "legal",
+      "bytes": 35534,
+      "sha256": "bcdf4205c17eddcacbc175c1a5d188db2b36c9e5029b3829076d05dfda406f4d"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/arch/Default/Settings.h",
+      "role": "legal",
+      "bytes": 1746,
+      "sha256": "41b87a95edc400e7545f7273c59742abc95defae6ca7cd85f962d51a7a8fb790"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/arch/Default/TypeCasting.h",
+      "role": "legal",
+      "bytes": 3746,
+      "sha256": "4efe3b7a0099da41b42040000a9c4b92bd48efb35b9505c453b5f3d304fb4f75"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/functors/AssignmentFunctors.h",
+      "role": "legal",
+      "bytes": 6686,
+      "sha256": "d8f1b1224441face5efe4271d7354683ec16b5cbe8ec89e7c728c13ff85bf160"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/functors/BinaryFunctors.h",
+      "role": "legal",
+      "bytes": 20921,
+      "sha256": "0b07cd6d40cbf96561824eb80aae5af719dcfe1c4d349b011100acdb57821997"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/functors/NullaryFunctors.h",
+      "role": "legal",
+      "bytes": 8334,
+      "sha256": "190a630e8482bc0b94383c67b9b5d7a41f3c26cb10894d54597cfde3d73ba70b"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/functors/StlFunctors.h",
+      "role": "legal",
+      "bytes": 4998,
+      "sha256": "71823e6fcbe89847bb7caef19e837b1eed1c32442cdf8d104103888c4ffe4bb0"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/functors/TernaryFunctors.h",
+      "role": "legal",
+      "bytes": 607,
+      "sha256": "0fc3c1aa2a5ad2f1ca9cdbcf37a633712cc0452b107ed63f6a4cf10d67111168"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/functors/UnaryFunctors.h",
+      "role": "legal",
+      "bytes": 40146,
+      "sha256": "905b211c94fccc6047ae262673c644ab829c8275e98b6f4b8978c73cb349462a"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/GeneralBlockPanelKernel.h",
+      "role": "legal",
+      "bytes": 108448,
+      "sha256": "b1824739dc829bdd5c87d4e2035794230f5ea8e3007977e378399e19562b98f3"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/GeneralMatrixMatrix.h",
+      "role": "legal",
+      "bytes": 20104,
+      "sha256": "df7aa1bd01e45c47e71ea38ce579d81f5b79aa55ded40f21685802946564ec20"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/GeneralMatrixMatrixTriangular.h",
+      "role": "legal",
+      "bytes": 15948,
+      "sha256": "b415ab39c5c03ea6f2f3f749ba623424b9f1e0f7ea1e7df71e160f2ee391796e"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/GeneralMatrixVector.h",
+      "role": "legal",
+      "bytes": 21724,
+      "sha256": "ea08550845627bf3d7c0ad30ed7061d5eb9590b1fb548fd3d8fde906707b11f3"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/Parallelizer.h",
+      "role": "legal",
+      "bytes": 5582,
+      "sha256": "2c54b4e297c0cb187ee47aec319eead343a6fcfdb3f414d42758bfd68ff4938d"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/SelfadjointMatrixMatrix.h",
+      "role": "legal",
+      "bytes": 21354,
+      "sha256": "e204012c3add3c045207b5e4e7eeea5f83bf3da9d0c6f7e287acea1c58a4b22d"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/SelfadjointMatrixVector.h",
+      "role": "legal",
+      "bytes": 9958,
+      "sha256": "5fd54cb6290c9437875265e5b673797f4cdb6e45c791fe0247b41e098e331055"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/SelfadjointProduct.h",
+      "role": "legal",
+      "bytes": 6164,
+      "sha256": "0e47b0162e6cfd1d8dc314d7cbc105529936b03a802f546c1226d11b6a38dbe6"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/SelfadjointRank2Update.h",
+      "role": "legal",
+      "bytes": 4126,
+      "sha256": "1a3064b1b2d3521f1d4b022ba0103314065dde9366686ce0c2af72fc07b38406"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/TriangularMatrixMatrix.h",
+      "role": "legal",
+      "bytes": 20987,
+      "sha256": "8a726cee8a7523991eaf9d5a4cef2b691c318394d64f4b2f55e13588a599ed16"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/TriangularMatrixVector.h",
+      "role": "legal",
+      "bytes": 14722,
+      "sha256": "a45c7b2e4fa32c52372f9d635c6599a1844f9053edd9108774e64972b0bdc8fe"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/TriangularSolverMatrix.h",
+      "role": "legal",
+      "bytes": 14678,
+      "sha256": "7bbe79b4abbec7879feb1c84c2bf92b8e5039baa7a7bcfeee9decb3abf544550"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/products/TriangularSolverVector.h",
+      "role": "legal",
+      "bytes": 5882,
+      "sha256": "5febd767c379a570c5f918b07890f75c87bf9ae4d6b0f565456f275b308d10be"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/BlasUtil.h",
+      "role": "legal",
+      "bytes": 23156,
+      "sha256": "478865886bd886a3b0f6e221ff9b811be3742274d1fa260c7fbd525a2bc55716"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/ConfigureVectorization.h",
+      "role": "legal",
+      "bytes": 19876,
+      "sha256": "3eec3fdfce850c87aca7bac45ce2bf1898804a845e29a9548c3e98e4c82ad35a"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/Constants.h",
+      "role": "legal",
+      "bytes": 21931,
+      "sha256": "b6d536a1e9b8cc1c685f7c6cf794ebe70a672099370fe57e475f6ca1739236a0"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/DisableStupidWarnings.h",
+      "role": "legal",
+      "bytes": 4892,
+      "sha256": "62dab2d7be4090aaa05e3d2c6581b249b7365726bb7506cdc910552fc8386c55"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/ForwardDeclarations.h",
+      "role": "legal",
+      "bytes": 15555,
+      "sha256": "661744e9dc5ad6fbd6325a068f188d56a7d4c53a2e577bdf02d2032e83f93541"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/IndexedViewHelper.h",
+      "role": "legal",
+      "bytes": 6696,
+      "sha256": "e88f96baa8297511a439002d23b0ae30045e9c5438a4b9b3680e4182d6e2b6d5"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/IntegralConstant.h",
+      "role": "legal",
+      "bytes": 10949,
+      "sha256": "32c1a018fdf7bd1f36e310773032566f351aff3b5a00d5f239e24d0c2809ee69"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/MKL_support.h",
+      "role": "legal",
+      "bytes": 4268,
+      "sha256": "487f0c220d40b8418876b5c7d9032d3597374cdff790d4022e8f4eea932cf620"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/Macros.h",
+      "role": "legal",
+      "bytes": 52909,
+      "sha256": "8d73259b4ba482e6dbd11b31d8887fd350dfb0836700d32793446bba6ab1ae7a"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/Memory.h",
+      "role": "legal",
+      "bytes": 46661,
+      "sha256": "e25565aa6ae3e612c26b92cfe731a5df90d7edfa667be5b987c2801c70b2c95c"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/Meta.h",
+      "role": "legal",
+      "bytes": 29336,
+      "sha256": "4ee6855c8f37669b8c86483342c56f9ad06f2dfc69abfe4691298a8d2a944202"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/ReenableStupidWarnings.h",
+      "role": "legal",
+      "bytes": 1024,
+      "sha256": "e0200d2f76f2944831e0c12973faa72fabb0445bbafd65c7ae516ab8cd67ade5"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/ReshapedHelper.h",
+      "role": "legal",
+      "bytes": 1432,
+      "sha256": "22248d610522a08d515c72596f8e69a5bd0f6930545a9846c575da55119b3512"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/StaticAssert.h",
+      "role": "legal",
+      "bytes": 10676,
+      "sha256": "16ecc74d0318e07c847799e6757a8b4ddd7769d6f07077a180a7def3eeb6d1bd"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/SymbolicIndex.h",
+      "role": "legal",
+      "bytes": 12003,
+      "sha256": "db1f06b723a94199dc28c614e4d91d25ab51612d3c1bd705627376ff1d0c9efe"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/Core/util/XprHelper.h",
+      "role": "legal",
+      "bytes": 35762,
+      "sha256": "f75169c4a2ca3e51a8e6ac423ff34ad827bf73264ccbbdfa3b11ad19f8ef10de"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/AmbiVector.h",
+      "role": "legal",
+      "bytes": 10670,
+      "sha256": "e6b6ce53a2e6ba872e6df9439691c95be2d5f116cb56de763f194dc000fedb84"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/CompressedStorage.h",
+      "role": "legal",
+      "bytes": 8743,
+      "sha256": "29bb2668e1022d7fbf742af0e25e4e1fca9262d85c365e75947114ace00495f5"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/ConservativeSparseSparseProduct.h",
+      "role": "legal",
+      "bytes": 13166,
+      "sha256": "3524c2d34cb5a5e3c4db2d7535a5a22a457e719ee2403bb80f4b907655f5688e"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/MappedSparseMatrix.h",
+      "role": "legal",
+      "bytes": 2191,
+      "sha256": "2ea4abaa6fc437a2974174c5204c6bdb0e40cc6b59dfd33bd020d9c2dd660eda"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseAssign.h",
+      "role": "legal",
+      "bytes": 11368,
+      "sha256": "57dfc1270120b32e37def64f69990d733ed51da52dc45b72f03ac6db2ec16f2d"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseBlock.h",
+      "role": "legal",
+      "bytes": 24360,
+      "sha256": "07f468bbf114d435ec9da04d6ca0b940f1fd7d63b62548c7f9d8130550b42451"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseCompressedBase.h",
+      "role": "legal",
+      "bytes": 13606,
+      "sha256": "8bf4030149985e1fe8fe8afc3a873af8e1f0ce5f3c3c52232b580ad6e4f110d7"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseCwiseBinaryOp.h",
+      "role": "legal",
+      "bytes": 25524,
+      "sha256": "50cf08b13aa7a8e215bdc54f34c23be25906bb44c2edcd7edce1c3e04d3453b5"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseCwiseUnaryOp.h",
+      "role": "legal",
+      "bytes": 4757,
+      "sha256": "1adefb0d699b143db5fb6b609b75021c3141def16a834ed9ccf3a62b5b18754f"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseDenseProduct.h",
+      "role": "legal",
+      "bytes": 13256,
+      "sha256": "4be488722a9e43c0aad1e4678ddc0ed16fa7253756ac9f5c0d2c94a532839f04"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseDiagonalProduct.h",
+      "role": "legal",
+      "bytes": 5808,
+      "sha256": "aa5d600eb466743c6ead15ca60ab77e79f15579eabc24920dfdab5ae6363519f"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseDot.h",
+      "role": "legal",
+      "bytes": 3080,
+      "sha256": "a8d305b52c1dc6e66b2402dfb6ec1cd54967f1d5cf1e7ecef81e876277d78767"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseFuzzy.h",
+      "role": "legal",
+      "bytes": 1107,
+      "sha256": "f87bcc4641b02eea1e015454cda4f124e65eacad4b2a817bcc88549edce91370"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseMap.h",
+      "role": "legal",
+      "bytes": 12589,
+      "sha256": "2c43629c60e0ccffb47d22f17bd202d909931a9bf0ebe5a6619a2ecbdf061fa0"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseMatrix.h",
+      "role": "legal",
+      "bytes": 57475,
+      "sha256": "51a85c9f28e393d7a7ab5694be59ea235779cc17874aff2b1c38d5afc04ab9fb"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseMatrixBase.h",
+      "role": "legal",
+      "bytes": 17451,
+      "sha256": "bcab93293b4e63a50002881a13bc9548f125bda9c10aa241e2883907b908db58"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparsePermutation.h",
+      "role": "legal",
+      "bytes": 7329,
+      "sha256": "30e0a30a0418db9a58b4f31086f1af91193c9285ae18ef1d93441132a4ad88cf"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseProduct.h",
+      "role": "legal",
+      "bytes": 7593,
+      "sha256": "5cbdbbf2c0ebb1c9b91f50a56ccc96b69f73305f8aa0cfaf79c77e7d7126659d"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseRedux.h",
+      "role": "legal",
+      "bytes": 1699,
+      "sha256": "f3e68290cad5fbbba0ecf8284fa238a52072108e3368c0632f8c90816b41dc91"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseRef.h",
+      "role": "legal",
+      "bytes": 15600,
+      "sha256": "2a9584cb3f8148342bda3905638d6aa65f35935c686ddd3d32ba097807adf740"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseSelfAdjointView.h",
+      "role": "legal",
+      "bytes": 25889,
+      "sha256": "a4a31af4749955fe130eb4acdd640f1e6f35fb2bd858dfd7dd06c31976610a1b"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseSolverBase.h",
+      "role": "legal",
+      "bytes": 4424,
+      "sha256": "fc525e230bdb66f4ba4d79d02386ea716d3b01eba5b734533a171f043a20a479"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseSparseProductWithPruning.h",
+      "role": "legal",
+      "bytes": 8704,
+      "sha256": "a09f7932bf0fa3106555cbb2224f37c409c0f41f014c5f122c516bf092f331c8"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseTranspose.h",
+      "role": "legal",
+      "bytes": 3175,
+      "sha256": "bf3180918315deb7dc433fa0d4f388d7a4209fa430783cc9d80373ab88bfd72e"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseTriangularView.h",
+      "role": "legal",
+      "bytes": 6437,
+      "sha256": "c0bce29b40b11481ed84f3e77fe0444e7788c43a6be68b3b58c9a6db6221a6cf"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseUtil.h",
+      "role": "legal",
+      "bytes": 6827,
+      "sha256": "41b25d1cb05756294f1cc611949529bb6e362185c2ca58ee45653a1a0d021f21"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseVector.h",
+      "role": "legal",
+      "bytes": 14832,
+      "sha256": "1574760419588cdef8fd8ec71adff12b5e2a198f7796664e2e2ec5119356e21f"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/SparseView.h",
+      "role": "legal",
+      "bytes": 8127,
+      "sha256": "b6ded852f6d8ab8142ee8f0e8cc44013910d300c838018c9430db77e41712982"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/SparseCore/TriangularSolver.h",
+      "role": "legal",
+      "bytes": 9657,
+      "sha256": "e9caf168bfdea718fa900283448395de5791b237683df10caf0b453cf4ed314f"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/plugins/ArrayCwiseBinaryOps.h",
+      "role": "legal",
+      "bytes": 14060,
+      "sha256": "dc9ebce46c9243ec3d013746ff25392b6fde9e87eb3c1063858cc16875c19d49"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/plugins/ArrayCwiseUnaryOps.h",
+      "role": "legal",
+      "bytes": 21431,
+      "sha256": "2f0f0334476bad09adaf5ba3eb8c2528c2b6ab3ae47210832cbd276388513f4c"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/plugins/BlockMethods.h",
+      "role": "legal",
+      "bytes": 59020,
+      "sha256": "54fe460d2f69168b0db431756e96b4a5467dbaaa426acdc21b87a507a7c26b0f"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/plugins/CommonCwiseBinaryOps.h",
+      "role": "legal",
+      "bytes": 4828,
+      "sha256": "1f8a9bec47fcd5f7f529d5956e15da2d0d32511879bdf613d39fb22fbc9b4498"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/plugins/CommonCwiseUnaryOps.h",
+      "role": "legal",
+      "bytes": 6089,
+      "sha256": "2a8ba7687292c6b301ccfeec51c51275210b3744218c2497b1865b5370d83256"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/plugins/IndexedViewMethods.h",
+      "role": "legal",
+      "bytes": 12283,
+      "sha256": "5e9583f2c6105e3bf013ddc1afe2a0685b4aba060ef6110446e9379754046548"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/plugins/MatrixCwiseBinaryOps.h",
+      "role": "legal",
+      "bytes": 6387,
+      "sha256": "90ea8491924c90080397fb1e3f33d0e1a842f5a3b80b99fc52a20651958c6982"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/plugins/MatrixCwiseUnaryOps.h",
+      "role": "legal",
+      "bytes": 3350,
+      "sha256": "8410b62cad9a1ed8be0ea7a5b1f1821b0e7330cc6a6858c8c9dfc327e49dd7b3"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/Eigen/src/plugins/ReshapedMethods.h",
+      "role": "legal",
+      "bytes": 6915,
+      "sha256": "398c8eff2a19dd32fb5fc185ac85be20aceab3fd4b6ccd0cf7a1c9c990153a2f"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/ThreadPool",
+      "role": "legal",
+      "bytes": 2087,
+      "sha256": "6b9e62ece73e5be65e7feb1545b6960702e20fc84d4be432d0116c1cee008f69"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/ThreadPool/Barrier.h",
+      "role": "legal",
+      "bytes": 2113,
+      "sha256": "a5fd1eb70b147d95d531bb0d686866547c5f273163eec06ef41ea216fc57f098"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/ThreadPool/EventCount.h",
+      "role": "legal",
+      "bytes": 9121,
+      "sha256": "cd71dabce1a42d1ed7951376dca84f0fde5042ee48514aebe823511e178671c4"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/ThreadPool/NonBlockingThreadPool.h",
+      "role": "legal",
+      "bytes": 17075,
+      "sha256": "019f1fa793f2a4cac52f977c46360f5a9ce4d852f3a5e16b7a0ab232413a280a"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/ThreadPool/RunQueue.h",
+      "role": "legal",
+      "bytes": 9366,
+      "sha256": "4204b2d88c241e54949ad7ad7b8960425d78450572c9078efff5f15df19e6590"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/ThreadPool/ThreadCancel.h",
+      "role": "legal",
+      "bytes": 774,
+      "sha256": "ec83c9506b5a692db84cd0f820e168ab6bdff27923feaf7f302df8770b4098a3"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/ThreadPool/ThreadEnvironment.h",
+      "role": "legal",
+      "bytes": 1209,
+      "sha256": "2a072bb08f9cadeb0a83a1f0fd4ab0a52a04fe362dc2a1a614280c53ba45b559"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/ThreadPool/ThreadLocal.h",
+      "role": "legal",
+      "bytes": 11482,
+      "sha256": "7897b64a61593161acbe37e33e6ca3fd54a26596b02fbd21a3b00a9f0c023be4"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/ThreadPool/ThreadPoolInterface.h",
+      "role": "legal",
+      "bytes": 1680,
+      "sha256": "8aa67e0dca85c79c7ab259da3fc0b34eb319b285cb4445c2aa3f3c52c2068b43"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/ThreadPool/ThreadYield.h",
+      "role": "legal",
+      "bytes": 715,
+      "sha256": "993129a4ccf6ad492bf32283bf00700cd1b2452a9815120c12c53cb62604b747"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/util/CXX11Meta.h",
+      "role": "legal",
+      "bytes": 22752,
+      "sha256": "bdf6fafce08f7737c523ec0aa23c9589d4764160861254a02e237a8be3d6ef88"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/util/CXX11Workarounds.h",
+      "role": "legal",
+      "bytes": 4115,
+      "sha256": "c43bd4ddc696e5cd7cc785568f5336ff9fbe3ec5aa87d8e2e17f02a5e72c3880"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/util/EmulateArray.h",
+      "role": "legal",
+      "bytes": 8155,
+      "sha256": "0c29e63c627bfecf692420191644f04a10834b394e682bd629d8c43bf15759ef"
+    },
+    {
+      "path": "third_party/source/Eigen-3.4.0/unsupported/Eigen/CXX11/src/util/MaxSizeVector.h",
+      "role": "legal",
+      "bytes": 4174,
+      "sha256": "9544a0de0af6ac401c4bb6bb873329d87ba52abfae3f4f4ac365a216b68b32e9"
+    },
+    {
+      "path": "third_party/tetris-fumen.LICENSE",
+      "role": "legal",
+      "bytes": 1056,
+      "sha256": "da3ece2d2daf5c812c8606d2922094f51818258d4ce0e041b4ee8409ba3b381f"
+    },
+    {
+      "path": "package.json",
+      "role": "package-metadata",
+      "bytes": 300,
+      "sha256": "223c31c5ad9f7b4eb3d5961e49d1d505fdeba311660c3e90f4deb5fe50c7963d"
+    },
+    {
+      "path": "src/batch-backend.mjs",
+      "role": "runtime",
+      "bytes": 8767,
+      "sha256": "5eedaffd96edcd3994d17eddcb2ae01dddc98430a7a84401ea45bbd4467fb7ab"
+    },
+    {
+      "path": "src/batch-congruent-feature.mjs",
+      "role": "runtime",
+      "bytes": 4712,
+      "sha256": "aa7baa899b140a9798a3bd6fdfbdf1bea63778c3472036da7bbfb77413161512"
+    },
+    {
+      "path": "src/batch-cover-count-feature.mjs",
+      "role": "runtime",
+      "bytes": 4104,
+      "sha256": "073542c39f72c1c1fd042ea13dd76a116362d4b8aeb7849fc14314b67f44fbed"
+    },
+    {
+      "path": "src/batch-cover-feature.mjs",
+      "role": "runtime",
+      "bytes": 2255,
+      "sha256": "b95c69a3e4a79106ac4399866a7241438ea88c4b4421951397bba1b957f3442b"
+    },
+    {
+      "path": "src/batch-cover-percent-feature.mjs",
+      "role": "runtime",
+      "bytes": 4909,
+      "sha256": "bab2ac5fc59e8f52b2db11d7e7d8110ec69f7cd772d65e5784b85015877c7eeb"
+    },
+    {
+      "path": "src/batch-cover.mjs",
+      "role": "runtime",
+      "bytes": 3440,
+      "sha256": "7eaa6f8d8c104ab92f356b555aef6294bff2b77b30e356df0638b722c3e59fe4"
+    },
+    {
+      "path": "src/batch-feature-common.mjs",
+      "role": "runtime",
+      "bytes": 1069,
+      "sha256": "e752842bf9e896d4c708ddc9d10b7890d9ee6336a10adc4550b8ab7fcb4c9503"
+    },
+    {
+      "path": "src/batch-features.mjs",
+      "role": "runtime",
+      "bytes": 331,
+      "sha256": "b5d8d043ce564e837583a05c4e16b15571bc2a37f3489f5a17ff069cb5eb3e27"
+    },
+    {
+      "path": "src/batch-geometry.mjs",
+      "role": "runtime",
+      "bytes": 7747,
+      "sha256": "0a3b6aa2c6b01c4935bd7ae9b3ce30fb61acf5f76669cd98ad741c1cd3022266"
+    },
+    {
+      "path": "src/batch-limits.mjs",
+      "role": "runtime",
+      "bytes": 448,
+      "sha256": "7f421c6aa924ea4f78631ecaa4068e50efb33f8133bdd2e96a5ef690c7c24923"
+    },
+    {
+      "path": "src/batch-orders.mjs",
+      "role": "runtime",
+      "bytes": 9946,
+      "sha256": "d6e50a6c4a96d70bbc849208df5f0841774ff7825425eea87c74b0c371ec63f7"
+    },
+    {
+      "path": "src/batch-routing-policy.mjs",
+      "role": "runtime",
+      "bytes": 267,
+      "sha256": "1ad709755b60928e56c8492edc104e9232b7d4ebffd583838cff4f61bb34f3aa"
+    },
+    {
+      "path": "src/batch-setup.mjs",
+      "role": "runtime",
+      "bytes": 4890,
+      "sha256": "57cee4c9c8214b8737cbd864e35657f87187329c6eb205c30ff7ea6821aeebc5"
+    },
+    {
+      "path": "src/batch-targets.mjs",
+      "role": "runtime",
+      "bytes": 4901,
+      "sha256": "6daa4f46d3c2789a3045d0c32a0569a8a78e7900826bc85e102f14aec0d26ac7"
+    },
+    {
+      "path": "src/batch-worker-runtime.mjs",
+      "role": "runtime",
+      "bytes": 654,
+      "sha256": "77ce30efd04429aa5736d9c7b9749df89669834cab666fc2038ba5908f4564ef"
+    },
+    {
+      "path": "src/board.mjs",
+      "role": "runtime",
+      "bytes": 1008,
+      "sha256": "7419f5a7d47c59088e049d61e9e5f4c6339bfd2ed945b49084c4c65dbe619507"
+    },
+    {
+      "path": "src/chance-feature.mjs",
+      "role": "runtime",
+      "bytes": 6430,
+      "sha256": "35417ec24753d6c64992f0bcf86b776cb1fe72584a867d12437d2aa250221668"
+    },
+    {
+      "path": "src/compact-geometry.mjs",
+      "role": "runtime",
+      "bytes": 2399,
+      "sha256": "64f4aebbf3daeecec3eff23f9e321472e66636fae3b05184c303791c7b19093a"
+    },
+    {
+      "path": "src/cover-percent-targets.mjs",
+      "role": "runtime",
+      "bytes": 6086,
+      "sha256": "b809d96f6dc1d0049b50b5718535f952a9db5079daf039fada29d6c227cd1f05"
+    },
+    {
+      "path": "src/cpsat-secondary-model.mjs",
+      "role": "runtime",
+      "bytes": 6716,
+      "sha256": "324ab9c94bf9497d99b7e32fa5fb87b7080e1b41257fd71dca770b37041fa315"
+    },
+    {
+      "path": "src/exact-secondary-pool.mjs",
+      "role": "runtime",
+      "bytes": 5318,
+      "sha256": "56466fa26f864c67ae70954b66ceb3c7a7d631cc5336163397469788e46d2f1c"
+    },
+    {
+      "path": "src/exact-secondary.worker.mjs",
+      "role": "runtime",
+      "bytes": 2357,
+      "sha256": "8c2c894461a68c9859622a5c9a6148f2e1e339f1823df7e478c2cc4de5bc1942"
+    },
+    {
+      "path": "src/fast-budget-policy.mjs",
+      "role": "runtime",
+      "bytes": 4415,
+      "sha256": "cb6b682b9297b618746b23f79f4668675c186160f4242d3a54ab4468c78a83ad"
+    },
+    {
+      "path": "src/features.mjs",
+      "role": "runtime",
+      "bytes": 1270,
+      "sha256": "dbe7459069657f781b323e8736293854409ab49dacbf4d3d5c1a54ba1cc7f22c"
+    },
+    {
+      "path": "src/fifth-feature.mjs",
+      "role": "runtime",
+      "bytes": 2004,
+      "sha256": "8bfaba7cc1560ac530d039d69acc1a895aa2db01eace63b47cfe5bb93c6e1f85"
+    },
+    {
+      "path": "src/fifth.mjs",
+      "role": "runtime",
+      "bytes": 7263,
+      "sha256": "0049fed292ec33dcd5ffe8754a420fe80cf8ecf06599377e66dc6fa9bcfcae56"
+    },
+    {
+      "path": "src/filter-cover-pool.mjs",
+      "role": "runtime",
+      "bytes": 5537,
+      "sha256": "a3cb4822f7c4164b14f5596690806e84740db03bd840165757801d53d464449d"
+    },
+    {
+      "path": "src/filter-cover-task.mjs",
+      "role": "runtime",
+      "bytes": 4176,
+      "sha256": "f21fa0167aa2fda5a4860487a0c712df068300322bf8b34d84574004abe63c8c"
+    },
+    {
+      "path": "src/filter-cover.worker.mjs",
+      "role": "runtime",
+      "bytes": 1770,
+      "sha256": "91b2f5b58cccac3b3866d492d1195a27d01e0d42fbcd547c2aff14b473cd3092"
+    },
+    {
+      "path": "src/fourth.mjs",
+      "role": "runtime",
+      "bytes": 3714,
+      "sha256": "0defcd712eebc414da1c49aba0d0c30c9c25cea91247253be1032008e8fd0a19"
+    },
+    {
+      "path": "src/fumen.mjs",
+      "role": "runtime",
+      "bytes": 1324,
+      "sha256": "9217985c6b4705b44519943e2993fcdc276328f3993fc161661a474eeecb594f"
+    },
+    {
+      "path": "src/highs-cardinality.mjs",
+      "role": "runtime",
+      "bytes": 14367,
+      "sha256": "4c8e2fb5dac2003f381e66b73266790030c677661ea9180b33393585e14d1767"
+    },
+    {
+      "path": "src/human-ranking.mjs",
+      "role": "runtime",
+      "bytes": 2302,
+      "sha256": "75aef33643797f5a92e87af7a563e254aa596b6c161ebfef40cd15ea953dde1a"
+    },
+    {
+      "path": "src/min-cover-adaptive.mjs",
+      "role": "runtime",
+      "bytes": 23132,
+      "sha256": "71de95a404291f4f9513490522f73857b0ff50b840f330aaa39bad83e1688e92"
+    },
+    {
+      "path": "src/min-cover-components.mjs",
+      "role": "runtime",
+      "bytes": 15404,
+      "sha256": "8713f0ff2fae843b67b579c2b9d7b87ecddeae0c585dd9d1e185fa27eb5fcc86"
+    },
+    {
+      "path": "src/min-cover-exact-secondary.mjs",
+      "role": "runtime",
+      "bytes": 8026,
+      "sha256": "2dc08d851f0d3204b20ff6894b105096a68f75757839fbc607df0bfd8c3427f1"
+    },
+    {
+      "path": "src/min-cover-quality-refine.mjs",
+      "role": "runtime",
+      "bytes": 24939,
+      "sha256": "fbfcf8648b1198130155c74d1e872fe9d2c665b54f012207fe49ba65f712a428"
+    },
+    {
+      "path": "src/min-cover-rounded-cuts.mjs",
+      "role": "runtime",
+      "bytes": 3023,
+      "sha256": "a475dd7fd97333f1e0a28f2c13168e796bb3a95cf033e0d2aa06af492be5ca26"
+    },
+    {
+      "path": "src/min-cover-routing.mjs",
+      "role": "runtime",
+      "bytes": 5134,
+      "sha256": "3a302676fdf7ff91637ebb8eb6e8a0428fe9a7380c267841a390a8290f70a89d"
+    },
+    {
+      "path": "src/min-cover-three-engine.mjs",
+      "role": "runtime",
+      "bytes": 9050,
+      "sha256": "3a5404667430f73e6ab975db9ea2c689cb08c9cfa90f844ed4abb7112b723432"
+    },
+    {
+      "path": "src/min-cover-triage-experiment.mjs",
+      "role": "runtime",
+      "bytes": 1541,
+      "sha256": "3e97c5b311e6528dbbee195c774f0280dbfbc796f0fb5024a007b3694d1a62f4"
+    },
+    {
+      "path": "src/min-cover.mjs",
+      "role": "runtime",
+      "bytes": 9234,
+      "sha256": "e8105860ae8496cef529acddb9f818f9c0a7182c7a8f98fafd2a8bc65474dbdf"
+    },
+    {
+      "path": "src/minimal-order.mjs",
+      "role": "runtime",
+      "bytes": 553,
+      "sha256": "598923ce58c53cf9e7482c4ae4a81e1aa8951b7d581407661622a228cdfecfef"
+    },
+    {
+      "path": "src/minimals-compact.mjs",
+      "role": "runtime",
+      "bytes": 4523,
+      "sha256": "7e65e859a8b334730ecd6fb39c3ba7da2536a963017fdb79f410253c54558736"
+    },
+    {
+      "path": "src/minimals-feature.mjs",
+      "role": "runtime",
+      "bytes": 7246,
+      "sha256": "28f4e948a318901b443d8b2a4bbfe5f2c30820ae293bead9c04402ddcc020c4f"
+    },
+    {
+      "path": "src/minimals-wrapper.mjs",
+      "role": "runtime",
+      "bytes": 3724,
+      "sha256": "ec683360935806476208c33ae367cd4d5944f6ed271fa0b5a81f7f985e3e6927"
+    },
+    {
+      "path": "src/numeric-cover-data.mjs",
+      "role": "runtime",
+      "bytes": 5936,
+      "sha256": "db54eed22d6567ca685b75778fe54ba940f57e64355afcf7ebf70bca8bf7a2b4"
+    },
+    {
+      "path": "src/ortools-min-cover.mjs",
+      "role": "runtime",
+      "bytes": 3174,
+      "sha256": "87f0312fe5b112b1e961b789990b6d0ec96b7872da82b19459041a41dbe198c6"
+    },
+    {
+      "path": "src/ortools-primary-worker.mjs",
+      "role": "runtime",
+      "bytes": 1931,
+      "sha256": "b97b68f340c1b6e6984905f197de6aa5f29ba89184302795e0b2291dda776fd7"
+    },
+    {
+      "path": "src/path-core.mjs",
+      "role": "runtime",
+      "bytes": 3995,
+      "sha256": "aa98cfdb0ce3e71e159a8cd1f13579e5e6869ba5aad181f3fd152da9df465510"
+    },
+    {
+      "path": "src/path-feature.mjs",
+      "role": "runtime",
+      "bytes": 829,
+      "sha256": "4ff77900a621d962a49523424dd9ad4299bea38a4a875c322a372997982e8064"
+    },
+    {
+      "path": "src/pattern-prefix-source.mjs",
+      "role": "runtime",
+      "bytes": 2769,
+      "sha256": "56f0c99415dd42ae63158334bd5b16c3b38608cc0f49cc0fd72e122d48905efc"
+    },
+    {
+      "path": "src/pattern.mjs",
+      "role": "runtime",
+      "bytes": 10904,
+      "sha256": "65ec02125a14df7af2b46ecd11bb90e67c5fd86287e663106ce3b0a5b2ca4974"
+    },
+    {
+      "path": "src/pc-enumeration-engine.mjs",
+      "role": "runtime",
+      "bytes": 7176,
+      "sha256": "f06c2c6f3277950a53a9f24f558fa0957822c64957eab2f9543cf365f1dcc007"
+    },
+    {
+      "path": "src/pc-input.mjs",
+      "role": "runtime",
+      "bytes": 2276,
+      "sha256": "30e376e93a6be83fda0ab03d7e10b83e9f801e2dd89349590f75e1ba6248c951"
+    },
+    {
+      "path": "src/pc-queue-utils.mjs",
+      "role": "runtime",
+      "bytes": 891,
+      "sha256": "187b5171b664a8aaab2299e1d94da0505a8561909a3da1948f2f8dc7e9bea508"
+    },
+    {
+      "path": "src/pc-routing-policy.mjs",
+      "role": "runtime",
+      "bytes": 2318,
+      "sha256": "236b634ae0f9bab35a0bf201beab00be02353c8e3de66f3eef28aafc46a34ee4"
+    },
+    {
+      "path": "src/pc-solve.mjs",
+      "role": "runtime",
+      "bytes": 4962,
+      "sha256": "17cc787867d824ddfdb4ee6d0905486f34d56ecba67db3c91cf2eb264f60ced8"
+    },
+    {
+      "path": "src/pc-tail-legal.mjs",
+      "role": "runtime",
+      "bytes": 1453,
+      "sha256": "04e71fc3df4ba5babb49064f049d1dc8024586993e9badc79f098db520ef8bbc"
+    },
+    {
+      "path": "src/pc-wasm-abi.mjs",
+      "role": "runtime",
+      "bytes": 2587,
+      "sha256": "cd863eaeadd2ee6faecad546d3c9670fb67a7fc3eaa9b494c9bc37f63ae36cc6"
+    },
+    {
+      "path": "src/pc-wasm-compat.mjs",
+      "role": "runtime",
+      "bytes": 697,
+      "sha256": "194eb9df0bb48c4422eeb7ea3703df8ee62bea43a53cc55165bb308fceaabaf8"
+    },
+    {
+      "path": "src/pc-wasm-cover-matrix.mjs",
+      "role": "runtime",
+      "bytes": 4507,
+      "sha256": "3b20f158875cdadff34e71430d98f47a8c01ef71fb4575034210f6e76b0fbf3d"
+    },
+    {
+      "path": "src/pc-wasm-enumeration.mjs",
+      "role": "runtime",
+      "bytes": 15005,
+      "sha256": "9a8ec75486130d17d5866bae454e80e097ac19a40dbd9220f4a2cb6337932d8c"
+    },
+    {
+      "path": "src/pc-wasm-min-cover.mjs",
+      "role": "runtime",
+      "bytes": 19789,
+      "sha256": "3fec94c4e193b60012716d89450d009ce12b0d6d6423ea116032e6c25889d310"
+    },
+    {
+      "path": "src/per-save-minimals-core.mjs",
+      "role": "runtime",
+      "bytes": 29346,
+      "sha256": "e417480e538e259541d9a5d99af14bf12df0ca70b45e35800bb70a9ebbb7f393"
+    },
+    {
+      "path": "src/per-save-minimals-feature.mjs",
+      "role": "runtime",
+      "bytes": 4457,
+      "sha256": "25eaf1a53804f54526981d993bce3084a3d387a57b63b5e1ec30a0cc631502e9"
+    },
+    {
+      "path": "src/per-save-minimals.mjs",
+      "role": "runtime",
+      "bytes": 5548,
+      "sha256": "32478997db87c250c9fbd70d54ca593874188c8a9dec1309a6864254e4b52922"
+    },
+    {
+      "path": "src/piece-order.mjs",
+      "role": "runtime",
+      "bytes": 382,
+      "sha256": "421911ffda44c0d7fc7f6729973dce77c5fbdd22789e3a69da55ee7744a12180"
+    },
+    {
+      "path": "src/primary-backend.mjs",
+      "role": "runtime",
+      "bytes": 2470,
+      "sha256": "a017355df17725bf8561d0afd9fe3cb463dd20a33db316ed00382058ae7b2d61"
+    },
+    {
+      "path": "src/promise-utils.mjs",
+      "role": "runtime",
+      "bytes": 2032,
+      "sha256": "5957269c9621143603064e9bbf4cd9cdf962948b5a59e336beee47446cd86ffb"
+    },
+    {
+      "path": "src/quality-contract.mjs",
+      "role": "runtime",
+      "bytes": 834,
+      "sha256": "bb2d4fe599f6a6106d481e5fd297812e8ff4c5dadb4fc6fbf9bef8c4316fda35"
+    },
+    {
+      "path": "src/save-outcome-cache.mjs",
+      "role": "runtime",
+      "bytes": 1981,
+      "sha256": "d4c4df13fe7c1bac480599f63982aaf8417670a94d3896f67d30cb8dfe1d838a"
+    },
+    {
+      "path": "src/save-piece.mjs",
+      "role": "runtime",
+      "bytes": 391,
+      "sha256": "74713f60017c31bb04ed1c78710fb5754f7ce8c20d0048214377d5a811d50651"
+    },
+    {
+      "path": "src/saves-feature.mjs",
+      "role": "runtime",
+      "bytes": 16845,
+      "sha256": "1a59073b327be8db7313b0b15ac77c9fed513d82c334e0b478637f329878a5bf"
+    },
+    {
+      "path": "src/saves.mjs",
+      "role": "runtime",
+      "bytes": 19543,
+      "sha256": "51a057a114c004ae48e69a8107d3e8a3629fdd24a1272ec2c67e1b965a2171f3"
+    },
+    {
+      "path": "src/secondary-engine-runner.mjs",
+      "role": "runtime",
+      "bytes": 6231,
+      "sha256": "b2a8dc23ded48b1e1cb2a8e95da221c815de650fecf8d7f236f44483c4cbc4f8"
+    },
+    {
+      "path": "src/secondary-engine.worker.mjs",
+      "role": "runtime",
+      "bytes": 3397,
+      "sha256": "b8b1d9f6c6f8a4d8e5fe8ab498fda94bf490d111b84dbb81c7146128bd812adf"
+    },
+    {
+      "path": "src/secondary-policy.mjs",
+      "role": "runtime",
+      "bytes": 833,
+      "sha256": "21d822baa3d38dfb05ebcce42cbdf78f36af14ce79c0baef33d8ebb2dfe2e660"
+    },
+    {
+      "path": "src/stable-key.mjs",
+      "role": "runtime",
+      "bytes": 224,
+      "sha256": "018c48d84c136b5fb51cfcb3d4c88d2958b18a2a82a6c3e949e1b2dcfb49d873"
+    },
+    {
+      "path": "src/tiling.mjs",
+      "role": "runtime",
+      "bytes": 602,
+      "sha256": "10cac5c0c53807a01ac0c8a26a113d03db5d3e2a1c03a1457845a46cf6da458a"
+    },
+    {
+      "path": "src/vendor/highs.mjs",
+      "role": "runtime",
+      "bytes": 70115,
+      "sha256": "c2eb1c846d3642eb066f48e3473c3c6443bfe0bbb4bb782691cd5864449c230b"
+    },
+    {
+      "path": "src/vendor/ortools/browser/cp-sat.js",
+      "role": "runtime",
+      "bytes": 859579,
+      "sha256": "49113758e249251cf1087443fbb63b7dadfdeff7f19b14e7d7319554e4758427"
+    },
+    {
+      "path": "src/vendor/ortools/browser/runtime_loader.js",
+      "role": "runtime",
+      "bytes": 2636,
+      "sha256": "47b3d77fb5f8121ffe0758ea210f0a7f811df15465f6617e93cce01fb643f688"
+    },
+    {
+      "path": "src/vendor/ortools/browser/runtime_loader_core.js",
+      "role": "runtime",
+      "bytes": 5193,
+      "sha256": "b34148e1548062068d7dead335d12bfc18ea03e95019590cead19d67dce60813"
+    },
+    {
+      "path": "src/vendor/ortools/node-wasm/cp_sat_runtime_node.js",
+      "role": "runtime",
+      "bytes": 96630,
+      "sha256": "53c1c552604384115049d9ab3e9b41ab230bd3d44aa2937ff099e7347589e6fe"
+    },
+    {
+      "path": "src/vendor/ortools/node-wasm/cp_sat_runtime_node.wasm",
+      "role": "runtime",
+      "bytes": 8038746,
+      "sha256": "7482593df2d8fde213d17abd14a47d0def30401ab96d3afa6e0b5d14042c0030"
+    },
+    {
+      "path": "src/vendor/ortools/node/cp-sat.js",
+      "role": "runtime",
+      "bytes": 917856,
+      "sha256": "435296cbbd69474f7b5f84f27801cdac86972cb56a2dbd3c713ba5e79318ec6f"
+    },
+    {
+      "path": "src/vendor/ortools/node/runtime_loader.js",
+      "role": "runtime",
+      "bytes": 8613,
+      "sha256": "f1c0c4011528eacc3581741f212aa3e1cb934c16519910a2192bcaed905f77e3"
+    },
+    {
+      "path": "src/vendor/ortools/wasm/cp_sat_runtime.js",
+      "role": "runtime",
+      "bytes": 93901,
+      "sha256": "708dd156b9f2da75e93b37177c66ae8e2c83d72cbf0efb18a22210aa633c20e1"
+    },
+    {
+      "path": "src/vendor/ortools/wasm/cp_sat_runtime.wasm",
+      "role": "runtime",
+      "bytes": 8038746,
+      "sha256": "7482593df2d8fde213d17abd14a47d0def30401ab96d3afa6e0b5d14042c0030"
+    },
+    {
+      "path": "src/wasm-backend.mjs",
+      "role": "runtime",
+      "bytes": 5240,
+      "sha256": "be12275d260f0e933e74d6b630a80e089f4046ecd263ba68407972f4c46683e9"
+    },
+    {
+      "path": "wasm/batch_wasm.wasm",
+      "role": "runtime",
+      "bytes": 171744,
+      "sha256": "e249878ed6bc2aefad44a38b160984f55430764648c6103f36e8badaa6b33e99"
+    },
+    {
+      "path": "wasm/highs.wasm",
+      "role": "runtime",
+      "bytes": 3431156,
+      "sha256": "7e6432b2b26f4fab9f6d9bac55da43307c7a4b1b071cb204cb4d23e1901bc4d0"
+    },
+    {
+      "path": "wasm/legal_boards_4.lgb",
+      "role": "runtime",
+      "bytes": 3794139,
+      "sha256": "4cb7cfca0003409908ab179c0b795d0aafa36d1dfb1aadec7a0e52fc2c3a649f"
+    },
+    {
+      "path": "wasm/pc_wasm.wasm",
+      "role": "runtime",
+      "bytes": 585127,
+      "sha256": "2b1e091f812014152a44a9f2403e9e9fd41762aa9a8f57ff8cbbd8a3fca081d8"
+    }
+  ],
+  "sourceKind": "verified-product-archive",
+  "archive": {
+    "directory": "D:/AI/sfinder-wasm/files/release-3.3.0",
+    "zip": "sfinder-wasm-3.3.0.zip",
+    "sha256": "847ec8f5ea850ae47e876944824761fb2c1fbad582186032ecfb66f87527ccc9",
+    "inventorySha256": "601f6652edbce6c366659b1f48cfcecf1ae5fc0bde1ba3b14620680af41b4546",
+    "releaseNotesSha256": "12c5b77979661b22be6c1e1e47d8d6d7528962e8662097eb8ef1b5c500b42fe6",
+    "verifiedFileCount": 334
+  },
+  "predecessor": {
+    "version": "3.2.1",
+    "manifestSha256": "c7d8d284b08ecf438a28a27cabab375f9deffb7a74ead88910b5d1daeedb3451",
+    "sourceCommit": "ee89694c922e5a0135e614c7bbb2b26466dbe792",
+    "files": 311
+  },
+  "scopeDelta": {
+    "added": [
+      "third_party/py-fumen-util.LICENSE",
+      "src/cover-percent-targets.mjs"
+    ],
+    "removed": [],
+    "changed": [
+      "THIRD_PARTY_NOTICES.md",
+      "package.json",
+      "src/batch-congruent-feature.mjs",
+      "src/batch-cover-feature.mjs",
+      "src/batch-cover-percent-feature.mjs",
+      "src/batch-feature-common.mjs",
+      "src/batch-worker-runtime.mjs",
+      "src/compact-geometry.mjs",
+      "src/exact-secondary-pool.mjs",
+      "src/fast-budget-policy.mjs",
+      "src/fifth-feature.mjs",
+      "src/fifth.mjs",
+      "src/filter-cover-pool.mjs",
+      "src/filter-cover-task.mjs",
+      "src/fourth.mjs",
+      "src/min-cover-adaptive.mjs",
+      "src/min-cover-components.mjs",
+      "src/min-cover-exact-secondary.mjs",
+      "src/min-cover-quality-refine.mjs",
+      "src/min-cover-three-engine.mjs",
+      "src/minimal-order.mjs",
+      "src/minimals-compact.mjs",
+      "src/minimals-feature.mjs",
+      "src/minimals-wrapper.mjs",
+      "src/numeric-cover-data.mjs",
+      "src/path-core.mjs",
+      "src/path-feature.mjs",
+      "src/pattern.mjs",
+      "src/pc-input.mjs",
+      "src/pc-wasm-abi.mjs",
+      "src/pc-wasm-cover-matrix.mjs",
+      "src/pc-wasm-enumeration.mjs",
+      "src/pc-wasm-min-cover.mjs",
+      "src/per-save-minimals-core.mjs",
+      "src/per-save-minimals.mjs",
+      "src/primary-backend.mjs",
+      "src/saves-feature.mjs",
+      "src/saves.mjs",
+      "src/wasm-backend.mjs",
+      "wasm/batch_wasm.wasm",
+      "wasm/pc_wasm.wasm"
+    ],
+    "unchanged": 270
+  }
+}

@@ -1,6 +1,7 @@
 import { calculateLegacySaveMinimals, calculateSaveMinimals, encodeSaveMinimalFumen } from "./minimals-feature.mjs";
-import { queuesForFinder } from "./pattern.mjs";
+import { expandWorkerPatternCases, queuesForFinder } from "./pattern.mjs";
 import { decodeAndValidate } from "./pc-input.mjs";
+import { DEFAULT_FAST_POLICY } from './fast-budget-policy.mjs';
 
 export function calculateLegacyMinimalsFeature({
   sourceFumen,
@@ -18,7 +19,7 @@ export function calculateLegacyMinimalsFeature({
     solver,
     useHold,
     height: clear,
-  }, context);
+  }, context, expandWorkerPatternCases);
   return {
     pathPattern: queuesForFinder(pattern),
     analysisPattern: pattern,
@@ -38,12 +39,15 @@ export async function calculateMinimalsFeature({
   clear = 4,
   solver,
   useHold = true,
-  exactHumanQuality = "Fast",
+  exactHumanQuality = undefined,
   primary = undefined, Primary = undefined,
   useHiGHS = undefined,
   UseHiGHS = undefined,
   fastStateBudget = undefined,
+  fastPolicy = DEFAULT_FAST_POLICY, fastPreviewBudget = undefined, fastGraceBudget = undefined, fastDiagnostics = false,
   primaryProof = "standard",
+  secondary = 'auto',
+  signal = null,
 }) {
   const context = decodeAndValidate(sourceFumen, clear);
   const calculation = await calculateSaveMinimals({
@@ -57,8 +61,11 @@ export async function calculateMinimalsFeature({
     primary: primary ?? Primary,
     useHiGHS: useHiGHS ?? UseHiGHS ?? "auto",
     fastStateBudget,
+    fastPolicy, fastPreviewBudget, fastGraceBudget, fastDiagnostics,
     primaryProof,
-  }, context);
+    secondary,
+    signal,
+  }, context, expandWorkerPatternCases);
   return {
     pathPattern: queuesForFinder(pattern),
     analysisPattern: pattern,
@@ -85,6 +92,7 @@ export async function calculateMinimalsFeature({
     fastThresholdStates: calculation.fastThresholdStates,
     fastFallback: calculation.fastFallback,
     fastDecision: calculation.fastDecision,
+    fastTelemetry: calculation.fastTelemetry,
     humanQualityExact: calculation.humanQualityExact,
   };
 }

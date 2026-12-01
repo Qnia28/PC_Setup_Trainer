@@ -4,11 +4,12 @@ import { encodePages } from "./fumen.mjs";
 import { makeOrderCountQuality, recordOrderCount } from "./human-ranking.mjs";
 import { minimumCover } from "./min-cover.mjs";
 import { minimumCoverAsync } from "./min-cover-adaptive.mjs";
+import { resolveSecondaryPolicy } from "./secondary-policy.mjs";
 import { orderMinimalKeysByCoverage } from "./minimal-order.mjs";
 import { expandPatternCases } from "./pattern.mjs";
 import { collectCompactMinimals } from "./minimals-compact.mjs";
 import { enumerateCases, canUsePatternEnumeration } from "./pc-enumeration-engine.mjs";
-import { compileExactSaveExpression, prepareSaveCase, prepareSolutionPieceCounts, savedMultiplicityCodePrepared } from "./saves.mjs";
+import { compileMinimalsSaveFilter, prepareSaveCase, prepareSolutionPieceCounts, savedMultiplicityCodePrepared } from "./saves.mjs";
 
 function collectSaveMinimals({
   sourceFumen,
@@ -17,9 +18,9 @@ function collectSaveMinimals({
   solver,
   useHold = true,
   height = 4,
-}, context) {
+}, context, expandCases = expandPatternCases) {
   const board = context?.board ?? boardFromFumenPage(decoder.decode(sourceFumen)[0], height);
-  const cases = expandPatternCases(analysisPattern);
+  const cases = expandCases(analysisPattern);
   const queues = cases.map((entry) => entry.queue);
   if (canUsePatternEnumeration({ cases, solver }) && typeof solver.enumeratePcPatternCompact === 'function') {
     const compact = solver.enumeratePcPatternCompact(board, queues, useHold);
@@ -27,10 +28,8 @@ function collectSaveMinimals({
   }
   const coverage = new Map();
   const qualityIndex = new Map();
-  const saveMatches = compileExactSaveExpression(wantedSave);
+  const matchesSave = prepareSolutionSaveMatcher(wantedSave, cases);
   const byKey = new Map();
-  const saveCases = cases.map((entry) => prepareSaveCase(entry.queue, entry.lastBag));
-  const usageByKey = new Map();
   const path = enumerateCases({ board, cases, solver, useHold });
 
   if (path.mode === "pattern") {
@@ -39,15 +38,7 @@ function collectSaveMinimals({
       for (const hit of solution.coverage) {
         const entry = cases[hit.caseIndex];
         if (!entry) throw new Error(`invalid pattern coverage case ${hit.caseIndex}`);
-        if (!entry.lastBag) {
-          throw new Error(`save analysis branch ${entry.branchIndex + 1} does not end in a bag token`);
-        }
-        let usage = usageByKey.get(solution.key);
-        if (!usage) {
-          usage = prepareSolutionPieceCounts(solution);
-          usageByKey.set(solution.key, usage);
-        }
-        if (!saveMatches(savedMultiplicityCodePrepared(saveCases[hit.caseIndex], usage))) continue;
+        if (matchesSave && !matchesSave(hit.caseIndex, solution)) continue;
         let keys = coverage.get(entry.caseId);
         if (!keys) {
           keys = new Set();
@@ -64,17 +55,9 @@ function collectSaveMinimals({
     for (let caseIndex = 0; caseIndex < cases.length; caseIndex += 1) {
       const entry = cases[caseIndex];
       const solutions = path.rows[caseIndex];
-      if (!entry.lastBag) {
-        throw new Error(`save analysis branch ${entry.branchIndex + 1} does not end in a bag token`);
-      }
       for (const solution of solutions) {
         byKey.set(solution.key, solution);
-        let usage = usageByKey.get(solution.key);
-        if (!usage) {
-          usage = prepareSolutionPieceCounts(solution);
-          usageByKey.set(solution.key, usage);
-        }
-        if (!saveMatches(savedMultiplicityCodePrepared(saveCases[caseIndex], usage))) continue;
+        if (matchesSave && !matchesSave(caseIndex, solution)) continue;
         let keys = coverage.get(entry.caseId);
         if (!keys) {
           keys = new Set();
@@ -89,10 +72,25 @@ function collectSaveMinimals({
   return { board, height, cases, queues, coverage, qualityIndex, byKey };
 }
 
+function prepareSolutionSaveMatcher(wantedSave, cases) {
+  const matches = compileMinimalsSaveFilter(wantedSave);
+  if (!matches) return null;
+  const saveCases = cases.map((entry) => prepareSaveCase(entry.queue, entry.lastBag));
+  const usageByKey = new Map();
+  return (caseIndex, solution) => {
+    let usage = usageByKey.get(solution.key);
+    if (!usage) {
+      usage = prepareSolutionPieceCounts(solution);
+      usageByKey.set(solution.key, usage);
+    }
+    return matches(savedMultiplicityCodePrepared(saveCases[caseIndex], usage));
+  };
+}
+
 function finishSaveMinimals(collected, minimal) {
   if (!Number.isFinite(minimal.count) || !minimal.keys.length) throw new Error("no minimal");
   const { board, height, cases, queues, coverage, byKey } = collected;
-  const ordered = orderMinimalKeysByCoverage(minimal.keys, coverage);
+  const ordered = orderMinimalKeysByCoverage(minimal.keys, coverage, collected.coverageCount);
   const keys = ordered.keys;
   return {
     board,
@@ -124,12 +122,13 @@ function finishSaveMinimals(collected, minimal) {
     fastThresholdStates: minimal.fastThresholdStates ?? null,
     fastFallback: minimal.fastFallback ?? false,
     fastDecision: minimal.fastDecision ?? null,
+    fastTelemetry: minimal.fastTelemetry ?? null,
     humanQualityExact: minimal.qualityExact ?? true,
   };
 }
 
-export function calculateLegacySaveMinimals(input, context) {
-  const collected = collectSaveMinimals(input, context);
+export function calculateLegacySaveMinimals(input, context, expandCases) {
+  const collected = collectSaveMinimals(input, context, expandCases);
   const minimal = minimumCover(collected.coverage, {
     qualityFor: makeOrderCountQuality(collected.qualityIndex),
     solver: input.solver,
@@ -137,16 +136,21 @@ export function calculateLegacySaveMinimals(input, context) {
   return finishSaveMinimals(collected, minimal);
 }
 
-export async function calculateSaveMinimals(input, context) {
-  const collected = collectSaveMinimals(input, context);
+export async function calculateSaveMinimals(input, context, expandCases) {
+  const policy = resolveSecondaryPolicy(input.secondary, input.exactHumanQuality);
+  const collected = collectSaveMinimals(input, context, expandCases);
   const minimal = await minimumCoverAsync(collected.coverage, {
     qualityFor: makeOrderCountQuality(collected.qualityIndex),
     solver: input.solver,
-    exactQuality: input.exactHumanQuality ?? "fast",
+    exactQuality: policy.exactQuality,
     primary: input.primary ?? input.Primary,
     useHiGHS: input.useHiGHS ?? input.UseHiGHS ?? "auto",
     fastStateBudget: input.fastStateBudget,
+    fastPolicy: input.fastPolicy, fastPreviewBudget: input.fastPreviewBudget,
+    fastGraceBudget: input.fastGraceBudget, fastDiagnostics: input.fastDiagnostics,
     primaryProof: input.primaryProof ?? "standard",
+    secondary: policy.engine,
+    signal: input.signal ?? null,
   });
   return finishSaveMinimals(collected, minimal);
 }

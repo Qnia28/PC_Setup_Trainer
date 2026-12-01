@@ -80,6 +80,12 @@ export const THIRD_PARTY_LICENCES: readonly ThirdPartyLicence[] = [
     copyright: "Copyright (c) 2026 HiGHS",
   },
   {
+    name: "py-fumen-util",
+    sourceUrl: "https://github.com/OctupusTea/py-fumen-util",
+    licence: "MIT License",
+    copyright: "Copyright (c) 2023 OctupusTea",
+  },
+  {
     name: "React, React DOM, and Scheduler",
     sourceUrl: "https://github.com/facebook/react",
     licence: "MIT License",
@@ -116,7 +122,7 @@ export const SFINDER_ACKNOWLEDGEMENTS: readonly Acknowledgement[] = [
     name: "OR-Tools / or-tools-wasm",
     sourceUrl: "https://github.com/Axelwickm/or-tools-wasm",
     credit: "Google OR-Tools team and or-tools-wasm contributors",
-    summary: "The CP-SAT solver and its WebAssembly port prove the exact minimum number of solutions for large reduced cover matrices. SFinder runs this backend with two solver workers and then uses its Rust quality optimization to choose among minimum-size sets.",
+    summary: "The CP-SAT solver and its WebAssembly port prove the exact minimum number of solutions for large reduced cover matrices using two solver workers. Secondary quality optimization uses Rust and, under the selected policy, a CP-SAT helper to prove quality and stable-ID tie-breaks among minimum-size sets.",
   },
   {
     name: "solution-finder (SFinder)",

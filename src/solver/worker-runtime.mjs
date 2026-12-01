@@ -7,7 +7,7 @@ import {
   solveSingleQueueFeature,
 } from "../../vendor/sfinder-wasm/upstream/src/features.mjs";
 import { keyedRetryableLoader } from "../../vendor/sfinder-wasm/upstream/src/promise-utils.mjs";
-import { loadWasmAssets, WasmPcSolver } from "./wasm-backend.mjs";
+import { createWasmSolver, loadWasmAssets } from "./wasm-backend.mjs";
 
 let wasmMemory;
 let retainedAssetBytes = 0;
@@ -59,11 +59,12 @@ export function createRetryableSolverLoader(factory) {
   };
 }
 
+// Two- and three-row solvers skip the four-row legal-board pack; it is fetched on the first 4+ row solve.
 const getSolver = createRetryableSolverLoader(async (height) => {
-  const assets = await loadWasmAssets();
-  wasmMemory = assets.exports.memory;
-  retainedAssetBytes = assets.legal?.byteLength ?? 0;
-  return new WasmPcSolver(assets.exports, height, height === 4 ? assets.legal : null);
+  const solver = await createWasmSolver(height);
+  wasmMemory = solver.e.memory;
+  if (height >= 4) retainedAssetBytes = (await loadWasmAssets()).legal.byteLength;
+  return solver;
 });
 
 function requestHeight(request) {

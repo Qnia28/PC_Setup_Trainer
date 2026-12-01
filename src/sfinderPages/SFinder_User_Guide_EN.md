@@ -46,8 +46,8 @@ Open `Advanced` in Minimals or Per-save minimals to choose Primary and Quality. 
 - `Primary: Auto` (default) uses Rust for smaller reduced matrices and ORTools for large ones. If ORTools is unsupported by the browser, it uses HiGHS for those large matrices.
 - `Primary: Rust / ORTools / HiGHS` explicitly selects the minimum-cardinality backend. Kernel simplification may already prove the minimum without calling it.
 - ORTools uses two solver workers and requires JSPI, SharedArrayBuffer and cross-origin isolation. Forcing ORTools in an unsupported environment reports an error. Auto only falls back for missing capabilities; loading or calculation errors are reported.
-- `Quality: Fast` keeps the minimum number of solutions exact, with bounded secondary quality optimization. Different Primary backends can select different equally small sets.
-- `Quality: Exact` also proves the secondary quality optimum and can take longer.
+- `Quality: Fast` uses the 3.2 secondary `auto` policy: the minimum number of solutions stays exact, while quality optimization uses a matrix-dependent bounded budget. Different Primary backends can select different equally small sets.
+- `Quality: Exact` uses secondary `quality` to prove the quality optimum and stable-ID tie-break. It can take longer and has no fixed completion timeout. Changing an input or leaving the page cancels the calculation.
 
 ORTools and HiGHS are downloaded only when needed. ORTools releases its dedicated Worker and threads after each proof. QniaPC also recycles its solver Worker after HiGHS use.
 

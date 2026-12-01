@@ -1,14 +1,19 @@
 import { WasmPcSolver } from './wasm-backend.mjs';
+import { minimumCoverIdsPacked } from './pc-wasm-min-cover.mjs';
+import { compareStableKeys } from './stable-key.mjs';
 import { withSecondaryPool } from "./exact-secondary-pool.mjs";
+import { withFilterCoverPool } from "./filter-cover-pool.mjs";
 import {primaryRequest} from "./primary-backend.mjs";
 import {compactGeometry} from "./compact-geometry.mjs";
-import {createNumericCoverage} from "./numeric-cover-data.mjs";
+import {createNumericCoverage, createNumericCoverageFromCsr, numericPacked} from "./numeric-cover-data.mjs";
 import { makeOrderCountQuality, recordOrderCount } from "./human-ranking.mjs";
 import { minimumCover } from "./min-cover.mjs";
 import { minimumCoverAdaptiveAsync } from "./min-cover-adaptive.mjs";
+import { DEFAULT_FAST_POLICY } from './fast-budget-policy.mjs';
+import { normalizeSecondary } from './min-cover-three-engine.mjs';
 import { orderMinimalKeysByCoverage } from "./minimal-order.mjs";
 import { canUsePatternEnumeration, enumerateCases, visitCaseSolutions } from "./pc-enumeration-engine.mjs";
-import { pieceFromRustCode } from "./piece-order.mjs";
+import { TETRIS_DISPLAY_ORDER, pieceFromRustCode } from "./piece-order.mjs";
 import { PER_SAVE_DISPLAY_ORDER, unusedPieceForSolution } from "./save-piece.mjs";
 import { requirePositiveQuality } from "./quality-contract.mjs";
 import {
@@ -111,8 +116,9 @@ function collectPerSaveData({ board, cases, solver, useHold, displayOrder }) {
 }
 
 function finishPieceResult(args) {
-  if (args.minimal?.secondaryPending) {
-    const pending = args.minimal.secondaryPending.then(minimal => finishPieceResultNow({ ...args, minimal }));
+  const job = args.minimal?.filterPending ?? args.minimal?.secondaryPending;
+  if (job) {
+    const pending = job.then(minimal => finishPieceResultNow({ ...args, minimal }));
     pending.catch(() => {});
     return pending;
   }
@@ -171,6 +177,12 @@ function finishPieceResultNow({
     primaryResolved: minimal?.primaryResolved ?? null,
     cardinalityBackend: minimal?.cardinalityBackend ?? null,
     qualityBackend: minimal?.qualityBackend ?? null,
+    fastDecision: minimal?.fastDecision ?? null,
+    fastProbeBudget: minimal?.fastProbeBudget ?? null,
+    fastProbeStates: minimal?.fastProbeStates ?? null,
+    fastDominancePreviewBudget: minimal?.fastDominancePreviewBudget ?? null,
+    fastThresholdBudget: minimal?.fastThresholdBudget ?? null,
+    fastTelemetry: minimal?.fastTelemetry ?? null,
     humanQualityExact: minimal?.qualityExact ?? true,
   };
   data.label = perSaveLabel(piece, data);
@@ -186,7 +198,7 @@ function maybeDirect({ board, cases, solver, useHold, candidateLimit, displayOrd
 function collectPatternPerSaveNumeric({ board, cases, solver, useHold, displayOrder }) {
   const path = enumerateCases({ board, cases, solver, useHold });
   if (path.mode !== "pattern") return null;
-  const solutions = [...path.rows].sort((left, right) => left.key.localeCompare(right.key));
+  const solutions = [...path.rows].sort((left, right) => compareStableKeys(left.key, right.key));
   const idByKey = new Map(solutions.map((solution, id) => [solution.key, id]));
   const byKey = new Map(solutions.map((solution) => [solution.key, solution]));
   const pieceIndex = new Map([...displayOrder].map((piece, index) => [piece, index]));
@@ -252,75 +264,257 @@ function numericRowsToCoverage(rows, cases, solutions) {
   return { coverage, qualityFor: makeOrderCountQuality(qualityIndex) };
 }
 
+const DISPLAY_CHAR_INDEX = new Int8Array(128).fill(-1);
+for (let i = 0; i < TETRIS_DISPLAY_ORDER.length; i += 1) {
+  DISPLAY_CHAR_INDEX[TETRIS_DISPLAY_ORDER.charCodeAt(i)] = i;
+}
+
 async function compactPerSaveResults({ board, cases, solver, useHold, displayOrder,
   requestedPrimary, exactHumanQuality, primary, useHiGHS, fastStateBudget,
-  tinyExactMaxCandidates, includeCoverage, deferExactSecondary }) {
+  fastPolicy, fastPreviewBudget, fastGraceBudget, fastDiagnostics,
+  tinyExactMaxCandidates, includeCoverage, deferExactSecondary, deferFilterCover, secondary, signal }) {
   if (typeof solver.enumeratePcPatternCompact !== 'function') return null;
   const compact = solver.enumeratePcPatternCompact(board, cases.map(entry => entry.queue), useHold);
   if (!compact) return null;
   const geometry = compactGeometry(compact);
-  const queueCounts = cases.map(entry => prepareQueuePieceCounts(entry.queue));
-  // Assign the legacy stable IDs once, before distributing edges to save groups.
-  const order = geometry.keys.map((_, id) => id).sort((a, b) => geometry.keys[a].localeCompare(geometry.keys[b]));
-  const keys = order.map(id => geometry.keys[id]), ids = new Uint32Array(order.length);
-  order.forEach((id, rank) => { ids[id] = rank; });
-  const idByKey = new Map(keys.map((key, id) => [key, id]));
-  const groups = new Map([...displayOrder].map(piece => [piece, {
-    rows: new Array(cases.length), counts: new Uint32Array(compact.count), candidates: 0,
-  }]));
-  const caseHasSolution = new Uint8Array(cases.length);
-  for (let si = 0; si < compact.count; si++) {
-    const usage = geometry.usage(si), id = ids[si];
-    for (let ei = compact.offsets[si]; ei < compact.offsets[si + 1]; ei++) {
+  const caseTotal = cases.length;
+  const solTotal = compact.count;
+  const groupCount = displayOrder.length;
+
+  const pieceToGroup = new Int8Array(7).fill(-1);
+  for (let g = 0; g < groupCount; g += 1) {
+    const oi = TETRIS_DISPLAY_ORDER.indexOf(displayOrder[g]);
+    if (oi >= 0) pieceToGroup[oi] = g;
+  }
+
+  // Pack queue piece counts into 7 x 4-bit nibbles (fast path when every count <= 7).
+  const packedQueueCounts = new Uint32Array(caseTotal);
+  let fallbackQueueCounts = null;
+  for (let ci = 0; ci < caseTotal; ci += 1) {
+    const queue = cases[ci].queue;
+    let c0 = 0, c1 = 0, c2 = 0, c3 = 0, c4 = 0, c5 = 0, c6 = 0;
+    if (typeof queue === 'string') {
+      for (let i = 0; i < queue.length; i += 1) {
+        const code = queue.charCodeAt(i);
+        const oi = code < 128 ? DISPLAY_CHAR_INDEX[code] : -1;
+        if (oi === 0) c0++; else if (oi === 1) c1++; else if (oi === 2) c2++;
+        else if (oi === 3) c3++; else if (oi === 4) c4++; else if (oi === 5) c5++;
+        else if (oi === 6) c6++;
+      }
+    } else {
+      for (let i = 0; i < queue.length; i += 1) {
+        const piece = queue[i];
+        const code = typeof piece === 'string' && piece.length === 1 ? piece.charCodeAt(0) : -1;
+        const oi = code >= 0 && code < 128 ? DISPLAY_CHAR_INDEX[code] : -1;
+        if (oi === 0) c0++; else if (oi === 1) c1++; else if (oi === 2) c2++;
+        else if (oi === 3) c3++; else if (oi === 4) c4++; else if (oi === 5) c5++;
+        else if (oi === 6) c6++;
+      }
+    }
+    if ((c0 | c1 | c2 | c3 | c4 | c5 | c6) > 7) {
+      if (!fallbackQueueCounts) fallbackQueueCounts = cases.map(entry => prepareQueuePieceCounts(entry.queue));
+      packedQueueCounts[ci] = 0x80000000;
+    } else {
+      packedQueueCounts[ci] = c0 | (c1 << 4) | (c2 << 8) | (c3 << 12) | (c4 << 16) | (c5 << 20) | (c6 << 24);
+    }
+  }
+
+  const edgeGroup = new Uint8Array(compact.caseIds.length);
+  const groupRowLen = Array.from({ length: groupCount }, () => new Uint32Array(caseTotal));
+  const groupSolCount = Array.from({ length: groupCount }, () => new Uint32Array(solTotal));
+  const groupEdgeTotal = new Uint32Array(groupCount);
+  const groupMaxQuality = new Uint32Array(groupCount);
+  const caseHasSolution = new Uint8Array(caseTotal);
+  const allKeys = geometry.keys;
+
+  const u32Qualities = compact.qualities instanceof Uint32Array;
+  const u32Len = u32Qualities ? compact.qualities.length : 0;
+
+  for (let si = 0; si < solTotal; si += 1) {
+    const start = compact.offsets[si];
+    const end = compact.offsets[si + 1];
+    if (start === end) continue;
+    const packedUsage = geometry.usagePacked(si);
+    const usageHigh = (packedUsage & 0x08888888) !== 0;
+    let fallbackUsage = null;
+    for (let ei = start; ei < end; ei += 1) {
       const ci = compact.caseIds[ei];
       if (!cases[ci]) throw new Error(`invalid compact case ${ci}`);
-      const piece = unusedPiecePrepared(queueCounts[ci], usage), group = groups.get(piece);
-      if (!group) throw new Error(`invalid saved piece ${String(piece)}`);
-      const q = requirePositiveQuality(compact.qualities[ei], { key: keys[id], caseId: cases[ci].caseId });
-      let row = group.rows[ci];
-      if (!row) group.rows[ci] = row = [];
-      row.push([id, q]);
-      if (group.counts[id]++ === 0) group.candidates++;
+      const qPacked = packedQueueCounts[ci];
+      let oi = -1;
+      if (!usageHigh && (qPacked & 0x80000000) === 0) {
+        const diff = (qPacked | 0x08888888) - packedUsage;
+        if ((diff & 0x08888888) === 0x08888888) {
+          const rem = diff & 0x07777777;
+          if (rem !== 0 && (rem & (rem - 1)) === 0 && (rem & 0x01111111) !== 0) {
+            oi = (31 - Math.clz32(rem)) >>> 2;
+          }
+        }
+      }
+      let g;
+      if (oi >= 0) {
+        g = pieceToGroup[oi];
+        if (g < 0) throw new Error(`invalid saved piece ${TETRIS_DISPLAY_ORDER[oi]}`);
+      } else {
+        if (!fallbackQueueCounts) fallbackQueueCounts = cases.map(entry => prepareQueuePieceCounts(entry.queue));
+        if (!fallbackUsage) fallbackUsage = geometry.usage(si);
+        const piece = unusedPiecePrepared(fallbackQueueCounts[ci], fallbackUsage);
+        const poi = TETRIS_DISPLAY_ORDER.indexOf(piece);
+        g = poi >= 0 ? pieceToGroup[poi] : -1;
+        if (g < 0) throw new Error(`invalid saved piece ${String(piece)}`);
+      }
+      const q = compact.qualities[ei];
+      if (u32Qualities && ei < u32Len) {
+        if (q === 0) requirePositiveQuality(q, { key: allKeys[si], caseId: cases[ci].caseId });
+      } else {
+        requirePositiveQuality(q, { key: allKeys[si], caseId: cases[ci].caseId });
+      }
+      edgeGroup[ei] = g;
+      groupRowLen[g][ci] += 1;
+      groupSolCount[g][si] += 1;
+      groupEdgeTotal[g] += 1;
+      if (q > groupMaxQuality[g]) groupMaxQuality[g] = q;
       caseHasSolution[ci] = 1;
     }
   }
-  const pcSuccess = caseHasSolution.reduce((sum, value) => sum + value, 0), results = {};
-  const tinyLimit = Math.max(0, Math.floor(Number(tinyExactMaxCandidates) || 0));
-  for (const piece of displayOrder) {
-    const group = groups.get(piece), activeRows = group.rows.filter(Boolean);
-    let view = null, minimal = null;
-    if (activeRows.length && requestedPrimary === 'auto' && tinyLimit > 0 && group.candidates <= tinyLimit) {
-      const exact = solver.minimumCoverIds(activeRows, keys.length);
-      if (exact && Number.isFinite(exact.count)) minimal = {
-        count: exact.count, keys: exact.selectedIds.map(id => keys[id]),
-        qualityVector: exact.qualityVector, searchedStates: exact.searchedStates ?? 0,
-        primaryRequested: requestedPrimary, primaryResolved: 'rust', backend: 'rust-legacy',
-        cardinalityBackend: 'rust-legacy-integrated', qualityBackend: 'rust-legacy-exact', qualityExact: true,
-      };
+
+  let pcSuccess = 0;
+  for (let ci = 0; ci < caseTotal; ci += 1) pcSuccess += caseHasSolution[ci];
+
+  // Sort canonical stable keys once; every piece takes a sorted subsequence of this order.
+  const order = new Array(solTotal);
+  for (let i = 0; i < solTotal; i += 1) order[i] = i;
+  order.sort((a, b) => compareStableKeys(allKeys[a], allKeys[b]));
+
+  const gKeys = new Array(groupCount);
+  const gCoverageCounts = new Array(groupCount);
+  const gSolMap = new Array(groupCount);
+  const gOrderedCaseIds = new Array(groupCount);
+  const gRowOfCase = new Array(groupCount);
+  const gOffsets = new Array(groupCount);
+  const gWritePos = new Array(groupCount);
+  const gIds = new Array(groupCount);
+  const gQualities = new Array(groupCount);
+
+  for (let g = 0; g < groupCount; g += 1) {
+    const edgeTotal = groupEdgeTotal[g];
+    if (edgeTotal === 0) continue;
+    const solCounts = groupSolCount[g];
+    const solMap = new Int32Array(solTotal).fill(-1);
+    const keys = [];
+    const counts = [];
+    for (let rank = 0; rank < solTotal; rank += 1) {
+      const si = order[rank];
+      const c = solCounts[si];
+      if (c > 0) {
+        solMap[si] = keys.length;
+        keys.push(allKeys[si]);
+        counts.push(c);
+      }
     }
-    if (activeRows.length && !minimal) {
-      const rows = new Map();
-      group.rows.forEach((row, ci) => { rows.set(ci, row); });
-      view = createNumericCoverage(keys, rows, cases);
-      minimal = await minimumCoverAdaptiveAsync(view.coverage, {
-        qualityFor: makeOrderCountQuality(view.qualityIndex), solver, exactQuality: exactHumanQuality,
-        primary, useHiGHS, fastStateBudget, tinyExactMaxCandidates, deferExactSecondary,
-      });
+    const rowLen = groupRowLen[g];
+    let rowCount = 0;
+    for (let ci = 0; ci < caseTotal; ci += 1) if (rowLen[ci] > 0) rowCount += 1;
+    const orderedCaseIds = new Array(rowCount);
+    const rowOfCase = new Int32Array(caseTotal).fill(-1);
+    const offsets = new Uint32Array(rowCount + 1);
+    const writePos = new Uint32Array(rowCount);
+    let r = 0, pos = 0;
+    for (let ci = 0; ci < caseTotal; ci += 1) {
+      const len = rowLen[ci];
+      if (len > 0) {
+        rowOfCase[ci] = r;
+        orderedCaseIds[r] = cases[ci].caseId;
+        offsets[r] = pos;
+        writePos[r] = pos;
+        pos += len;
+        r += 1;
+      }
     }
-    // Tiny integrated solves need no second numeric matrix or CSR packing.
-    let coverage = null;
-    if (includeCoverage) {
-      coverage = view?.coverage.toMap() ?? new Map();
-      if (!view) group.rows.forEach((row, ci) => {
-        coverage.set(cases[ci].caseId, new Set(row.map(([id]) => keys[id])));
-      });
-    }
-    results[piece] = finishPieceResult({ piece, coverage,
-      successOverride: activeRows.length, coverageCountForKey: key => group.counts[idByKey.get(key)] ?? 0,
-      pcSuccess, total: cases.length, minimal, byKey: geometry.byKey });
+    offsets[rowCount] = pos;
+    gKeys[g] = keys;
+    gCoverageCounts[g] = Uint32Array.from(counts);
+    gSolMap[g] = solMap;
+    gOrderedCaseIds[g] = orderedCaseIds;
+    gRowOfCase[g] = rowOfCase;
+    gOffsets[g] = offsets;
+    gWritePos[g] = writePos;
+    gIds[g] = new Uint32Array(edgeTotal);
+    gQualities[g] = new Uint32Array(edgeTotal);
   }
-  return { board, queues: cases.map(entry => entry.queue), total: cases.length, pcSuccess,
-    pcRate: cases.length ? pcSuccess / cases.length : null, results: await resolvePieceResults(results) };
+
+  for (let si = 0; si < solTotal; si += 1) {
+    for (let ei = compact.offsets[si], end = compact.offsets[si + 1]; ei < end; ei += 1) {
+      const g = edgeGroup[ei];
+      const r = gRowOfCase[g][compact.caseIds[ei]];
+      const wp = gWritePos[g][r]++;
+      gIds[g][wp] = gSolMap[g][si];
+      gQualities[g][wp] = compact.qualities[ei];
+    }
+  }
+
+  const results = {};
+  const tinyLimit = Math.max(0, Math.floor(Number(tinyExactMaxCandidates) || 0));
+  const usePackedMinCover = solver instanceof WasmPcSolver
+    && solver.minimumCoverIds === WasmPcSolver.prototype.minimumCoverIds;
+
+  for (let g = 0; g < groupCount; g += 1) {
+    const piece = displayOrder[g];
+    const edgeTotal = groupEdgeTotal[g];
+    let view = null;
+    let minimal = null;
+    const rowCount = edgeTotal > 0 ? gOrderedCaseIds[g].length : 0;
+
+    if (edgeTotal > 0) {
+      view = createNumericCoverageFromCsr({
+        keys: gKeys[g],
+        orderedCaseIds: gOrderedCaseIds[g],
+        offsets: gOffsets[g],
+        ids: gIds[g],
+        qualities: gQualities[g],
+        coverageCounts: gCoverageCounts[g],
+        maxQuality: groupMaxQuality[g],
+      });
+      if (exactHumanQuality !== '2x2' && ['auto', 'rust'].includes(secondary) && requestedPrimary === 'auto' && tinyLimit > 0 && gKeys[g].length <= tinyLimit) {
+        const exact = usePackedMinCover
+          ? minimumCoverIdsPacked(solver, numericPacked(view.prepared), gKeys[g].length)
+          : solver.minimumCoverIds(view.prepared.cases, gKeys[g].length);
+        if (exact && Number.isFinite(exact.count)) minimal = {
+          count: exact.count, keys: exact.selectedIds.map(id => gKeys[g][id]),
+          qualityVector: exact.qualityVector, searchedStates: exact.searchedStates ?? 0,
+          primaryRequested: requestedPrimary, primaryResolved: 'rust', backend: 'rust-legacy',
+          cardinalityBackend: 'rust-legacy-integrated', qualityBackend: 'rust-legacy-exact', qualityExact: true,
+        };
+      }
+      if (!minimal) {
+        minimal = await minimumForFilter(view.coverage, {
+          qualityFor: makeOrderCountQuality(view.qualityIndex), solver, exactQuality: exactHumanQuality,
+          primary, useHiGHS, fastStateBudget, tinyExactMaxCandidates, deferExactSecondary, secondary, signal,
+          fastPolicy, fastPreviewBudget, fastGraceBudget, fastDiagnostics,
+        }, deferFilterCover);
+      }
+    }
+
+    const coverage = includeCoverage ? (view ? view.coverage.toMap() : new Map()) : null;
+    results[piece] = finishPieceResult({
+      piece,
+      coverage,
+      successOverride: rowCount,
+      coverageCountForKey: view ? view.coverageCount : () => 0,
+      pcSuccess,
+      total: caseTotal,
+      minimal,
+      byKey: geometry.byKey,
+    });
+  }
+  return {
+    board,
+    queues: cases.map(entry => entry.queue),
+    total: caseTotal,
+    pcSuccess,
+    pcRate: caseTotal ? pcSuccess / caseTotal : null,
+    results: await resolvePieceResults(results),
+  };
 }
 
 // Legacy synchronous exact API retained for compatibility/reference.
@@ -362,6 +556,11 @@ export function calculatePerSaveMinimalsFromBoard({
 }
 
 // Production adaptive API. Exact human-quality remains the default.
+function minimumForFilter(coverage, options, dispatch) {
+  return dispatch ? { filterPending: dispatch(coverage, options.qualityFor, options) }
+    : minimumCoverAdaptiveAsync(coverage, options);
+}
+
 async function calculatePerSaveMinimalsFromBoardInternal({
   board,
   queues,
@@ -373,13 +572,19 @@ async function calculatePerSaveMinimalsFromBoardInternal({
   primary = undefined, Primary = undefined,
   useHiGHS = "auto",
   fastStateBudget = undefined,
+  fastPolicy = DEFAULT_FAST_POLICY, fastPreviewBudget = undefined, fastGraceBudget = undefined, fastDiagnostics = false,
   tinyExactMaxCandidates = 48,
   includeCoverage = true,
   deferExactSecondary = null,
+  deferFilterCover = null,
+  secondary = 'auto',
+  signal = null,
 }) {
+  secondary = normalizeSecondary(secondary);
+  signal?.throwIfAborted();
   const cases = normalizeCases(queues);
   const requestedPrimary = primaryRequest({primary, Primary, useHiGHS});
-  const direct = requestedPrimary === "auto" ? maybeDirect({ board, cases, solver, useHold, candidateLimit, displayOrder }) : null;
+  const direct = exactHumanQuality !== '2x2' && ['auto', 'rust'].includes(secondary) && requestedPrimary === "auto" ? maybeDirect({ board, cases, solver, useHold, candidateLimit, displayOrder }) : null;
   if (direct) return direct;
 
   const tinyLimit = Math.max(0, Math.floor(Number(tinyExactMaxCandidates) || 0));
@@ -388,7 +593,8 @@ async function calculatePerSaveMinimalsFromBoardInternal({
   if (canUseNumericPattern) {
     const compact = await compactPerSaveResults({ board, cases, solver, useHold, displayOrder,
       requestedPrimary, exactHumanQuality, primary: primary ?? Primary, useHiGHS, fastStateBudget,
-      tinyExactMaxCandidates, includeCoverage, deferExactSecondary });
+      fastPolicy, fastPreviewBudget, fastGraceBudget, fastDiagnostics,
+       tinyExactMaxCandidates, includeCoverage, deferExactSecondary, deferFilterCover, secondary, signal });
     if (compact) return compact;
     const numeric = collectPatternPerSaveNumeric({ board, cases, solver, useHold, displayOrder });
     if (numeric) {
@@ -403,7 +609,7 @@ async function calculatePerSaveMinimalsFromBoardInternal({
         let minimal = null;
         let coverageCountForKey = null;
 
-        if (requestedPrimary === "auto" && activeRows.length > 0 && tinyLimit > 0 && candidateCount <= tinyLimit) {
+        if (exactHumanQuality !== '2x2' && ['auto', 'rust'].includes(secondary) && requestedPrimary === "auto" && activeRows.length > 0 && tinyLimit > 0 && candidateCount <= tinyLimit) {
           const exact = solver.minimumCoverIds(activeRows, numeric.solutions.length);
           if (exact && Number.isFinite(exact.count)) {
             minimal = {
@@ -427,15 +633,16 @@ async function calculatePerSaveMinimalsFromBoardInternal({
         if (activeRows.length > 0 && !minimal) {
           const converted = numericRowsToCoverage(rows, cases, numeric.solutions);
           coverage = converted.coverage;
-          minimal = await minimumCoverAdaptiveAsync(coverage, {
+          minimal = await minimumForFilter(coverage, {
             qualityFor: converted.qualityFor,
             solver,
             exactQuality: exactHumanQuality,
             primary: primary ?? Primary,
             useHiGHS,
             fastStateBudget,
-            tinyExactMaxCandidates, deferExactSecondary,
-          });
+            fastPolicy, fastPreviewBudget, fastGraceBudget, fastDiagnostics,
+            tinyExactMaxCandidates, deferExactSecondary, secondary, signal,
+          }, deferFilterCover);
         } else if (includeCoverage && activeRows.length > 0) {
           coverage = numericRowsToCoverage(rows, cases, numeric.solutions).coverage;
         }
@@ -467,15 +674,16 @@ async function calculatePerSaveMinimalsFromBoardInternal({
   for (const piece of displayOrder) {
     const coverage = collected.coverageByPiece.get(piece);
     const minimal = coverage.size > 0
-      ? await minimumCoverAdaptiveAsync(coverage, {
+      ? await minimumForFilter(coverage, {
         qualityFor: collected.qualityFor,
         solver,
         exactQuality: exactHumanQuality,
         primary: primary ?? Primary,
         useHiGHS,
         fastStateBudget,
-        tinyExactMaxCandidates, deferExactSecondary,
-      })
+        fastPolicy, fastPreviewBudget, fastGraceBudget, fastDiagnostics,
+        tinyExactMaxCandidates, deferExactSecondary, secondary, signal,
+      }, deferFilterCover)
       : null;
     results[piece] = finishPieceResult({
       piece,
@@ -503,6 +711,14 @@ async function resolvePieceResults(results) {
 }
 
 export async function calculatePerSaveMinimalsFromBoardAsync(input) {
+  const filterWorkers = input.filterWorkers ?? 0;
+  if (filterWorkers !== 0 && filterWorkers !== 2) throw new RangeError('filterWorkers must be 0 or 2');
+  if (filterWorkers === 2) {
+    input.signal?.throwIfAborted();
+    if (!(input.solver instanceof WasmPcSolver)) throw new Error('filterWorkers requires a WASM solver');
+    return withFilterCoverPool({ signal: input.signal }, deferFilterCover =>
+      calculatePerSaveMinimalsFromBoardInternal({ ...input, deferExactSecondary: null, deferFilterCover }));
+  }
   return withSecondaryPool(input.secondaryWorkers ?? 'auto', deferExactSecondary =>
-    calculatePerSaveMinimalsFromBoardInternal({ ...input, deferExactSecondary: input.solver instanceof WasmPcSolver ? deferExactSecondary : null }));
+    calculatePerSaveMinimalsFromBoardInternal({ ...input, deferExactSecondary: input.solver instanceof WasmPcSolver ? deferExactSecondary : null }), { signal: input.signal });
 }

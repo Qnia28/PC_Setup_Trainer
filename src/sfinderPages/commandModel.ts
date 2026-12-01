@@ -1,4 +1,5 @@
-import { decoder, encoder, Field, Mino, type Page } from "tetris-fumen";
+import { decoder, encoder, Field, type Page } from "tetris-fumen";
+import type { SolverPrimary, SolverSecondary } from "../solver/worker-runtime.mjs";
 import {
   COMMAND_FIELD_MAX_HEIGHT,
   COMMAND_FIELD_WIDTH,
@@ -9,7 +10,7 @@ export { formatCalculationDuration } from "../solver/formatDuration";
 
 export type CommandTargetLines = 2 | 3 | 4 | 5 | 6;
 export type CommandLineGroup = "2-4" | "5-6";
-export type PrimaryMode = "auto" | "rust" | "ortools" | "highs";
+export type PrimaryMode = SolverPrimary;
 export type HumanQualityMode = "Fast" | "True";
 export const PER_SAVE_RESULT_ORDER = "TILJOSZ";
 
@@ -47,12 +48,12 @@ export function defaultHumanQualityMode(commandId: string): HumanQualityMode {
 export function minimumCoverWorkerOptions(
   commandId: string,
   primary: PrimaryMode,
-  exactHumanQuality: HumanQualityMode,
-): { primary?: PrimaryMode; exactHumanQuality?: HumanQualityMode } {
+  quality: HumanQualityMode,
+): { primary?: PrimaryMode; secondary?: SolverSecondary } {
   if (!isAdaptiveMinimalsCommand(commandId)) return {};
   return {
     primary,
-    exactHumanQuality,
+    secondary: quality === "True" ? "quality" : "auto",
   };
 }
 
@@ -81,6 +82,10 @@ export function normalizeSfinderQueuePattern(pattern: string): string {
 export function formatRatioPercentage(ratio: number): string {
   const percent = ratio * 100;
   return `${Number.isInteger(percent) ? percent : percent.toFixed(2)}%`;
+}
+
+export function formatOutcomePercentage(percent: number, total: unknown): string {
+  return total === 0 || !Number.isFinite(percent) ? "N/A" : `${Number.isInteger(percent) ? percent : percent.toFixed(2)}%`;
 }
 
 function resultRecord(value: unknown): Record<string, unknown> | null {
@@ -210,33 +215,10 @@ export function fieldFromFumen(value: string, displayRows: 4 | 6): CommandField 
     ));
 }
 
-function normalizedPage(page: Page, targetLines: CommandTargetLines, displayRows: 4 | 6) {
-  validateDisplayHeight(page, displayRows);
-  const field = Field.create();
-  for (let y = 0; y < targetLines; y += 1) {
-    for (let x = 0; x < COMMAND_FIELD_WIDTH; x += 1) {
-      const cell = page.field.at(x, y);
-      if (cell !== "_") field.set(x, y, cell);
-    }
-  }
-  let operation = page.operation;
-  if (operation) {
-    const positions = Mino.from(operation).positions();
-    const inside = positions.filter(({ y }) => y >= 0 && y < targetLines);
-    if (inside.length !== 0 && inside.length !== positions.length) {
-      throw new Error(`The page operation crosses the ${targetLines}L calculation boundary.`);
-    }
-    if (inside.length === 0) operation = undefined;
-  }
-  return {
-    field,
-    operation,
-    comment: page.comment,
-    flags: page.flags,
-  };
-}
-
 function fieldPage(field: CommandField, targetLines: CommandTargetLines) {
+  if (field.slice(targetLines).some((row) => row.some((cell) => cell !== null))) {
+    throw new Error(`Static field contains blocks above the ${targetLines}L calculation boundary.`);
+  }
   const fumenField = Field.create();
   for (let y = 0; y < targetLines; y += 1) {
     for (let x = 0; x < COMMAND_FIELD_WIDTH; x += 1) {
@@ -257,7 +239,19 @@ export function normalizeCommandSource(input: {
   if (!code) return encoder.encode([fieldPage(input.field, input.targetLines)]);
   const pages = decoder.decode(code);
   if (!pages.length) throw new Error("The Fumen contains no field page.");
-  return encoder.encode(pages.map((page) => normalizedPage(page, input.targetLines, input.displayRows)));
+  // Preserve operation histories and transient roofs for the engine's history rules.
+  if (!pages.some((page) => page.operation)) {
+    for (const page of pages) {
+      for (let y = input.targetLines; y <= 22; y += 1) {
+        for (let x = 0; x < COMMAND_FIELD_WIDTH; x += 1) {
+          if (page.field.at(x, y) !== "_") {
+            throw new Error(`Static field contains blocks above the ${input.targetLines}L calculation boundary.`);
+          }
+        }
+      }
+    }
+  }
+  return code;
 }
 
 export function occupiedCalculationCells(field: CommandField, targetLines: CommandTargetLines): number {

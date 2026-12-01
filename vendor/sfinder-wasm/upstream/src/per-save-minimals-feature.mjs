@@ -5,6 +5,7 @@ import {
   resolvePerSaveTargetLines,
 } from "./per-save-minimals.mjs";
 import { decodeAndValidate } from "./pc-input.mjs";
+import { DEFAULT_FAST_POLICY } from './fast-budget-policy.mjs';
 
 export function calculateLegacyPerSaveMinimalsFeature({
   sourceFumen,
@@ -66,12 +67,16 @@ export async function calculatePerSaveMinimalsFeature({
   solver,
   useHold = true,
   candidateLimit = 16,
-  exactHumanQuality = "true",
+  exactHumanQuality = undefined,
   primary = undefined, Primary = undefined,
   useHiGHS = undefined,
   UseHiGHS = undefined,
   fastStateBudget = undefined,
+  fastPolicy = DEFAULT_FAST_POLICY, fastPreviewBudget = undefined, fastGraceBudget = undefined, fastDiagnostics = false,
   secondaryWorkers = 'auto',
+  secondary = 'auto',
+  filterWorkers = 0,
+  signal = null,
 }) {
   const resolved = resolvePerSaveTargetLines({ targetLines, clear });
   const context = decodeAndValidate(sourceFumen, resolved);
@@ -86,8 +91,12 @@ export async function calculatePerSaveMinimalsFeature({
     primary: primary ?? Primary,
     useHiGHS: useHiGHS ?? UseHiGHS ?? "auto",
     fastStateBudget,
+    fastPolicy, fastPreviewBudget, fastGraceBudget, fastDiagnostics,
     includeCoverage: false,
     secondaryWorkers,
+    secondary,
+    filterWorkers,
+    signal,
   }, context);
   const encoded = encodePerSaveMinimals({ sourceFumen, title, calculation }, context.page);
   const results = {};
@@ -109,6 +118,8 @@ export async function calculatePerSaveMinimalsFeature({
       primaryResolved: result.primaryResolved,
       cardinalityBackend: result.cardinalityBackend,
       qualityBackend: result.qualityBackend,
+      fastTelemetry: result.fastTelemetry,
+      fastDecision: result.fastDecision,
     };
   }
   return {

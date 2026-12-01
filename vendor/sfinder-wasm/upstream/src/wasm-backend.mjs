@@ -16,11 +16,21 @@ async function bytesFor(url) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-export const loadWasmAssets = retryableLoader(async () => {
+export const loadWasmModule = retryableLoader(async () => {
   const wasm = await bytesFor(new URL("../wasm/pc_wasm.wasm", import.meta.url));
+  return WebAssembly.compile(wasm);
+});
+
+const loadWasmExports = retryableLoader(async () => {
+  const module = await loadWasmModule();
+  const instance = await WebAssembly.instantiate(module, {});
+  return instance.exports;
+});
+
+export const loadWasmAssets = retryableLoader(async () => {
+  const exports = await loadWasmExports();
   const legal = await bytesFor(new URL("../wasm/legal_boards_4.lgb", import.meta.url));
-  const { instance } = await WebAssembly.instantiate(wasm, {});
-  return { exports: instance.exports, legal };
+  return { exports, legal };
 });
 
 export class WasmPcSolver {
@@ -40,9 +50,9 @@ export class WasmPcSolver {
   }
 
   loadLegal(bytes) {
-    const pointer = this.e.wasm_alloc(bytes.length);
-    new Uint8Array(this.e.memory.buffer, pointer, bytes.length).set(bytes);
+    const pointer = wasmU32(this.e.wasm_alloc(bytes.length));
     try {
+      new Uint8Array(this.e.memory.buffer, pointer, bytes.length).set(bytes);
       if (!this.e.solver_load_legal_pack(this.ptr, pointer, bytes.length)) {
         throw new Error("invalid legal-board pack");
       }
@@ -105,6 +115,7 @@ export class WasmPcSolver {
 Object.assign(WasmPcSolver.prototype, enumerationMethods, minCoverMethods, compatibilityMethods);
 
 export async function createWasmSolver(height = 4, { legal = true } = {}) {
+  if (height < 4 || !legal) return new WasmPcSolver(await loadWasmExports(), height);
   const assets = await loadWasmAssets();
-  return new WasmPcSolver(assets.exports, height, legal ? assets.legal : null);
+  return new WasmPcSolver(assets.exports, height, assets.legal);
 }

@@ -10,6 +10,31 @@ const SOLUTION_INDEX=Object.fromEntries([...MASK_PIECES].map((p,i)=>[p,i]));
 const expressionTables=new Map();
 const exactExpressionPredicates=new Map();
 const bagInfoCache=new Map();
+const predicateMemos=new WeakMap();
+const GLOBAL_CACHE_LIMIT=512,MEMO_CACHE_LIMIT=256,MAX_RETAINED_KEY_CHARS=4096;
+
+function retainBounded(map,key,value,limit=GLOBAL_CACHE_LIMIT){
+  if(typeof key==='string'&&key.length>MAX_RETAINED_KEY_CHARS)return;
+  if(!map.has(key)&&map.size>=limit)map.delete(map.keys().next().value);
+  map.set(key,value);
+}
+
+// Diagnostic snapshots are explicit, never scanned on a normal evaluation.
+export function saveCacheSnapshot(predicate){
+  const describe=map=>{
+    let keyChars=0,maxKeyChars=0;
+    for(const key of map.keys())if(typeof key==='string'){
+      keyChars+=key.length;maxKeyChars=Math.max(maxKeyChars,key.length);
+    }
+    return{entries:map.size,keyChars,maxKeyChars};
+  };
+  return{
+    expressionTables:describe(expressionTables),
+    exactExpressionPredicates:describe(exactExpressionPredicates),
+    bagInfoCache:describe(bagInfoCache),
+    memo:predicateMemos.has(predicate)?describe(predicateMemos.get(predicate)):null,
+  };
+}
 
 export const tetrisSort=s=>[...new Set(s)].sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b)).join('');
 export const tetrisSortExact=s=>[...s].sort((a,b)=>ORDER.indexOf(a)-ORDER.indexOf(b)).join('');
@@ -17,7 +42,7 @@ export const tetrisSortExact=s=>[...s].sort((a,b)=>ORDER.indexOf(a)-ORDER.indexO
 function resolveBagInfo(analysis){
   if(typeof analysis==='string'){
     let info=bagInfoCache.get(analysis);
-    if(!info){info=lastBagInfo(analysis);bagInfoCache.set(analysis,info)}
+    if(!info){info=lastBagInfo(analysis);retainBounded(bagInfoCache,analysis,info)}
     return info;
   }
   if(analysis?.pieces instanceof Set&&Number.isInteger(analysis.drawCount))return analysis;
@@ -81,14 +106,21 @@ export function savedString(queue,solution,analysis){return saveMaskToString(sav
 function containsSubsequence(save,want){let i=0;for(const p of save){if(p===want[i])i++;if(i===want.length)return true}return want.length===0}
 function evaluateSaveExpressionRaw(save,expr){
   expr=expr.trim();
-  let depth=0;
+  let depth=0,inRegex=false,inClass=false,and=-1;
   for(let i=0;i<expr.length-1;i++){
-    if(expr[i]==='(')depth++;else if(expr[i]===')')depth--;else if(depth===0&&expr.slice(i,i+2)==='||')return evaluateSaveExpressionRaw(save,expr.slice(0,i))||evaluateSaveExpressionRaw(save,expr.slice(i+2));
+    const c=expr[i];
+    if(inRegex){
+      if(c==='\\')i++;
+      else if(c==='[')inClass=true;
+      else if(c===']')inClass=false;
+      else if(c==='/'&&!inClass)inRegex=false;
+    }else if(c==='/')inRegex=true;
+    else if(c==='(')depth++;
+    else if(c===')')depth--;
+    else if(depth===0&&c==='|'&&expr[i+1]==='|')return evaluateSaveExpressionRaw(save,expr.slice(0,i))||evaluateSaveExpressionRaw(save,expr.slice(i+2));
+    else if(depth===0&&and<0&&c==='&'&&expr[i+1]==='&')and=i;
   }
-  depth=0;
-  for(let i=0;i<expr.length-1;i++){
-    if(expr[i]==='(')depth++;else if(expr[i]===')')depth--;else if(depth===0&&expr.slice(i,i+2)==='&&')return evaluateSaveExpressionRaw(save,expr.slice(0,i))&&evaluateSaveExpressionRaw(save,expr.slice(i+2));
-  }
+  if(and>=0)return evaluateSaveExpressionRaw(save,expr.slice(0,and))&&evaluateSaveExpressionRaw(save,expr.slice(and+2));
   if(expr.startsWith('!'))return!evaluateSaveExpressionRaw(save,expr.slice(1));
   if(expr.startsWith('(')&&expr.endsWith(')'))return evaluateSaveExpressionRaw(save,expr.slice(1,-1));
   if(expr.startsWith('/')&&expr.endsWith('/'))return new RegExp(expr.slice(1,-1)).test(save);
@@ -156,6 +188,19 @@ export function saveMultiplicityCodeToString(code){
 // ezsaves percent behavior without reusing the historical Python parser's
 // stack representation or control flow.
 function tokenizeSaveOutcomeExpression(source){
+  // Whitespace is insignificant only outside regex literals. In particular,
+  // T I is one multiplicity atom, not two adjacent expressions.
+  let normalized='',inRegex=false,escaped=false;
+  for(const char of source){
+    if(inRegex){
+      normalized+=char;
+      if(escaped)escaped=false;
+      else if(char==='\\')escaped=true;
+      else if(char==='/')inRegex=false;
+    }else if(char==='/'){normalized+=char;inRegex=true}
+    else if(!/\s/.test(char))normalized+=char;
+  }
+  source=normalized;
   const tokens=[];
   for(let index=0;index<source.length;){
     const char=source[index];
@@ -195,16 +240,21 @@ function tokenizeSaveOutcomeExpression(source){
 
 function parseSaveOutcomeSequence(tokens,cursor=0,nested=false){
   const terms=[];
-  let complement=false,absenceTest=false,connector=null;
+  let complement=false,absenceTest=false,connector=null,expectOperand=true;
   while(cursor<tokens.length){
     const token=tokens[cursor];
     if(token.kind==='close'){
       if(!nested)throw new SyntaxError('Wanted Saves: Missing opening parentheses');
+      if(expectOperand)throw new SyntaxError('Wanted Saves: Expected operand');
       return[{kind:'sequence',terms},cursor+1];
+    }
+    if(!expectOperand){
+      if(token.kind!=='and'&&token.kind!=='or')throw new SyntaxError('Wanted Saves: Expected && or ||');
+      connector=token.kind;expectOperand=true;cursor++;continue;
     }
     if(token.kind==='not'){absenceTest=!absenceTest;cursor++;continue}
     if(token.kind==='avoid'){complement=!complement;cursor++;continue}
-    if(token.kind==='and'||token.kind==='or'){connector=token.kind;cursor++;continue}
+    if(token.kind==='and'||token.kind==='or')throw new SyntaxError('Wanted Saves: Expected operand');
 
     let expression;
     if(token.kind==='open'){
@@ -216,12 +266,14 @@ function parseSaveOutcomeSequence(tokens,cursor=0,nested=false){
       throw new SyntaxError('Wanted Saves: Invalid save expression');
     }
     terms.push({expression,complement,absenceTest,connector});
+    expectOperand=false;
     // Prefix modifiers bind to this atom/group only, never to a later term.
     complement=false;
     absenceTest=false;
     connector=null;
   }
   if(nested)throw new SyntaxError('Wanted Saves: Missing closing parentheses');
+  if(expectOperand)throw new SyntaxError('Wanted Saves: Expected operand');
   return[{kind:'sequence',terms},cursor];
 }
 
@@ -233,7 +285,8 @@ function compileSaveOutcomeAst(source){
 function matchOutcomeAtom(allSaves,node){
   const matched=new Set();
   if(node.kind==='regex'){
-    const re=new RegExp(node.value);
+    // Keep invalid-regex errors at first evaluation, not AST compilation.
+    const re=node.regex??=new RegExp(node.value);
     for(const save of allSaves)if(re.test(save))matched.add(save);
     return matched;
   }
@@ -270,7 +323,7 @@ function evaluateSaveOutcomeAst(allSaves,node){
 }
 
 function evaluateSaveOutcomeAstScalar(save,node){
-  if(node.kind==='regex')return new RegExp(node.value).test(save);
+  if(node.kind==='regex'){const re=node.regex??=new RegExp(node.value);return re.test(save)}
   if(node.kind==='match')return containsSubsequence(save,node.value);
   // Scalar predicates retain AND-before-OR precedence. The queue-level
   // evaluator above deliberately folds mixed connectors left-to-right.
@@ -288,7 +341,14 @@ function evaluateSaveOutcomeAstScalar(save,node){
 
 export function parseSaveExpressionSpec(value){
   const raw=String(value??'').trim();
-  const hash=raw.indexOf('#');
+  let hash=-1,inRegex=false,escaped=false;
+  for(let index=0;index<raw.length;index++){
+    const char=raw[index];
+    if(escaped){escaped=false;continue}
+    if(char==='\\'){escaped=true;continue}
+    if(char==='/'){inRegex=!inRegex;continue}
+    if(char==='#'&&!inRegex){hash=index;break}
+  }
   const expression=(hash<0?raw:raw.slice(0,hash)).trim();
   const alias=hash<0?null:raw.slice(hash+1).trim();
   if(!expression)throw new SyntaxError('Wanted Saves: Empty save expression');
@@ -299,6 +359,45 @@ export function compileSaveOutcomeExpression(expr){
   const{expression}=parseSaveExpressionSpec(expr);
   const ast=compileSaveOutcomeAst(expression);
   return allSaves=>evaluateSaveOutcomeAst(allSaves,ast);
+}
+
+// Internal fixed-dictionary evaluator. Bits identify COMPLETE save strings, not
+// piece kinds: e.g. T and TT occupy different bits. Keep the queue-level AST.
+export function compileSaveOutcomeMaskExpression(expr){
+  const{expression}=parseSaveExpressionSpec(expr);
+  const ast=compileSaveOutcomeAst(expression);
+  return outcomes=>{
+    const values=[...outcomes];
+    if(values.length>31||new Set(values).size!==values.length)throw new RangeError('expected at most 31 distinct save outcomes');
+    const compile=node=>{
+      if(node.kind==='match'||node.kind==='regex'){
+        let matches;
+        return universe=>{
+          if(matches===undefined){
+            // Lazy even for an empty universe: preserve invalid-regex timing.
+            const subset=matchOutcomeAtom(new Set(values),node);
+            matches=0;
+            for(let i=0;i<values.length;i++)if(subset.has(values[i]))matches|=1<<i;
+          }
+          return universe&matches;
+        };
+      }
+      const terms=node.terms.map(term=>({...term,run:compile(term.expression)}));
+      return universe=>{
+        let current=0;
+        for(const term of terms){
+          let matched=term.run(universe);
+          if(term.complement)matched=universe&~matched;
+          if(term.absenceTest)matched=matched?0:universe;
+          if(term.connector==='and')current=current&&matched?current|matched:0;
+          else if(term.connector==='or')current|=matched;
+          else current=matched;
+        }
+        return current;
+      };
+    };
+    return compile(ast);
+  };
 }
 
 export function evaluateSaveOutcomeExpression(allSaves,expr){
@@ -321,9 +420,9 @@ export function compareExactSaveStrings(a,b){
 // scalar: one exact save multiset in, one boolean out.  Results are memoized by
 // compact multiplicity code so broad pattern paths do not allocate strings for
 // repeated states.
-export function compileExactSaveExpression(expr){
+export function compileMinimalsSaveFilter(expr){
   const raw=String(expr??'').trim();
-  if(!raw||raw.toUpperCase()==='ALL')return()=>true;
+  if(!raw||raw.toUpperCase()==='ALL')return null;
   const{expression}=parseSaveExpressionSpec(raw);
   let predicate=exactExpressionPredicates.get(expression);
   if(predicate)return predicate;
@@ -333,11 +432,16 @@ export function compileExactSaveExpression(expr){
     let value=cache.get(code);
     if(value!==undefined)return value;
     value=evaluateSaveOutcomeAstScalar(saveMultiplicityCodeToString(code),ast);
-    cache.set(code,value);
+    retainBounded(cache,code,value,MEMO_CACHE_LIMIT);
     return value;
   };
-  exactExpressionPredicates.set(expression,predicate);
+  predicateMemos.set(predicate,cache);
+  retainBounded(exactExpressionPredicates,expression,predicate);
   return predicate;
+}
+
+export function compileExactSaveExpression(expr){
+  return compileMinimalsSaveFilter(expr)??(()=>true);
 }
 
 // Save sets have only 2^7 possible values.  Compile each expression once and
@@ -350,7 +454,7 @@ export function compileSaveExpression(expr){
   if(table)return table;
   table=new Uint8Array(128);
   for(let mask=0;mask<128;mask++)table[mask]=evaluateSaveExpressionRaw(saveMaskToString(mask),key)?1:0;
-  expressionTables.set(key,table);
+  retainBounded(expressionTables,key,table);
   return table;
 }
 

@@ -46,8 +46,8 @@ Minimals와 Per-save minimals에서 `Advanced`를 열면 Primary와 Quality를 �
 - `Primary: Auto` (기본값)는 축소된 행렬이 작으면 Rust, 크면 ORTools를 사용합니다. 브라우저가 ORTools를 지원하지 않으면 큰 행렬에는 HiGHS를 사용합니다.
 - `Primary: Rust / ORTools / HiGHS`는 최소 해법 개수를 증명할 백엔드를 직접 선택합니다. 커널 단순화만으로 최소 개수가 증명되면 백엔드를 호출하지 않을 수 있습니다.
 - ORTools는 솔버 worker 2개를 사용하며 JSPI, SharedArrayBuffer와 cross-origin isolation이 필요합니다. 미지원 환경에서 ORTools를 직접 선택하면 오류가 표시됩니다. Auto의 전환은 환경 미지원에만 적용되며, 로딩·계산 오류는 그대로 표시됩니다.
-- `Quality: Fast`도 최소 해법 개수는 항상 정확하며 2차 품질 최적화에 한정된 예산을 사용합니다. Primary에 따라 같은 최소 개수의 다른 해법 집합이 선택될 수 있습니다.
-- `Quality: Exact`는 2차 품질 최적값까지 증명하므로 더 오래 걸릴 수 있습니다.
+- `Quality: Fast`는 3.2의 secondary `auto` 정책을 사용합니다. 최소 해법 개수는 항상 정확하며, 품질 최적화에는 행렬 크기에 따른 제한된 예산을 사용합니다. Primary에 따라 같은 최소 개수의 다른 해법 집합이 선택될 수 있습니다.
+- `Quality: Exact`는 secondary `quality`로 품질 최적값과 stable-ID 동률 판정까지 증명합니다. 더 오래 걸릴 수 있으며 고정 완료 시간 제한은 없습니다. 입력을 변경하거나 페이지를 떠나면 계산이 취소됩니다.
 
 ORTools와 HiGHS는 필요할 때만 다운로드합니다. ORTools는 각 증명 후 전용 Worker와 스레드를 해제하고, QniaPC는 HiGHS 사용 후에도 솔버 Worker를 회수합니다.
 

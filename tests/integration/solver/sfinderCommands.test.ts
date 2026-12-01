@@ -2,7 +2,7 @@ import { decoder } from "tetris-fumen";
 import { describe, expect, it } from "vitest";
 import { runBatchWorkerRequest } from "../../../src/solver/batch-worker-runtime.mjs";
 import { runWorkerRequest } from "../../../src/solver/worker-runtime.mjs";
-import { normalizeSfinderQueuePattern } from "../../../src/sfinderPages/commandModel";
+import { defaultHumanQualityMode, minimumCoverWorkerOptions, normalizeSfinderQueuePattern } from "../../../src/sfinderPages/commandModel";
 
 const EMPTY_TWO_LINES = "v115@vhAAgH";
 const ZIS_SOLUTION = "v115@ThR4BeBtCeR4zhBtKeAgH";
@@ -53,23 +53,34 @@ describe("public SFinder command runtimes", () => {
         wantedSave: "",
         clear: 2,
         targetLines: 2,
-        useHiGHS: false,
-        exactHumanQuality: "Fast",
+        ...minimumCoverWorkerOptions("minimals", "rust", defaultHumanQualityMode("minimals")),
       },
     }) as {
       minimalCount: number;
       fumen: string;
       cardinalityBackend: string;
       humanQualityExact: boolean;
-      useHiGHSRequested: boolean | "auto";
-      useHiGHSResolved: boolean;
+      primaryRequested: string;
     };
     expect(minimals.minimalCount).toBe(1);
     expect(decoder.decode(minimals.fumen)).toHaveLength(1);
     expect(minimals.cardinalityBackend).toEqual(expect.any(String));
     expect(minimals.humanQualityExact).toBe(true);
-    expect(minimals.useHiGHSRequested).toBe(false);
-    expect(minimals.useHiGHSResolved).toBe(false);
+    expect(minimals.primaryRequested).toBe("rust");
+  });
+
+  it("runs the Per-save page's Exact default through the 3.2 secondary policy", async () => {
+    const result = await runWorkerRequest({
+      kind: "per-save-minimals",
+      input: {
+        sourceFumen: EMPTY_TWO_LINES,
+        pattern: "OOOOO[TILJSZO]",
+        targetLines: 2,
+        ...minimumCoverWorkerOptions("per_save_minimals", "rust", defaultHumanQualityMode("per_save_minimals")),
+      },
+    }) as { total: number; pcSuccess: number; results: Record<string, { humanQualityExact: boolean }> };
+    expect(result).toMatchObject({ total: 7, pcSuccess: 7 });
+    expect(result.results.T.humanQualityExact).toBe(true);
   });
 
   it("runs cover, congruent, and congruent cover through the browser batch runtime", async () => {

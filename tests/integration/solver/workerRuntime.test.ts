@@ -78,9 +78,8 @@ describe("Solver Worker memory limit", () => {
         sourceFumen: COMPLETED_ROW_PER_SAVE,
         pattern: "T,*p3",
         targetLines: 4,
-        Primary: "Rust",
-        useHiGHS: false,
-        exactHumanQuality: "true",
+        primary: "rust",
+        secondary: "quality",
         secondaryWorkers: 2,
       },
     }) as {

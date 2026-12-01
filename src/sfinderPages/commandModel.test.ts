@@ -8,6 +8,7 @@ import {
   defaultTargetLines,
   formatCalculationDuration,
   formatRatioPercentage,
+  formatOutcomePercentage,
   groupPerSavePages,
   fieldFromFumen,
   minimumCoverWorkerOptions,
@@ -23,15 +24,15 @@ describe("sfinder command line groups", () => {
     expect(defaultHumanQualityMode("per_save_minimals")).toBe("True");
     expect(minimumCoverWorkerOptions("minimals", "auto", "Fast")).toEqual({
       primary: "auto",
-      exactHumanQuality: "Fast",
+      secondary: "auto",
     });
     expect(minimumCoverWorkerOptions("minimals", "rust", "True")).toEqual({
       primary: "rust",
-      exactHumanQuality: "True",
+      secondary: "quality",
     });
     expect(minimumCoverWorkerOptions("per_save_minimals", "ortools", "True")).toEqual({
       primary: "ortools",
-      exactHumanQuality: "True",
+      secondary: "quality",
     });
     expect(minimumCoverWorkerOptions("chance", "highs", "True")).toEqual({});
   });
@@ -118,51 +119,52 @@ describe("sfinder command line groups", () => {
     ]);
   });
 
-  it("ignores the top displayed row when a 6-row board targets 5 lines", () => {
+  it("rejects the top displayed row when a 6-row board targets 5 lines", () => {
     const field = createEmptyCommandField();
     field[0]![0] = "X";
     field[4]![1] = "X";
     field[5]![2] = "X";
 
-    const fumen = normalizeCommandSource({ fumen: "", field, targetLines: 5, displayRows: 6 });
-    const page = decoder.decode(fumen)[0]!;
-    expect(page.field.at(0, 0)).toBe("X");
-    expect(page.field.at(1, 4)).toBe("X");
-    expect(page.field.at(2, 5)).toBe("_");
+    expect(() => normalizeCommandSource({ fumen: "", field, targetLines: 5, displayRows: 6 })).toThrow("above the 5L");
   });
 
-  it("ignores all displayed rows above a 2-line target without shifting the field", () => {
+  it("rejects displayed blocks above a 2-line target", () => {
     const field = createEmptyCommandField();
     field[0]![0] = "X";
     field[1]![1] = "X";
     field[2]![2] = "X";
     field[3]![3] = "X";
 
-    const fumen = normalizeCommandSource({ fumen: "", field, targetLines: 2, displayRows: 4 });
-    const page = decoder.decode(fumen)[0]!;
-    expect(page.field.at(0, 0)).toBe("X");
-    expect(page.field.at(1, 1)).toBe("X");
-    expect(page.field.at(2, 2)).toBe("_");
-    expect(page.field.at(3, 3)).toBe("_");
+    expect(() => normalizeCommandSource({ fumen: "", field, targetLines: 2, displayRows: 4 })).toThrow("above the 2L");
   });
 
-  it("applies the same bottom-row crop to colored Fumen input", () => {
+  it("rejects colored static Fumen above the target instead of cropping", () => {
     const field = Field.create();
     field.set(0, 0, "T");
     field.set(1, 4, "I");
     field.set(2, 5, "O");
     const source = encoder.encode([{ field, flags: { colorize: true } }]);
 
-    const normalized = normalizeCommandSource({
+    expect(() => normalizeCommandSource({
       fumen: source,
       field: createEmptyCommandField(),
       targetLines: 5,
       displayRows: 6,
-    });
-    const page = decoder.decode(normalized)[0]!;
-    expect(page.field.at(0, 0)).toBe("T");
-    expect(page.field.at(1, 4)).toBe("I");
-    expect(page.field.at(2, 5)).toBe("_");
+    })).toThrow("above the 5L");
+  });
+
+  it("preserves operation histories including transient upper fields", () => {
+    const field = Field.create();
+    field.set(0, 5, "X");
+    const source = encoder.encode([{ field, operation: { type: "O", rotation: "spawn", x: 4, y: 0 } }]);
+    expect(normalizeCommandSource({ fumen: source, field: createEmptyCommandField(), targetLines: 4, displayRows: 4 })).toBe(source);
+  });
+
+  it("distinguishes empty-domain rates from genuine zero success", () => {
+    expect(formatOutcomePercentage(0, 0)).toBe("N/A");
+    expect(formatOutcomePercentage(0, 7)).toBe("0%");
+    expect(formatOutcomePercentage(Number.NaN, 7)).toBe("N/A");
+    expect(formatOutcomePercentage(50, 2)).toBe("50%");
   });
 
   it("preserves drawn colors when encoding a command field", () => {

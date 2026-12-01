@@ -1,23 +1,37 @@
 import { preferredSolution } from "./human-ranking.mjs";
 import { requirePositiveQuality } from "./quality-contract.mjs";
-import { DEFAULT_SOLUTION_WORD_STRIDE, U32_MAX, queueBits, solutionKey, wasmU32 } from "./pc-wasm-abi.mjs";
+import { DEFAULT_SOLUTION_WORD_STRIDE, U32_MAX, packQueuesIntoU32, queueBits, solutionKey, wasmU32 } from "./pc-wasm-abi.mjs";
 
 export const enumerationMethods = {
+saveOutcomesPattern(board, queues, useHold = true) {
+    if (!this.e.solver_save_outcomes_pattern || !this.e.solver_save_outcomes_ptr) return null;
+    if (queues.length === 0) return new Uint32Array();
+    return this._withPackedQueues(queues, (queuePointer, lengthPointer) => {
+      const length = wasmU32(this.e.solver_save_outcomes_pattern(
+        this.ptr, board, queuePointer, lengthPointer, queues.length, useHold ? 1 : 0,
+      ));
+      if (length === U32_MAX) throw new Error("WASM saveOutcomesPattern failed");
+      const pointer = wasmU32(this.e.solver_save_outcomes_ptr(this.ptr));
+      return new Uint32Array(this.e.memory.buffer, pointer, length).slice();
+    });
+  },
+
 _withPackedQueues(queues, callback) {
-    if (queues.length === 0) return callback(0, 0);
-    const queuePointer = this.e.wasm_alloc_u64(queues.length);
-    const lengthPointer = this.e.wasm_alloc(queues.length);
+    const count = queues.length;
+    if (count === 0) return callback(0, 0);
+    const queuePointer = wasmU32(this.e.wasm_alloc_u64(count));
     try {
-      const queueBuffer = new BigUint64Array(this.e.memory.buffer, queuePointer, queues.length);
-      const lengthBuffer = new Uint8Array(this.e.memory.buffer, lengthPointer, queues.length);
-      for (let index = 0; index < queues.length; index += 1) {
-        queueBuffer[index] = queueBits(queues[index]);
-        lengthBuffer[index] = queues[index].length;
+      const lengthPointer = wasmU32(this.e.wasm_alloc(count));
+      try {
+        const queueBuffer = new Uint32Array(this.e.memory.buffer, queuePointer, count * 2);
+        const lengthBuffer = new Uint8Array(this.e.memory.buffer, lengthPointer, count);
+        packQueuesIntoU32(queues, queueBuffer, lengthBuffer);
+        return callback(queuePointer, lengthPointer);
+      } finally {
+        this.e.wasm_dealloc(lengthPointer, count);
       }
-      return callback(queuePointer, lengthPointer);
     } finally {
-      this.e.wasm_dealloc_u64(queuePointer, queues.length);
-      this.e.wasm_dealloc(lengthPointer, queues.length);
+      this.e.wasm_dealloc_u64(queuePointer, count);
     }
   },
 
@@ -27,7 +41,7 @@ _readSolutions(count) {
       const stride = wasmU32(this.e.solver_solution_word_stride?.() ?? DEFAULT_SOLUTION_WORD_STRIDE);
       if (stride < 9) throw new Error(`invalid solution word stride ${stride}`);
       const words = count * stride;
-      const pointer = this.e.wasm_alloc_u64(words);
+      const pointer = wasmU32(this.e.wasm_alloc_u64(words));
       try {
         const copied = wasmU32(this.e.solver_copy_solution_words(this.ptr, pointer, words));
         if (copied !== words) throw new Error(`WASM solution bulk copy failed: ${copied}/${words}`);
@@ -90,7 +104,7 @@ _readSolutionGeometry(count) {
       const stride = wasmU32(this.e.solver_solution_word_stride?.() ?? DEFAULT_SOLUTION_WORD_STRIDE);
       if (stride < 9) throw new Error(`invalid solution word stride ${stride}`);
       const words = count * stride;
-      const pointer = this.e.wasm_alloc_u64(words);
+      const pointer = wasmU32(this.e.wasm_alloc_u64(words));
       try {
         const copied = wasmU32(this.e.solver_copy_solution_words(this.ptr, pointer, words));
         if (copied !== words) throw new Error(`WASM solution bulk copy failed: ${copied}/${words}`);
@@ -150,7 +164,7 @@ _canPcManyScalar(board, queues, useHold = true) {
     }
     if (queues.length === 0) return [];
     return this._withPackedQueues(queues, (queuePointer, lengthPointer) => {
-      const outputPointer = this.e.wasm_alloc(queues.length);
+      const outputPointer = wasmU32(this.e.wasm_alloc(queues.length));
       try {
         if (!this.e.solver_can_pc_many(
           this.ptr,
@@ -181,7 +195,7 @@ canPcPatternMany(board, queues, useHold = true) {
     }
     if (queues.length === 0) return [];
     return this._withPackedQueues(queues, (queuePointer, lengthPointer) => {
-      const outputPointer = this.e.wasm_alloc(queues.length);
+      const outputPointer = wasmU32(this.e.wasm_alloc(queues.length));
       try {
         if (!this.e.solver_can_pc_pattern_many(
           this.ptr,
@@ -237,12 +251,15 @@ enumeratePcPatternCompact(board, queues, useHold = true) {
     return this._withPackedQueues(queues, (queuePointer, lengthPointer) => {
       const count = wasmU32(this.e.solver_enumerate_pc_pattern(this.ptr, board, queuePointer, lengthPointer, queues.length, useHold ? 1 : 0));
       if (count === U32_MAX) throw new Error('WASM compact pattern enumeration failed');
-      const offsets = new Uint32Array(this.e.memory.buffer, this.e.solver_pattern_offsets_ptr(this.ptr), count + 1).slice();
+      const offsetsPtr = wasmU32(this.e.solver_pattern_offsets_ptr(this.ptr));
+      const offsets = new Uint32Array(this.e.memory.buffer, offsetsPtr, count + 1).slice();
       const entries = offsets[count];
-      const caseIds = new Uint32Array(this.e.memory.buffer, this.e.solver_pattern_cases_ptr(this.ptr), entries).slice();
-      const qualities = new Uint32Array(this.e.memory.buffer, this.e.solver_pattern_qualities_ptr(this.ptr), entries).slice();
+      const casesPtr = wasmU32(this.e.solver_pattern_cases_ptr(this.ptr));
+      const caseIds = new Uint32Array(this.e.memory.buffer, casesPtr, entries).slice();
+      const qualitiesPtr = wasmU32(this.e.solver_pattern_qualities_ptr(this.ptr));
+      const qualities = new Uint32Array(this.e.memory.buffer, qualitiesPtr, entries).slice();
       const stride = wasmU32(this.e.solver_solution_word_stride());
-      const words = count * stride, pointer = this.e.wasm_alloc_u64(words);
+      const words = count * stride, pointer = wasmU32(this.e.wasm_alloc_u64(words));
       try {
         if (wasmU32(this.e.solver_copy_solution_words(this.ptr, pointer, words)) !== words) throw new Error('compact solution copy failed');
         // Native WASM memory is little-endian. Keep geometry as two u32 words
@@ -298,7 +315,8 @@ enumeratePcPath(board, queues, useHold = true) {
         const count = wasmU32(this.e.solver_enumerate_pc_path(this.ptr, board, queuePointer, lengthPointer, queues.length, useHold ? 1 : 0));
         if (count === U32_MAX) throw new Error('WASM path geometry enumeration failed');
         const solutions = this._readSolutionGeometry(count);
-        const coverageCounts = new Uint32Array(this.e.memory.buffer, this.e.solver_path_coverage_counts_ptr(this.ptr), count).slice();
+        const countsPtr = wasmU32(this.e.solver_path_coverage_counts_ptr(this.ptr));
+        const coverageCounts = new Uint32Array(this.e.memory.buffer, countsPtr, count).slice();
         return { solutions, coverageCounts };
       });
     }
