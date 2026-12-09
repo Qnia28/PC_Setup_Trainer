@@ -27,7 +27,7 @@ describe("sfinder-wasm live solver integration", () => {
       input: {
         sourceFumen: emptyTwoLineField,
         pattern: "OOOOO",
-        targetLines: 2,
+        clear: 2,
         useHold: true,
       },
     }) as {
@@ -51,7 +51,7 @@ describe("sfinder-wasm live solver integration", () => {
       input: {
         sourceFumen: emptyTwoLineField,
         pattern: "OOOOOI",
-        targetLines: 2,
+        clear: 2,
         useHold: true,
       },
     }) as {
@@ -75,7 +75,7 @@ describe("sfinder-wasm live solver integration", () => {
       input: {
         sourceFumen: emptyTwoLineField,
         pattern: "OOOOO",
-        targetLines: 2,
+        clear: 2,
         useHold: true,
       },
     }) as { solutionCount: number; fumen: string | null };
@@ -91,7 +91,7 @@ describe("sfinder-wasm live solver integration", () => {
       input: {
         sourceFumen: emptyTwoLineField,
         pattern: "OOOOOI",
-        targetLines: 2,
+        clear: 2,
         useHold: true,
       },
     }) as { solutionCount: number; pageCounts: Record<string, number>; fumen: string | null };
@@ -104,21 +104,21 @@ describe("sfinder-wasm live solver integration", () => {
   });
 
   it.each([
-    { targetLines: 4, filledRows: 2, expectedFumen: null },
-    { targetLines: 5, filledRows: 3, expectedFumen: "v115@Hhd8JeAgHzgjpd8JeAAPIAT3khE0eDKE" },
-    { targetLines: 6, filledRows: 4, expectedFumen: null },
-  ] as const)("solves a fast $targetLines-line compatibility field", async ({ targetLines, filledRows, expectedFumen }) => {
+    { clear: 4, filledRows: 2, expectedFumen: null },
+    { clear: 5, filledRows: 3, expectedFumen: "v115@Hhd8JeAgHzgjpd8JeAAPIAT3khE0eDKE" },
+    { clear: 6, filledRows: 4, expectedFumen: null },
+  ] as const)("solves a fast $clear-line compatibility field", async ({ clear, filledRows, expectedFumen }) => {
     const result = await runWorkerRequest({
       kind: "solve-one",
       input: {
         sourceFumen: fieldWithFilledBottomRows(filledRows),
         pattern: "OOOOO",
-        targetLines,
+        clear,
         useHold: true,
       },
-    }) as { targetLines: number; solutionCount: number; fumen: string | null };
+    }) as { clear: number; solutionCount: number; fumen: string | null };
 
-    expect(result).toMatchObject({ targetLines, solutionCount: 1 });
+    expect(result).toMatchObject({ clear, solutionCount: 1 });
     if (expectedFumen) expect(result.fumen).toBe(expectedFumen);
     expect(decoder.decode(result.fumen!)).toHaveLength(2);
   });
@@ -129,7 +129,7 @@ describe("sfinder-wasm live solver integration", () => {
       input: {
         sourceFumen: broadFiveLineField,
         pattern: "*!",
-        targetLines: 5,
+        clear: 5,
         useHold: true,
       },
     }) as { total: number; success: number; failed: number };
@@ -141,7 +141,7 @@ describe("sfinder-wasm live solver integration", () => {
       input: {
         sourceFumen: broadFiveLineField,
         pattern: "*p7",
-        targetLines: 5,
+        clear: 5,
         useHold: true,
       },
     }) as { pcSuccess: number; pageCounts: Record<string, number> };
@@ -156,12 +156,12 @@ describe("sfinder-wasm live solver integration", () => {
       input: {
         sourceFumen: fieldWithFilledBottomRows(4),
         pattern: "OOOOOI",
-        targetLines: 6,
+        clear: 6,
         useHold: true,
       },
-    }) as { targetLines: number; pageCounts: Record<string, number>; fumen: string };
+    }) as { clear: number; pageCounts: Record<string, number>; fumen: string };
 
-    expect(result.targetLines).toBe(6);
+    expect(result.clear).toBe(6);
     expect(result.pageCounts.I).toBeGreaterThan(0);
     expect(decoder.decode(result.fumen).length).toBeGreaterThan(1);
   });

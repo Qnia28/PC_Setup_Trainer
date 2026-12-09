@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { Worker } from "node:worker_threads";
 import { encoder, decoder, Field } from "tetris-fumen";
 import { describe, expect, it, vi } from "vitest";
 import { runWorkerRequest } from "../../../src/solver/worker-runtime.mjs";
@@ -9,7 +7,7 @@ const oneOHole = Field.create();
 for (let y = 0; y < 2; y += 1) {
   for (let x = 2; x < 10; x += 1) oneOHole.set(x, y, "X");
 }
-const pcInput = { sourceFumen: encoder.encode([{ field: oneOHole }]), pattern: "O,[TI]!", targetLines: 2 as const };
+const pcInput = { sourceFumen: encoder.encode([{ field: oneOHole }]), pattern: "O,[TI]!", clear: 2 as const };
 
 // Original rows 0 and 2 contain O's cells. I clears row 1 first, bringing
 // those two rows together so O can fill the remaining two-by-two cavity.
@@ -102,7 +100,7 @@ describe("Release 3.2.1 patch contracts", () => {
   it("selects identical per-save geometries under different locale collation", async () => {
     const request = { kind: "per-save-minimals" as const, input: {
       sourceFumen: "v115@9gRpDezhRpEeQ4hlg0zhBtR4gli0CeBtQ4glJeAgH",
-      pattern: "T,*p3", targetLines: 4 as const, primary: "rust" as const,
+      pattern: "T,*p3", clear: 4 as const, primary: "rust" as const,
       secondary: "quality" as const, secondaryWorkers: 0 as const,
     } };
     const reference = await runWorkerRequest(request) as PerSaveResult;
@@ -118,49 +116,16 @@ describe("Release 3.2.1 patch contracts", () => {
   });
 
   it("uses canonical ASCII candidate IDs even with hostile locale collation", async () => {
-    const stableURL = new URL("../../../vendor/sfinder-wasm/upstream/src/stable-key.mjs", import.meta.url).href;
-    const numericURL = new URL("../../../vendor/sfinder-wasm/upstream/src/numeric-cover-data.mjs", import.meta.url).href;
-    const { compareStableKeys } = await import(/* @vite-ignore */ stableURL) as { compareStableKeys: (a: string, b: string) => number };
-    const { createNumericCoverage, numericPrepared } = await import(/* @vite-ignore */ numericURL) as {
-      createNumericCoverage: (keys: string[], rows: Map<number, number[][]>, cases: unknown[]) => { coverage: object };
-      numericPrepared: (coverage: object) => { keys: string[] };
-    };
+    const abiURL = new URL("../../../vendor/sfinder-wasm/upstream/src/pc-wasm-abi.mjs", import.meta.url).href;
+    const matrixURL = new URL("../../../vendor/sfinder-wasm/upstream/src/cover-matrix.mjs", import.meta.url).href;
+    const { compareStableKeys } = await import(/* @vite-ignore */ abiURL) as { compareStableKeys: (a: string, b: string) => number };
+    const { canonicalKeyOrder } = await import(/* @vite-ignore */ matrixURL) as { canonicalKeyOrder: (keys: string[]) => number[] };
     const keys = ["b", "A", "a", "0", "_", "1"];
     const expected = ["0", "1", "A", "_", "a", "b"];
     const locale = vi.spyOn(String.prototype, "localeCompare").mockImplementation(() => { throw new Error("Locale used for candidate IDs"); });
     try {
       expect([...keys].sort(compareStableKeys)).toEqual(expected);
-      const { coverage } = createNumericCoverage(keys, new Map([[0, keys.map((_, index) => [index, 1])]]), [{ caseId: 0 }]);
-      expect(numericPrepared(coverage).keys).toEqual(expected);
+      expect(canonicalKeyOrder(keys).map((index) => keys[index])).toEqual(expected);
     } finally { locale.mockRestore(); }
-  });
-
-  it("marks the optional Node diagnostic import as opaque to Vite's Worker graph", () => {
-    const source = readFileSync(new URL("../../../vendor/sfinder-wasm/upstream/src/secondary-engine.worker.mjs", import.meta.url), "utf8");
-    expect(source).toMatch(/import\(\/\*\s*@vite-ignore\s*\*\/\s*process\.env\.SECONDARY_MEMORY_MODULE\)/);
-  });
-
-  it("loads the secondary Worker and its optional diagnostic module through native ESM", async () => {
-    const module = await WebAssembly.compile(new Uint8Array(readFileSync(new URL("../../../vendor/sfinder-wasm/upstream/wasm/pc_wasm.wasm", import.meta.url))));
-    const worker = new Worker(new URL("../../../vendor/sfinder-wasm/upstream/src/secondary-engine.worker.mjs", import.meta.url), {
-      execArgv: [],
-      env: { ...process.env, SECONDARY_MEMORY_DIRECTORY: "diagnostic", SECONDARY_MEMORY_MODULE: new URL("./fixtures/secondaryMemoryDiagnostic.mjs", import.meta.url).href },
-    });
-    try {
-      const result = await new Promise((resolve, reject) => {
-        worker.on("message", (data: { started?: boolean; error?: { message: string }; result?: unknown }) => {
-          if (data.started) return;
-          if (data.error) reject(new Error(data.error.message)); else resolve(data.result);
-        });
-        worker.once("error", reject);
-        worker.once("exit", (code) => reject(new Error(`Worker exited without result: ${code}`)));
-        worker.postMessage({ engine: "threshold", module, limitMs: null, payload: {
-          keys: ["a", "b", "c"], offsets: new Uint32Array([0, 2, 4, 6]),
-          ids: new Uint32Array([0, 1, 1, 2, 0, 2]), qualities: new Uint32Array([1, 2, 2, 3, 1, 3]),
-          count: 2, seedKeys: ["a", "b"],
-        } });
-      });
-      expect(result).toMatchObject({ completed: true, count: 2, keys: ["b", "c"], qualityVector: [2, 3, 3] });
-    } finally { await worker.terminate(); }
   });
 });

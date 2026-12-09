@@ -1,15 +1,17 @@
-import { calculateTargetCoverCount } from './batch-cover-count-feature.mjs';
+import { calculateTargetCoverCount } from './batch-cover-feature.mjs';
 import { createPatternPrefixSource } from './pattern-prefix-source.mjs';
 import { MAX_PATTERN_CASES, PatternExpansionError } from './pattern.mjs';
-import { validateCongruentLimit } from './batch-limits.mjs';
+import { CongruentLimitError, validateCongruentLimit } from './batch-backend.mjs';
 import { decoder, encoder } from "tetris-fumen";
 import { coverTargets } from "./batch-cover.mjs";
-import { batchReachability, boolMirror, solutionFromOps } from "./batch-feature-common.mjs";
+import {
+  batchReachability, boolMirror, solutionFromOps, createCongruentQueuePrefixes,
+  findCongruentSolutions,
+} from "./batch-setup.mjs";
 import { fieldMasks } from "./batch-geometry.mjs";
-import { findCongruentSolutions } from "./batch-setup.mjs";
 import { solutionPage } from "./fumen.mjs";
 import { expandPattern, expandPatternCasesInternal, queuesForFinder } from "./pattern.mjs";
-import { validateTargetLines } from "./pc-input.mjs";
+import { validateClearHeight } from "./pc-input.mjs";
 
 export async function calculateCongruent({
   sourceFumen,
@@ -19,15 +21,17 @@ export async function calculateCongruent({
   useHold = true,
   _keepVariants = false,
   maxSolutions = 20000,
-}, context) {
+}, context, ready, encode) {
   validateCongruentLimit(maxSolutions);
-  validateTargetLines(clear);
+  validateClearHeight(clear);
   const pages = decoder.decode(sourceFumen);
   if (!pages.length) throw new Error("input Fumen has no pages");
   const finderPattern = queuesForFinder(pattern);
   const queues = context?.queues ?? expandPattern(finderPattern);
   const reachability = await batchReachability(clear, "tetrio");
+  ready?.();
   const out = [];
+  const getQueuePrefixes = createCongruentQueuePrefixes(queues);
   reachability.withSession(() => {
   for (const page of pages) {
     let { base, fill } = fieldMasks(page, clear);
@@ -35,15 +39,28 @@ export async function calculateCongruent({
       fill |= base;
       base = 0n;
     }
-    const solutions = findCongruentSolutions({
-      base,
-      fill,
-      queues,
-      height: clear,
-      reachability,
-      useHold,
-      maxSolutions,
-    });
+    const remaining = maxSolutions - out.length;
+    let solutions;
+    try {
+      solutions = findCongruentSolutions({
+        base,
+        fill,
+        queues,
+        height: clear,
+        reachability,
+        useHold,
+        maxSolutions: remaining > 0 ? remaining : 1,
+        keepVariants: _keepVariants,
+        getQueuePrefixes,
+      });
+    } catch (error) {
+      if (error instanceof CongruentLimitError) throw new CongruentLimitError(maxSolutions, error.unit);
+      throw error;
+    }
+    if (remaining === 0) {
+      if (solutions.length > 0) throw new CongruentLimitError(maxSolutions);
+      continue;
+    }
     for (const solution of solutions) {
       if (_keepVariants) {
         out.push({ ...solution, base });
@@ -55,6 +72,7 @@ export async function calculateCongruent({
   }
   });
   if (!out.length) throw new Error("no congruent solutions");
+  encode?.();
   const fumen = context?.encode === false ? undefined : encoder.encode(out.map((solution) => solutionPage(
     solution.base,
     solutionFromOps(solution.operations),
@@ -74,9 +92,9 @@ export async function calculateCongruentCover({
   sourceFumen, pattern, clear = 4, mode = 'normal', mirror = 'no',
   blueGarbage = false, useHold = true, outputMode = 'variants',
   maxSolutions = 20000, maxBatchPrefixes = 65536,
-}) {
+}, ready, encode) {
   if (!['variants','coverage','count'].includes(outputMode)) throw new RangeError(`unsupported congruent-cover outputMode '${outputMode}'`);
-  validateTargetLines(clear);
+  validateClearHeight(clear);
   let queues;
   if (outputMode === 'count') {
     const pages=decoder.decode(sourceFumen);
@@ -94,17 +112,19 @@ export async function calculateCongruentCover({
     queues=[...unique];
   }
   const congruent = await calculateCongruent({sourceFumen,pattern,clear,blueGarbage,useHold,maxSolutions},
-    {queues,encode:outputMode==='variants'});
+    {queues,encode:outputMode==='variants'}, ready);
   // Setup uses TETRIO; the subsequent cover must derive its own Jstris orders.
   const targets=congruent.solutions.map(({base,operations,comment,key})=>({base,operations,comment,key}));
   if(outputMode==='count'){
     const counted=await calculateTargetCoverCount({targets,pattern,clear,mode,mirror,useHold,maxBatchPrefixes});
+    encode?.();
     const {targets:coverTargets,...summary}=counted;
     return {...summary,count:congruent.count,coverTargets};
   }
   const reachability=await batchReachability(clear,'jstris');
   const result=coverTargets({targets,queues:expandPatternCasesInternal(congruent.pathPattern),height:clear,reachability,
     useHold,mirror:boolMirror(mirror),mode,coverageOnly:outputMode==='coverage'});
+  encode?.();
   const common={mode:result.mode,mirror:boolMirror(mirror),covered:result.covered,total:result.total,
     failed:result.failed.length,failedQueues:result.failed,percent:result.total?result.covered/result.total*100:0,coverTargets:result.targets};
   if(outputMode==='coverage')return {outputMode,pathPattern:congruent.pathPattern,analysisPattern:pattern,count:congruent.count,...common};

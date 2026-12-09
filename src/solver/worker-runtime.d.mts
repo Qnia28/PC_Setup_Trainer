@@ -6,11 +6,9 @@ export interface WorkerRuntimeRequest {
   input: {
     sourceFumen?: string;
     pattern?: string;
-    targetLines?: 2 | 3 | 4 | 5 | 6;
-    useHold?: boolean;
-    candidateLimit?: number;
-    title?: string;
     clear?: 2 | 3 | 4 | 5 | 6;
+    useHold?: boolean;
+    title?: string;
     wantedSave?: string | string[];
     primary?: SolverPrimary;
     secondary?: SolverSecondary;
@@ -20,8 +18,6 @@ export interface WorkerRuntimeRequest {
     fastGraceBudget?: number;
     fastDiagnostics?: false | "timing" | "trace";
     outputMode?: "queues" | "count";
-    /** @deprecated Use primary instead. */
-    useHiGHS?: boolean | "auto";
   };
 }
 
@@ -32,5 +28,6 @@ export function shouldRecycleSolverWorker(): boolean;
 export function resultUsedHiGHS(value: unknown): boolean;
 export function shouldRecycleSolverWorkerAfterResult(value: unknown): boolean;
 export function shouldRecycleSolverWorkerAfterError(requestKind: WorkerRuntimeRequest["kind"]): boolean;
-export function createRetryableSolverLoader<T>(factory: (height: number) => Promise<T> | T): (height: number) => Promise<T>;
-export function runWorkerRequest(request: WorkerRuntimeRequest): Promise<unknown>;
+export type WorkerProgressEmitter = (phase: string, detail?: unknown) => void;
+
+export function runWorkerRequest(request: WorkerRuntimeRequest, emitProgress?: WorkerProgressEmitter | null): Promise<unknown>;

@@ -185,7 +185,7 @@ export function SolverApp() {
     const controller = new AbortController();
     let active = true;
     setWarmupState("loading");
-    void client.request<{ ready: boolean }>("warmup", { targetLines: lineMode }, { signal: controller.signal })
+    void client.request<{ ready: boolean }>("warmup", { clear: lineMode }, { signal: controller.signal })
       .then(() => { if (active) setWarmupState("ready"); })
       .catch((reason) => {
         if (active && !(reason instanceof DOMException && reason.name === "AbortError")) setWarmupState("error");
@@ -243,7 +243,7 @@ export function SolverApp() {
       const payload = await client.request<SolverResultPayload>(preparation.analysis.kind, {
         sourceFumen: encodeField(calculationField, lineMode),
         pattern: preparation.analysis.queueWindow,
-        targetLines: lineMode,
+        clear: lineMode,
         useHold: true,
         title: "QniaPC Solver",
       }, { signal: controller.signal });

@@ -16,7 +16,7 @@ describe("live SFinder request preparation", () => {
     });
     expect(prepared).toMatchObject({
       ready: true,
-      request: { kind: "per-save-minimals", input: { pattern: "TILJOSZ", targetLines: 4 } },
+      request: { kind: "per-save-minimals", input: { pattern: "TILJOSZ", clear: 4 } },
     });
   });
 
@@ -29,7 +29,7 @@ describe("live SFinder request preparation", () => {
     });
     expect(prepared).toMatchObject({
       ready: true,
-      request: { kind: "per-save-minimals", input: { pattern: "ITLJOSZ", targetLines: 3 } },
+      request: { kind: "per-save-minimals", input: { pattern: "ITLJOSZ", clear: 3 } },
     });
   });
 
@@ -58,7 +58,7 @@ describe("live SFinder request preparation", () => {
       ready: true,
       request: {
         kind: "solve-one",
-        input: { pattern: "TILJOSZ", targetLines: 4 },
+        input: { pattern: "TILJOSZ", clear: 4 },
       },
     });
   });

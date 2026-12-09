@@ -1,20 +1,7 @@
-import { tailLegalPack } from "./pc-tail-legal.mjs";
 import { retryableLoader } from "./promise-utils.mjs";
-import { wasmU32 } from "./pc-wasm-abi.mjs";
+import { wasmU32, bytesFor } from "./pc-wasm-abi.mjs";
 import { enumerationMethods } from "./pc-wasm-enumeration.mjs";
 import { minCoverMethods } from "./pc-wasm-min-cover.mjs";
-import { compatibilityMethods } from "./pc-wasm-compat.mjs";
-
-async function bytesFor(url) {
-  if (typeof process !== "undefined" && process.versions?.node) {
-    const moduleName = "node:fs/promises";
-    const { readFile } = await import(/* @vite-ignore */ moduleName);
-    return new Uint8Array(await readFile(url));
-  }
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`fetch ${url}: ${response.status}`);
-  return new Uint8Array(await response.arrayBuffer());
-}
 
 export const loadWasmModule = retryableLoader(async () => {
   const wasm = await bytesFor(new URL("../wasm/pc_wasm.wasm", import.meta.url));
@@ -28,10 +15,42 @@ const loadWasmExports = retryableLoader(async () => {
 });
 
 export const loadWasmAssets = retryableLoader(async () => {
-  const exports = await loadWasmExports();
-  const legal = await bytesFor(new URL("../wasm/legal_boards_4.lgb", import.meta.url));
+  const [exports, legal] = await Promise.all([
+    loadWasmExports(),
+    bytesFor(new URL("../wasm/legal_boards_4.lgb", import.meta.url)),
+  ]);
   return { exports, legal };
 });
+
+// Reuse only the small stage-8/9/10 portion of an existing legal asset in tall
+// solvers. The returned pack follows the original LGB format and validation.
+function tailLegalPack(bytes) {
+  if (!(bytes instanceof Uint8Array) || bytes.length < 5) return bytes;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (String.fromCharCode(...bytes.subarray(0,4)) !== 'LGB2') return bytes;
+  let offset=5;const stages=[],oracles=[];
+  for(let i=0;i<bytes[4];i++) {
+    if(offset+5>bytes.length)return bytes;
+    const start=offset,stage=bytes[offset],length=view.getUint32(offset+1,true);offset+=5+length;
+    if(offset>bytes.length)return bytes;
+    if(stage>=8)stages.push(bytes.subarray(start,offset));
+  }
+  if(offset>=bytes.length)return bytes;
+  const count=bytes[offset++];
+  for(let i=0;i<count;i++) {
+    if(offset+6>bytes.length)return bytes;
+    const start=offset,length=view.getUint32(offset+2,true);offset+=6+length;
+    if(offset>bytes.length)return bytes;
+    oracles.push(bytes.subarray(start,offset));
+  }
+  if(offset!==bytes.length)return bytes;
+  const result=new Uint8Array(6+stages.concat(oracles).reduce((n,b)=>n+b.length,0));
+  result.set(bytes.subarray(0,4));result[4]=stages.length;offset=5;
+  for(const part of stages){result.set(part,offset);offset+=part.length}
+  result[offset++]=oracles.length;
+  for(const part of oracles){result.set(part,offset);offset+=part.length}
+  return result;
+}
 
 export class WasmPcSolver {
   constructor(exports, height, legalBytes = null) {
@@ -58,6 +77,14 @@ export class WasmPcSolver {
       }
     } finally {
       this.e.wasm_dealloc(pointer, bytes.length);
+    }
+  }
+
+  // The tables stay valid in this solver after the donor is closed.
+  shareLegalFrom(donor) {
+    if (!this.ptr || !donor?.ptr || this.e !== donor.e || !this.e.solver_share_legal
+      || !this.e.solver_share_legal(this.ptr, donor.ptr)) {
+      throw new Error("failed to share legal tables");
     }
   }
 
@@ -94,11 +121,6 @@ export class WasmPcSolver {
     try { return callback(); } finally { this.e.solver_probability_session(this.ptr, 0); }
   }
 
-  setProbabilityEngine(engine = 'auto' , { maxLanguageNodes = 200000 } = {}) {
-    const code = { auto: 0, compressed: 1, legacy: 2 }[engine];
-    if (typeof code !== 'number' || !Number.isInteger(maxLanguageNodes) || maxLanguageNodes < 0 || maxLanguageNodes > 200000) throw new RangeError('invalid probability engine or language node budget');
-    if (!this.e.solver_set_probability_engine?.(this.ptr, code, maxLanguageNodes)) throw new Error('WASM does not support probability engine selection');
-  }
   probabilityStats() {
     const read = kind => Number(this.e.solver_probability_stat?.(this.ptr, kind) ?? 0);
     return { geometryPaths: read(0), languageNodes: read(1), budgetFallback: read(2) !== 0, requestDagHits: read(3), requestDagBytes: read(4) };
@@ -112,10 +134,27 @@ export class WasmPcSolver {
   }
 }
 
-Object.assign(WasmPcSolver.prototype, enumerationMethods, minCoverMethods, compatibilityMethods);
+Object.assign(WasmPcSolver.prototype, enumerationMethods, minCoverMethods);
 
-export async function createWasmSolver(height = 4, { legal = true } = {}) {
+// Only tall solvers take a donor: they never read stage 7, while a 4-line
+// solver given a tail-only donor would silently lose its stage-7 table.
+export async function createWasmSolver(height = 4, { legal = true, legalDonor = null } = {}) {
   if (height < 4 || !legal) return new WasmPcSolver(await loadWasmExports(), height);
+  if (height > 4 && legalDonor?.ptr) {
+    const solver = new WasmPcSolver(legalDonor.e, height);
+    try {
+      solver.shareLegalFrom(legalDonor);
+    } catch (error) {
+      solver.close();
+      throw error;
+    }
+    return solver;
+  }
   const assets = await loadWasmAssets();
   return new WasmPcSolver(assets.exports, height, assets.legal);
+}
+
+// Matrix-only min-cover workers do not touch board height or legal tables.
+export function createMinCoverWasmSolver(exports) {
+  return new WasmPcSolver(exports, 4);
 }

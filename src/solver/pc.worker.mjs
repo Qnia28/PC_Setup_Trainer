@@ -1,31 +1,20 @@
+import { attachWorkerEndpoint, serializeWorkerError } from "../../vendor/sfinder-wasm/upstream/src/worker-bridge.mjs";
 import {
-  retainedSolverMemoryBytes,
   runWorkerRequest,
   shouldRecycleSolverWorkerAfterError,
   shouldRecycleSolverWorkerAfterResult,
 } from "./worker-runtime.mjs";
 
-self.onmessage = async (event) => {
-  const request = event.data;
+// Upstream attachRpcWorker plus QniaPC's `recycle` flag on terminal messages.
+const send = await attachWorkerEndpoint(async (request) => {
+  const { id } = request;
+  const emitProgress = request.progress === true
+    ? (phase, detail) => send({ id, type: "progress", phase, ...(detail ? { detail } : {}) })
+    : null;
   try {
-    const value = await runWorkerRequest(request);
-    self.postMessage({
-      id: request.id,
-      ok: true,
-      value,
-      recycle: shouldRecycleSolverWorkerAfterResult(value),
-      memoryBytes: retainedSolverMemoryBytes(),
-    });
+    const value = await runWorkerRequest(request, emitProgress);
+    send({ id, type: "result", value, recycle: shouldRecycleSolverWorkerAfterResult(value) });
   } catch (error) {
-    self.postMessage({
-      id: request.id,
-      ok: false,
-      recycle: shouldRecycleSolverWorkerAfterError(request.kind),
-      memoryBytes: retainedSolverMemoryBytes(),
-      error: {
-        name: error?.name ?? "Error",
-        message: error?.message ?? String(error),
-      },
-    });
+    send({ id, type: "error", error: serializeWorkerError(error), recycle: shouldRecycleSolverWorkerAfterError(request.kind) });
   }
-};
+});

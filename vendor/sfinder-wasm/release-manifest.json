@@ -1,26 +1,26 @@
 {
   "schema": "sfinder-curated-runtime-v1",
-  "taskId": "SFINDER-330-20261201",
-  "version": "3.3.0",
-  "sourceDirectory": "D:/AI/sfinder-wasm/release-3.3.0",
-  "sourceCommit": "b6119f6e18eb7664fa864df1748358af7b7552af",
+  "taskId": "SFINDER-400-20261210",
+  "version": "4.0.0",
+  "sourceDirectory": "D:/AI/sfinder-wasm/release/4.0.0",
+  "sourceCommit": "b114501efe36dd4c2c710a5d40259195bf3d32de",
   "sourceStatus": "",
   "roots": [
-    "src/features.mjs",
-    "src/promise-utils.mjs",
+    "src/worker-runtime.mjs",
     "src/wasm-backend.mjs",
+    "src/batch-backend.mjs",
     "src/batch-worker-runtime.mjs"
   ],
   "dynamicDependencies": {
     "src/ortools-primary-worker.mjs": [
       "src/vendor/ortools/node/cp-sat.js"
     ],
-    "src/secondary-engine.worker.mjs": [
+    "src/secondary-engine-task.mjs": [
       "src/vendor/ortools/node/cp-sat.js"
     ],
     "src/vendor/ortools/node/runtime_loader.js": [
       "src/vendor/ortools/node-wasm/cp_sat_runtime_node.js",
-      "src/vendor/ortools/node-wasm/cp_sat_runtime_node.wasm"
+      "src/vendor/ortools/wasm/cp_sat_runtime.wasm"
     ]
   },
   "unsupportedReference": {
@@ -42,18 +42,15 @@
   "excludedSource": [
     "src/batch-worker-client.mjs",
     "src/batch.worker.mjs",
-    "src/highs-min-cover.mjs",
-    "src/min-cover-secondary-portfolio.mjs",
-    "src/path-engine.mjs",
     "src/pc.worker.mjs",
-    "src/worker-client.mjs",
-    "src/worker-runtime.mjs"
+    "src/worker-client.mjs"
   ],
   "excludedGroups": [
     ".gitignore",
     "HIGHS_INTEGRATION_AND_LICENSE.md",
     "ORTOOLS_INTEGRATION_AND_LICENSE.md",
     "README.md",
+    "RELEASE_NOTES.md",
     "SFinder_User_Guide_EN.md",
     "SFinder_User_Guide_KO.md",
     "docs",
@@ -211,13 +208,13 @@
       "path": "NOTICE",
       "role": "legal",
       "bytes": 896,
-      "sha256": "bf289167f00a32f0c8506fd8d8611d1c4bb4a2ce77044437aabb4eef31a84749"
+      "sha256": "0b29164e6ddfe3dac692d0e0b4205b9402ae3bd20569966dff59070a36fc601b"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
       "role": "legal",
-      "bytes": 7331,
-      "sha256": "4d8b6ab873847de5276525e305952fafe5e6a2f55b5b083e3d306aab2623514f"
+      "bytes": 7648,
+      "sha256": "5b13e2d584f8339111cbd58ee8b2eec9d8de4c3912f3e67fe11712fb783eebbc"
     },
     {
       "path": "third_party/HiGHS-THIRD_PARTY_NOTICES.md",
@@ -1498,6 +1495,12 @@
       "sha256": "9544a0de0af6ac401c4bb6bb873329d87ba52abfae3f4f4ac365a216b68b32e9"
     },
     {
+      "path": "third_party/source/HiGHS-1.15.1.zip",
+      "role": "legal",
+      "bytes": 3447486,
+      "sha256": "9d949248d9ed281baea45d61d2d1b7d88707c26d2e79508d0d887942df94eb7f"
+    },
+    {
       "path": "third_party/tetris-fumen.LICENSE",
       "role": "legal",
       "bytes": 1056,
@@ -1506,56 +1509,38 @@
     {
       "path": "package.json",
       "role": "package-metadata",
-      "bytes": 300,
-      "sha256": "223c31c5ad9f7b4eb3d5961e49d1d505fdeba311660c3e90f4deb5fe50c7963d"
+      "bytes": 423,
+      "sha256": "908a568904a3829842ed9369afe625fa7af6d01f676ed2517a550ebf41a94616"
     },
     {
       "path": "src/batch-backend.mjs",
       "role": "runtime",
-      "bytes": 8767,
-      "sha256": "5eedaffd96edcd3994d17eddcb2ae01dddc98430a7a84401ea45bbd4467fb7ab"
+      "bytes": 7771,
+      "sha256": "49c4d9b492b9c4c8f40949fce9a54d52af691b2e8bf8869fea0f1e95f41fad6d"
     },
     {
       "path": "src/batch-congruent-feature.mjs",
       "role": "runtime",
-      "bytes": 4712,
-      "sha256": "aa7baa899b140a9798a3bd6fdfbdf1bea63778c3472036da7bbfb77413161512"
-    },
-    {
-      "path": "src/batch-cover-count-feature.mjs",
-      "role": "runtime",
-      "bytes": 4104,
-      "sha256": "073542c39f72c1c1fd042ea13dd76a116362d4b8aeb7849fc14314b67f44fbed"
+      "bytes": 5339,
+      "sha256": "7ea84fb7ed56c245a30148e37d0ea739adc0c8255c0a1f98bff47ed3d3b5dc6e"
     },
     {
       "path": "src/batch-cover-feature.mjs",
       "role": "runtime",
-      "bytes": 2255,
-      "sha256": "b95c69a3e4a79106ac4399866a7241438ea88c4b4421951397bba1b957f3442b"
+      "bytes": 5374,
+      "sha256": "9b5744f873ab2ad13e43182d910d00e51299992b86ef88ab17be36c75f0956f8"
     },
     {
       "path": "src/batch-cover-percent-feature.mjs",
       "role": "runtime",
-      "bytes": 4909,
-      "sha256": "bab2ac5fc59e8f52b2db11d7e7d8110ec69f7cd772d65e5784b85015877c7eeb"
+      "bytes": 5892,
+      "sha256": "e34ad4bced0af952abd1e39987fd777df973c6d72f6dd05886b48b45d2344775"
     },
     {
       "path": "src/batch-cover.mjs",
       "role": "runtime",
-      "bytes": 3440,
-      "sha256": "7eaa6f8d8c104ab92f356b555aef6294bff2b77b30e356df0638b722c3e59fe4"
-    },
-    {
-      "path": "src/batch-feature-common.mjs",
-      "role": "runtime",
-      "bytes": 1069,
-      "sha256": "e752842bf9e896d4c708ddc9d10b7890d9ee6336a10adc4550b8ab7fcb4c9503"
-    },
-    {
-      "path": "src/batch-features.mjs",
-      "role": "runtime",
-      "bytes": 331,
-      "sha256": "b5d8d043ce564e837583a05c4e16b15571bc2a37f3489f5a17ff069cb5eb3e27"
+      "bytes": 4035,
+      "sha256": "c50285b5cf358cf73588f7cbd8d6e6c32291d5d16b83da502a183c3b9e15f412"
     },
     {
       "path": "src/batch-geometry.mjs",
@@ -1564,28 +1549,16 @@
       "sha256": "0a3b6aa2c6b01c4935bd7ae9b3ce30fb61acf5f76669cd98ad741c1cd3022266"
     },
     {
-      "path": "src/batch-limits.mjs",
-      "role": "runtime",
-      "bytes": 448,
-      "sha256": "7f421c6aa924ea4f78631ecaa4068e50efb33f8133bdd2e96a5ef690c7c24923"
-    },
-    {
       "path": "src/batch-orders.mjs",
       "role": "runtime",
-      "bytes": 9946,
-      "sha256": "d6e50a6c4a96d70bbc849208df5f0841774ff7825425eea87c74b0c371ec63f7"
-    },
-    {
-      "path": "src/batch-routing-policy.mjs",
-      "role": "runtime",
-      "bytes": 267,
-      "sha256": "1ad709755b60928e56c8492edc104e9232b7d4ebffd583838cff4f61bb34f3aa"
+      "bytes": 8928,
+      "sha256": "b2f434df3185d6ccc7499b79bbb5bc25716ec3115f5b7b2f0014ef43f6f2b77f"
     },
     {
       "path": "src/batch-setup.mjs",
       "role": "runtime",
-      "bytes": 4890,
-      "sha256": "57cee4c9c8214b8737cbd864e35657f87187329c6eb205c30ff7ea6821aeebc5"
+      "bytes": 4019,
+      "sha256": "23eb01d8749072e93e9bbeba3935be6790d4eea7a2f0729aa5dda21520929a4d"
     },
     {
       "path": "src/batch-targets.mjs",
@@ -1596,26 +1569,26 @@
     {
       "path": "src/batch-worker-runtime.mjs",
       "role": "runtime",
-      "bytes": 654,
-      "sha256": "77ce30efd04429aa5736d9c7b9749df89669834cab666fc2038ba5908f4564ef"
+      "bytes": 1097,
+      "sha256": "20b5a824e6687c367906947a6a465211eaeaa4d0ca31c95cc96a343cfdd884ce"
     },
     {
       "path": "src/board.mjs",
       "role": "runtime",
-      "bytes": 1008,
-      "sha256": "7419f5a7d47c59088e049d61e9e5f4c6339bfd2ed945b49084c4c65dbe619507"
+      "bytes": 829,
+      "sha256": "36a975811bf0853c790d74a3046e482658c92fa831abc237987e5785cc6fee10"
     },
     {
       "path": "src/chance-feature.mjs",
       "role": "runtime",
-      "bytes": 6430,
-      "sha256": "35417ec24753d6c64992f0bcf86b776cb1fe72584a867d12437d2aa250221668"
+      "bytes": 6019,
+      "sha256": "d9e278b2d0081475aa7c3500bdc80f10821581590f0a7022610a2367b242ee59"
     },
     {
-      "path": "src/compact-geometry.mjs",
+      "path": "src/cover-matrix.mjs",
       "role": "runtime",
-      "bytes": 2399,
-      "sha256": "64f4aebbf3daeecec3eff23f9e321472e66636fae3b05184c303791c7b19093a"
+      "bytes": 18428,
+      "sha256": "e5b00af15cf9af7116b6a44043ce4028b249131b7d7093d565ff577451b9bea6"
     },
     {
       "path": "src/cover-percent-targets.mjs",
@@ -1624,226 +1597,94 @@
       "sha256": "b809d96f6dc1d0049b50b5718535f952a9db5079daf039fada29d6c227cd1f05"
     },
     {
+      "path": "src/cover-policies.mjs",
+      "role": "runtime",
+      "bytes": 14076,
+      "sha256": "e382bb1ca5a23479643fc43f3d823e2b15a6e5a572811b2e54e6da0d62164838"
+    },
+    {
       "path": "src/cpsat-secondary-model.mjs",
       "role": "runtime",
-      "bytes": 6716,
-      "sha256": "324ab9c94bf9497d99b7e32fa5fb87b7080e1b41257fd71dca770b37041fa315"
+      "bytes": 11398,
+      "sha256": "e8e2911934d880616df4b51c24f7857b7bd83e23bffaa25501d9ca93db215dfb"
     },
     {
       "path": "src/exact-secondary-pool.mjs",
       "role": "runtime",
-      "bytes": 5318,
-      "sha256": "56466fa26f864c67ae70954b66ceb3c7a7d631cc5336163397469788e46d2f1c"
-    },
-    {
-      "path": "src/exact-secondary.worker.mjs",
-      "role": "runtime",
-      "bytes": 2357,
-      "sha256": "8c2c894461a68c9859622a5c9a6148f2e1e339f1823df7e478c2cc4de5bc1942"
-    },
-    {
-      "path": "src/fast-budget-policy.mjs",
-      "role": "runtime",
-      "bytes": 4415,
-      "sha256": "cb6b682b9297b618746b23f79f4668675c186160f4242d3a54ab4468c78a83ad"
-    },
-    {
-      "path": "src/features.mjs",
-      "role": "runtime",
-      "bytes": 1270,
-      "sha256": "dbe7459069657f781b323e8736293854409ab49dacbf4d3d5c1a54ba1cc7f22c"
-    },
-    {
-      "path": "src/fifth-feature.mjs",
-      "role": "runtime",
-      "bytes": 2004,
-      "sha256": "8bfaba7cc1560ac530d039d69acc1a895aa2db01eace63b47cfe5bb93c6e1f85"
-    },
-    {
-      "path": "src/fifth.mjs",
-      "role": "runtime",
-      "bytes": 7263,
-      "sha256": "0049fed292ec33dcd5ffe8754a420fe80cf8ecf06599377e66dc6fa9bcfcae56"
-    },
-    {
-      "path": "src/filter-cover-pool.mjs",
-      "role": "runtime",
-      "bytes": 5537,
-      "sha256": "a3cb4822f7c4164b14f5596690806e84740db03bd840165757801d53d464449d"
-    },
-    {
-      "path": "src/filter-cover-task.mjs",
-      "role": "runtime",
-      "bytes": 4176,
-      "sha256": "f21fa0167aa2fda5a4860487a0c712df068300322bf8b34d84574004abe63c8c"
-    },
-    {
-      "path": "src/filter-cover.worker.mjs",
-      "role": "runtime",
-      "bytes": 1770,
-      "sha256": "91b2f5b58cccac3b3866d492d1195a27d01e0d42fbcd547c2aff14b473cd3092"
-    },
-    {
-      "path": "src/fourth.mjs",
-      "role": "runtime",
-      "bytes": 3714,
-      "sha256": "0defcd712eebc414da1c49aba0d0c30c9c25cea91247253be1032008e8fd0a19"
+      "bytes": 15629,
+      "sha256": "00de55005bd536f291399ea8fdab56bd243573442df4206c436cefda2a490185"
     },
     {
       "path": "src/fumen.mjs",
       "role": "runtime",
-      "bytes": 1324,
-      "sha256": "9217985c6b4705b44519943e2993fcdc276328f3993fc161661a474eeecb594f"
+      "bytes": 1256,
+      "sha256": "9759774b945b651497cf3eb1de52e9b7ce6e88853148e5a7dc5bf0307c657e31"
     },
     {
       "path": "src/highs-cardinality.mjs",
       "role": "runtime",
-      "bytes": 14367,
-      "sha256": "4c8e2fb5dac2003f381e66b73266790030c677661ea9180b33393585e14d1767"
-    },
-    {
-      "path": "src/human-ranking.mjs",
-      "role": "runtime",
-      "bytes": 2302,
-      "sha256": "75aef33643797f5a92e87af7a563e254aa596b6c161ebfef40cd15ea953dde1a"
+      "bytes": 7610,
+      "sha256": "2687a052ab755f904a1eefb71eef71eea887b8c838523729db49487bb6ea552a"
     },
     {
       "path": "src/min-cover-adaptive.mjs",
       "role": "runtime",
-      "bytes": 23132,
-      "sha256": "71de95a404291f4f9513490522f73857b0ff50b840f330aaa39bad83e1688e92"
-    },
-    {
-      "path": "src/min-cover-components.mjs",
-      "role": "runtime",
-      "bytes": 15404,
-      "sha256": "8713f0ff2fae843b67b579c2b9d7b87ecddeae0c585dd9d1e185fa27eb5fcc86"
+      "bytes": 18106,
+      "sha256": "e83e419e246cb5dd04c2b1681c685eba55169cb25ccc724bc2241e11825243ee"
     },
     {
       "path": "src/min-cover-exact-secondary.mjs",
       "role": "runtime",
-      "bytes": 8026,
-      "sha256": "2dc08d851f0d3204b20ff6894b105096a68f75757839fbc607df0bfd8c3427f1"
-    },
-    {
-      "path": "src/min-cover-quality-refine.mjs",
-      "role": "runtime",
-      "bytes": 24939,
-      "sha256": "fbfcf8648b1198130155c74d1e872fe9d2c665b54f012207fe49ba65f712a428"
-    },
-    {
-      "path": "src/min-cover-rounded-cuts.mjs",
-      "role": "runtime",
-      "bytes": 3023,
-      "sha256": "a475dd7fd97333f1e0a28f2c13168e796bb3a95cf033e0d2aa06af492be5ca26"
-    },
-    {
-      "path": "src/min-cover-routing.mjs",
-      "role": "runtime",
-      "bytes": 5134,
-      "sha256": "3a302676fdf7ff91637ebb8eb6e8a0428fe9a7380c267841a390a8290f70a89d"
-    },
-    {
-      "path": "src/min-cover-three-engine.mjs",
-      "role": "runtime",
-      "bytes": 9050,
-      "sha256": "3a5404667430f73e6ab975db9ea2c689cb08c9cfa90f844ed4abb7112b723432"
-    },
-    {
-      "path": "src/min-cover-triage-experiment.mjs",
-      "role": "runtime",
-      "bytes": 1541,
-      "sha256": "3e97c5b311e6528dbbee195c774f0280dbfbc796f0fb5024a007b3694d1a62f4"
-    },
-    {
-      "path": "src/min-cover.mjs",
-      "role": "runtime",
-      "bytes": 9234,
-      "sha256": "e8105860ae8496cef529acddb9f818f9c0a7182c7a8f98fafd2a8bc65474dbdf"
-    },
-    {
-      "path": "src/minimal-order.mjs",
-      "role": "runtime",
-      "bytes": 553,
-      "sha256": "598923ce58c53cf9e7482c4ae4a81e1aa8951b7d581407661622a228cdfecfef"
-    },
-    {
-      "path": "src/minimals-compact.mjs",
-      "role": "runtime",
-      "bytes": 4523,
-      "sha256": "7e65e859a8b334730ecd6fb39c3ba7da2536a963017fdb79f410253c54558736"
+      "bytes": 22333,
+      "sha256": "8560db5968fffa5af3608544e0ca111a4b04df84c8fb25d9760058d828ddd456"
     },
     {
       "path": "src/minimals-feature.mjs",
       "role": "runtime",
-      "bytes": 7246,
-      "sha256": "28f4e948a318901b443d8b2a4bbfe5f2c30820ae293bead9c04402ddcc020c4f"
-    },
-    {
-      "path": "src/minimals-wrapper.mjs",
-      "role": "runtime",
-      "bytes": 3724,
-      "sha256": "ec683360935806476208c33ae367cd4d5944f6ed271fa0b5a81f7f985e3e6927"
-    },
-    {
-      "path": "src/numeric-cover-data.mjs",
-      "role": "runtime",
-      "bytes": 5936,
-      "sha256": "db54eed22d6567ca685b75778fe54ba940f57e64355afcf7ebf70bca8bf7a2b4"
+      "bytes": 8443,
+      "sha256": "b7eb06cae6fb6541c2babe4e3445b48553da82584c1e0988f28ad99269536841"
     },
     {
       "path": "src/ortools-min-cover.mjs",
       "role": "runtime",
-      "bytes": 3174,
-      "sha256": "87f0312fe5b112b1e961b789990b6d0ec96b7872da82b19459041a41dbe198c6"
+      "bytes": 2825,
+      "sha256": "48665e02764ed1a571921df8d8c6171d5bf1396ef7758e9a37964f7485daf8df"
     },
     {
       "path": "src/ortools-primary-worker.mjs",
       "role": "runtime",
-      "bytes": 1931,
-      "sha256": "b97b68f340c1b6e6984905f197de6aa5f29ba89184302795e0b2291dda776fd7"
-    },
-    {
-      "path": "src/path-core.mjs",
-      "role": "runtime",
-      "bytes": 3995,
-      "sha256": "aa98cfdb0ce3e71e159a8cd1f13579e5e6869ba5aad181f3fd152da9df465510"
+      "bytes": 1736,
+      "sha256": "53e4be54bd79864ce2cebdf7e4ff600013ef92018dc0f28ea608c0a49bf1d4cd"
     },
     {
       "path": "src/path-feature.mjs",
       "role": "runtime",
-      "bytes": 829,
-      "sha256": "4ff77900a621d962a49523424dd9ad4299bea38a4a875c322a372997982e8064"
+      "bytes": 4010,
+      "sha256": "69218c25f5aa494be2aecee6b0cffdc8ce1f9b5255df2f5153e8a520b69dd9e4"
     },
     {
       "path": "src/pattern-prefix-source.mjs",
       "role": "runtime",
-      "bytes": 2769,
-      "sha256": "56f0c99415dd42ae63158334bd5b16c3b38608cc0f49cc0fd72e122d48905efc"
+      "bytes": 3271,
+      "sha256": "5773359f26c58498726ab23801025a914ee03f28b5d87ed9926cc74ef68442fb"
     },
     {
       "path": "src/pattern.mjs",
       "role": "runtime",
-      "bytes": 10904,
-      "sha256": "65ec02125a14df7af2b46ecd11bb90e67c5fd86287e663106ce3b0a5b2ca4974"
+      "bytes": 11800,
+      "sha256": "d1d8c53289199e7b9ca65fdaed6330af17dc2d68ecfb6798bbaa59ada3bf643e"
     },
     {
       "path": "src/pc-enumeration-engine.mjs",
       "role": "runtime",
-      "bytes": 7176,
-      "sha256": "f06c2c6f3277950a53a9f24f558fa0957822c64957eab2f9543cf365f1dcc007"
+      "bytes": 4471,
+      "sha256": "2c825c73f2997e17e42ae04fc1f801410245f212f0cc077de0f431733275484f"
     },
     {
       "path": "src/pc-input.mjs",
       "role": "runtime",
-      "bytes": 2276,
-      "sha256": "30e376e93a6be83fda0ab03d7e10b83e9f801e2dd89349590f75e1ba6248c951"
-    },
-    {
-      "path": "src/pc-queue-utils.mjs",
-      "role": "runtime",
-      "bytes": 891,
-      "sha256": "187b5171b664a8aaab2299e1d94da0505a8561909a3da1948f2f8dc7e9bea508"
+      "bytes": 2252,
+      "sha256": "fe32a9baf2b533bc54484d9772ab0faa5cffdccd0bd1b6f65217c1d1b4900aed"
     },
     {
       "path": "src/pc-routing-policy.mjs",
@@ -1854,74 +1695,44 @@
     {
       "path": "src/pc-solve.mjs",
       "role": "runtime",
-      "bytes": 4962,
-      "sha256": "17cc787867d824ddfdb4ee6d0905486f34d56ecba67db3c91cf2eb264f60ced8"
-    },
-    {
-      "path": "src/pc-tail-legal.mjs",
-      "role": "runtime",
-      "bytes": 1453,
-      "sha256": "04e71fc3df4ba5babb49064f049d1dc8024586993e9badc79f098db520ef8bbc"
+      "bytes": 4528,
+      "sha256": "ab298525bcdc8b12287286dee33d405ddc1da02fe7b502261d0b05382aa33a29"
     },
     {
       "path": "src/pc-wasm-abi.mjs",
       "role": "runtime",
-      "bytes": 2587,
-      "sha256": "cd863eaeadd2ee6faecad546d3c9670fb67a7fc3eaa9b494c9bc37f63ae36cc6"
-    },
-    {
-      "path": "src/pc-wasm-compat.mjs",
-      "role": "runtime",
-      "bytes": 697,
-      "sha256": "194eb9df0bb48c4422eeb7ea3703df8ee62bea43a53cc55165bb308fceaabaf8"
-    },
-    {
-      "path": "src/pc-wasm-cover-matrix.mjs",
-      "role": "runtime",
-      "bytes": 4507,
-      "sha256": "3b20f158875cdadff34e71430d98f47a8c01ef71fb4575034210f6e76b0fbf3d"
+      "bytes": 4508,
+      "sha256": "49d0c3d2ed4ac005748b095aa436a8b7a25c77272e7e3891f2d8c47cc490f9ee"
     },
     {
       "path": "src/pc-wasm-enumeration.mjs",
       "role": "runtime",
-      "bytes": 15005,
-      "sha256": "9a8ec75486130d17d5866bae454e80e097ac19a40dbd9220f4a2cb6337932d8c"
+      "bytes": 8793,
+      "sha256": "c7ad1ad12f94f1670c91e3f90a6691fd13406a5adc9f988cf7335baa16e3fb2c"
     },
     {
       "path": "src/pc-wasm-min-cover.mjs",
       "role": "runtime",
-      "bytes": 19789,
-      "sha256": "3fec94c4e193b60012716d89450d009ce12b0d6d6423ea116032e6c25889d310"
+      "bytes": 19889,
+      "sha256": "3083ab6544f56d42813daff609c043197536985bdf766158520cea79586671d8"
     },
     {
       "path": "src/per-save-minimals-core.mjs",
       "role": "runtime",
-      "bytes": 29346,
-      "sha256": "e417480e538e259541d9a5d99af14bf12df0ca70b45e35800bb70a9ebbb7f393"
+      "bytes": 16274,
+      "sha256": "749a24bd16fbab092b0be49fb024266fd8e524492726c51f1c7d28a3647e6051"
     },
     {
       "path": "src/per-save-minimals-feature.mjs",
       "role": "runtime",
-      "bytes": 4457,
-      "sha256": "25eaf1a53804f54526981d993bce3084a3d387a57b63b5e1ec30a0cc631502e9"
-    },
-    {
-      "path": "src/per-save-minimals.mjs",
-      "role": "runtime",
-      "bytes": 5548,
-      "sha256": "32478997db87c250c9fbd70d54ca593874188c8a9dec1309a6864254e4b52922"
-    },
-    {
-      "path": "src/piece-order.mjs",
-      "role": "runtime",
-      "bytes": 382,
-      "sha256": "421911ffda44c0d7fc7f6729973dce77c5fbdd22789e3a69da55ee7744a12180"
+      "bytes": 5437,
+      "sha256": "e4224f8a918d2efb9cf27dd693e4c5b832b281ab043cdd731a0c2e14ceef03e8"
     },
     {
       "path": "src/primary-backend.mjs",
       "role": "runtime",
-      "bytes": 2470,
-      "sha256": "a017355df17725bf8561d0afd9fe3cb463dd20a33db316ed00382058ae7b2d61"
+      "bytes": 1787,
+      "sha256": "b8bb615281956d3fdf4a94c47eb5ef0e2adb5b2e7589510e8398e4a837ab511e"
     },
     {
       "path": "src/promise-utils.mjs",
@@ -1930,64 +1741,40 @@
       "sha256": "5957269c9621143603064e9bbf4cd9cdf962948b5a59e336beee47446cd86ffb"
     },
     {
-      "path": "src/quality-contract.mjs",
+      "path": "src/save-swar.mjs",
       "role": "runtime",
-      "bytes": 834,
-      "sha256": "bb2d4fe599f6a6106d481e5fd297812e8ff4c5dadb4fc6fbf9bef8c4316fda35"
-    },
-    {
-      "path": "src/save-outcome-cache.mjs",
-      "role": "runtime",
-      "bytes": 1981,
-      "sha256": "d4c4df13fe7c1bac480599f63982aaf8417670a94d3896f67d30cb8dfe1d838a"
-    },
-    {
-      "path": "src/save-piece.mjs",
-      "role": "runtime",
-      "bytes": 391,
-      "sha256": "74713f60017c31bb04ed1c78710fb5754f7ce8c20d0048214377d5a811d50651"
+      "bytes": 4479,
+      "sha256": "a9068fdd4f0b11b3a7cd12ff00d4339f86bf537acda74ced05fedf414974d7a6"
     },
     {
       "path": "src/saves-feature.mjs",
       "role": "runtime",
-      "bytes": 16845,
-      "sha256": "1a59073b327be8db7313b0b15ac77c9fed513d82c334e0b478637f329878a5bf"
+      "bytes": 16360,
+      "sha256": "b2b82bfbd9fefb04ad09c259883c2d5054561986ad2dad804901a0c35bf9f281"
     },
     {
       "path": "src/saves.mjs",
       "role": "runtime",
-      "bytes": 19543,
-      "sha256": "51a057a114c004ae48e69a8107d3e8a3629fdd24a1272ec2c67e1b965a2171f3"
+      "bytes": 19510,
+      "sha256": "43e011e44e6360b35bffb88d06eadff7d306452bbd864752eee5cc7df838b92c"
     },
     {
       "path": "src/secondary-engine-runner.mjs",
       "role": "runtime",
-      "bytes": 6231,
-      "sha256": "b2a8dc23ded48b1e1cb2a8e95da221c815de650fecf8d7f236f44483c4cbc4f8"
+      "bytes": 3892,
+      "sha256": "29e187369813607fc284bae3b10d2521eebd68e112b752aa6e006b2df4d97a3b"
+    },
+    {
+      "path": "src/secondary-engine-task.mjs",
+      "role": "runtime",
+      "bytes": 3851,
+      "sha256": "0814e75858754a37a194021e304dd81f157ce0318ab3431c92bdf32382e7dd3c"
     },
     {
       "path": "src/secondary-engine.worker.mjs",
       "role": "runtime",
-      "bytes": 3397,
-      "sha256": "b8b1d9f6c6f8a4d8e5fe8ab498fda94bf490d111b84dbb81c7146128bd812adf"
-    },
-    {
-      "path": "src/secondary-policy.mjs",
-      "role": "runtime",
-      "bytes": 833,
-      "sha256": "21d822baa3d38dfb05ebcce42cbdf78f36af14ce79c0baef33d8ebb2dfe2e660"
-    },
-    {
-      "path": "src/stable-key.mjs",
-      "role": "runtime",
-      "bytes": 224,
-      "sha256": "018c48d84c136b5fb51cfcb3d4c88d2958b18a2a82a6c3e949e1b2dcfb49d873"
-    },
-    {
-      "path": "src/tiling.mjs",
-      "role": "runtime",
-      "bytes": 602,
-      "sha256": "10cac5c0c53807a01ac0c8a26a113d03db5d3e2a1c03a1457845a46cf6da458a"
+      "bytes": 928,
+      "sha256": "292a4b94e7acd0d0dfb103eacd2c6dfa8820415453691822c6c1b515cddd1050"
     },
     {
       "path": "src/vendor/highs.mjs",
@@ -2016,14 +1803,8 @@
     {
       "path": "src/vendor/ortools/node-wasm/cp_sat_runtime_node.js",
       "role": "runtime",
-      "bytes": 96630,
-      "sha256": "53c1c552604384115049d9ab3e9b41ab230bd3d44aa2937ff099e7347589e6fe"
-    },
-    {
-      "path": "src/vendor/ortools/node-wasm/cp_sat_runtime_node.wasm",
-      "role": "runtime",
-      "bytes": 8038746,
-      "sha256": "7482593df2d8fde213d17abd14a47d0def30401ab96d3afa6e0b5d14042c0030"
+      "bytes": 96645,
+      "sha256": "99036b1ef0053ea26c0bc8f74da213723a851f8d8fd516f4f40d9c344d53b449"
     },
     {
       "path": "src/vendor/ortools/node/cp-sat.js",
@@ -2034,32 +1815,44 @@
     {
       "path": "src/vendor/ortools/node/runtime_loader.js",
       "role": "runtime",
-      "bytes": 8613,
-      "sha256": "f1c0c4011528eacc3581741f212aa3e1cb934c16519910a2192bcaed905f77e3"
+      "bytes": 8749,
+      "sha256": "b92ec713002fd93672d1a260e18e1bda816186645ef59d0a58cb81b0c7759704"
     },
     {
       "path": "src/vendor/ortools/wasm/cp_sat_runtime.js",
       "role": "runtime",
-      "bytes": 93901,
-      "sha256": "708dd156b9f2da75e93b37177c66ae8e2c83d72cbf0efb18a22210aa633c20e1"
+      "bytes": 93913,
+      "sha256": "9423bf02f47dd7c945b6bd1b69eea6edeee1e2aeb9b7b6a26b8e9364af9c5197"
     },
     {
       "path": "src/vendor/ortools/wasm/cp_sat_runtime.wasm",
       "role": "runtime",
       "bytes": 8038746,
-      "sha256": "7482593df2d8fde213d17abd14a47d0def30401ab96d3afa6e0b5d14042c0030"
+      "sha256": "74998b7db1351f625d0a83c53a4ebd3dfd120ddd77934e257004e66ff686b66e"
     },
     {
       "path": "src/wasm-backend.mjs",
       "role": "runtime",
-      "bytes": 5240,
-      "sha256": "be12275d260f0e933e74d6b630a80e089f4046ecd263ba68407972f4c46683e9"
+      "bytes": 6527,
+      "sha256": "0f3e88505a64b752e0b9a037cccdfb75d3cf0fa3d481b516c176f3b85ce6120a"
+    },
+    {
+      "path": "src/worker-bridge.mjs",
+      "role": "runtime",
+      "bytes": 4238,
+      "sha256": "2af181a909c1257164c2c2cfc1e5fad93a5310438da21094e199c81c1f21fa1e"
+    },
+    {
+      "path": "src/worker-runtime.mjs",
+      "role": "runtime",
+      "bytes": 2427,
+      "sha256": "a8196a89c08b488af70d8101cf535185b4613dc7a189c60e81ae1ef1cfdad122"
     },
     {
       "path": "wasm/batch_wasm.wasm",
       "role": "runtime",
-      "bytes": 171744,
-      "sha256": "e249878ed6bc2aefad44a38b160984f55430764648c6103f36e8badaa6b33e99"
+      "bytes": 165458,
+      "sha256": "99554aa0807e80043daf568b5de972477d20fb8072da442ae8f034939df830e4"
     },
     {
       "path": "wasm/highs.wasm",
@@ -2076,74 +1869,125 @@
     {
       "path": "wasm/pc_wasm.wasm",
       "role": "runtime",
-      "bytes": 585127,
-      "sha256": "2b1e091f812014152a44a9f2403e9e9fd41762aa9a8f57ff8cbbd8a3fca081d8"
+      "bytes": 631076,
+      "sha256": "4ea6df18642a3e65b73ef4f3da5131a5be6936c4a425fbaba17929112d26a67a"
     }
   ],
   "sourceKind": "verified-product-archive",
   "archive": {
-    "directory": "D:/AI/sfinder-wasm/files/release-3.3.0",
-    "zip": "sfinder-wasm-3.3.0.zip",
-    "sha256": "847ec8f5ea850ae47e876944824761fb2c1fbad582186032ecfb66f87527ccc9",
-    "inventorySha256": "601f6652edbce6c366659b1f48cfcecf1ae5fc0bde1ba3b14620680af41b4546",
-    "releaseNotesSha256": "12c5b77979661b22be6c1e1e47d8d6d7528962e8662097eb8ef1b5c500b42fe6",
-    "verifiedFileCount": 334
+    "directory": "D:/AI/sfinder-wasm/release/4.0.0",
+    "zip": "sfinder-wasm-4.0.zip",
+    "sha256": "7f5cc49036b3425782970e0552fb9a5e17fded6f50fb5ef65e196cf727d340a7",
+    "inventorySha256": "cf0304b8dd4c1085bf4ba9cecaa9b000cd7536e3d90323f6846b87cd2225ebf0",
+    "releaseNotesSha256": "fe91a59a76c51356fdc998cd5609a1ae77816e6c50de58f182a7c2d4046905a4",
+    "verifiedFileCount": 301
   },
   "predecessor": {
-    "version": "3.2.1",
-    "manifestSha256": "c7d8d284b08ecf438a28a27cabab375f9deffb7a74ead88910b5d1daeedb3451",
-    "sourceCommit": "ee89694c922e5a0135e614c7bbb2b26466dbe792",
-    "files": 311
+    "version": "3.3.0",
+    "manifestSha256": "7237b6ad1b19bf63c34c5ad3cad98b2fa38a8dd6051eae2427a8692d3f029d36",
+    "sourceCommit": "b6119f6e18eb7664fa864df1748358af7b7552af",
+    "files": 313
   },
   "scopeDelta": {
     "added": [
-      "third_party/py-fumen-util.LICENSE",
-      "src/cover-percent-targets.mjs"
+      "third_party/source/HiGHS-1.15.1.zip",
+      "src/cover-matrix.mjs",
+      "src/cover-policies.mjs",
+      "src/save-swar.mjs",
+      "src/secondary-engine-task.mjs",
+      "src/worker-bridge.mjs",
+      "src/worker-runtime.mjs"
     ],
-    "removed": [],
-    "changed": [
-      "THIRD_PARTY_NOTICES.md",
-      "package.json",
-      "src/batch-congruent-feature.mjs",
-      "src/batch-cover-feature.mjs",
-      "src/batch-cover-percent-feature.mjs",
+    "removed": [
+      "src/batch-cover-count-feature.mjs",
       "src/batch-feature-common.mjs",
-      "src/batch-worker-runtime.mjs",
+      "src/batch-features.mjs",
+      "src/batch-limits.mjs",
+      "src/batch-routing-policy.mjs",
       "src/compact-geometry.mjs",
-      "src/exact-secondary-pool.mjs",
+      "src/exact-secondary.worker.mjs",
       "src/fast-budget-policy.mjs",
+      "src/features.mjs",
       "src/fifth-feature.mjs",
       "src/fifth.mjs",
       "src/filter-cover-pool.mjs",
       "src/filter-cover-task.mjs",
+      "src/filter-cover.worker.mjs",
       "src/fourth.mjs",
-      "src/min-cover-adaptive.mjs",
+      "src/human-ranking.mjs",
       "src/min-cover-components.mjs",
-      "src/min-cover-exact-secondary.mjs",
       "src/min-cover-quality-refine.mjs",
+      "src/min-cover-rounded-cuts.mjs",
+      "src/min-cover-routing.mjs",
       "src/min-cover-three-engine.mjs",
+      "src/min-cover-triage-experiment.mjs",
+      "src/min-cover.mjs",
       "src/minimal-order.mjs",
       "src/minimals-compact.mjs",
-      "src/minimals-feature.mjs",
       "src/minimals-wrapper.mjs",
       "src/numeric-cover-data.mjs",
       "src/path-core.mjs",
-      "src/path-feature.mjs",
-      "src/pattern.mjs",
-      "src/pc-input.mjs",
-      "src/pc-wasm-abi.mjs",
+      "src/pc-queue-utils.mjs",
+      "src/pc-tail-legal.mjs",
+      "src/pc-wasm-compat.mjs",
       "src/pc-wasm-cover-matrix.mjs",
+      "src/per-save-minimals.mjs",
+      "src/piece-order.mjs",
+      "src/quality-contract.mjs",
+      "src/save-outcome-cache.mjs",
+      "src/save-piece.mjs",
+      "src/secondary-policy.mjs",
+      "src/stable-key.mjs",
+      "src/tiling.mjs",
+      "src/vendor/ortools/node-wasm/cp_sat_runtime_node.wasm"
+    ],
+    "changed": [
+      "NOTICE",
+      "THIRD_PARTY_NOTICES.md",
+      "package.json",
+      "src/batch-backend.mjs",
+      "src/batch-congruent-feature.mjs",
+      "src/batch-cover-feature.mjs",
+      "src/batch-cover-percent-feature.mjs",
+      "src/batch-cover.mjs",
+      "src/batch-orders.mjs",
+      "src/batch-setup.mjs",
+      "src/batch-worker-runtime.mjs",
+      "src/board.mjs",
+      "src/chance-feature.mjs",
+      "src/cpsat-secondary-model.mjs",
+      "src/exact-secondary-pool.mjs",
+      "src/fumen.mjs",
+      "src/highs-cardinality.mjs",
+      "src/min-cover-adaptive.mjs",
+      "src/min-cover-exact-secondary.mjs",
+      "src/minimals-feature.mjs",
+      "src/ortools-min-cover.mjs",
+      "src/ortools-primary-worker.mjs",
+      "src/path-feature.mjs",
+      "src/pattern-prefix-source.mjs",
+      "src/pattern.mjs",
+      "src/pc-enumeration-engine.mjs",
+      "src/pc-input.mjs",
+      "src/pc-solve.mjs",
+      "src/pc-wasm-abi.mjs",
       "src/pc-wasm-enumeration.mjs",
       "src/pc-wasm-min-cover.mjs",
       "src/per-save-minimals-core.mjs",
-      "src/per-save-minimals.mjs",
+      "src/per-save-minimals-feature.mjs",
       "src/primary-backend.mjs",
       "src/saves-feature.mjs",
       "src/saves.mjs",
+      "src/secondary-engine-runner.mjs",
+      "src/secondary-engine.worker.mjs",
+      "src/vendor/ortools/node-wasm/cp_sat_runtime_node.js",
+      "src/vendor/ortools/node/runtime_loader.js",
+      "src/vendor/ortools/wasm/cp_sat_runtime.js",
+      "src/vendor/ortools/wasm/cp_sat_runtime.wasm",
       "src/wasm-backend.mjs",
       "wasm/batch_wasm.wasm",
       "wasm/pc_wasm.wasm"
     ],
-    "unchanged": 270
+    "unchanged": 227
   }
 }

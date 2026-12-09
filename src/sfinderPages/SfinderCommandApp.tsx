@@ -87,13 +87,20 @@ function backendLabel(value: unknown): string | null {
   return typeof value === "string" && value ? value : null;
 }
 
+function backendSummary(result: Record<string, unknown>): { primary: string | null; requested: string; quality: string | null } {
+  const diagnostics = (result.diagnostics ?? {}) as Record<string, unknown>;
+  return {
+    primary: backendLabel(diagnostics.primaryResolved) ?? backendLabel(diagnostics.cardinalityBackend ?? diagnostics.backend),
+    requested: String(diagnostics.primaryRequested ?? "auto"),
+    quality: backendLabel(diagnostics.qualityBackend),
+  };
+}
+
 function minimalsMetadata(result: ResultRecord): [string, string][] {
   const metadata: [string, string][] = [];
-  const cardinalityBackend = backendLabel(result.cardinalityBackend ?? result.minimumCoverBackend);
-  const qualityBackend = backendLabel(result.qualityBackend);
-  const primary = backendLabel(result.primaryResolved) ?? cardinalityBackend;
-  if (primary) metadata.push(["Primary", `${primary} · requested ${String(result.primaryRequested ?? "auto")}`]);
-  if (qualityBackend) metadata.push(["Quality", `${result.humanQualityExact === false ? "Fast" : "Exact"} · ${qualityBackend}`]);
+  const backends = backendSummary(result);
+  if (backends.primary) metadata.push(["Primary", `${backends.primary} · requested ${backends.requested}`]);
+  if (backends.quality) metadata.push(["Quality", `${result.humanQualityExact === false ? "Fast" : "Exact"} · ${backends.quality}`]);
   return metadata;
 }
 
@@ -171,13 +178,12 @@ function ResultPanel({
         const row = saveResults[piece];
         if (!row) return [];
         const saveRate = typeof row.saveRate === "number" && row.pcSuccess !== 0 ? formatOutcomePercentage(row.saveRate * 100, row.total) : "N/A";
-        const cardinalityBackend = backendLabel(row.cardinalityBackend ?? row.minimumCoverBackend);
-        const qualityBackend = backendLabel(row.qualityBackend);
+        const backends = backendSummary(row);
         return <div key={piece}>
           <strong>Save {piece}</strong>
           <span>{Number(row.minimalCount ?? 0)} minimals · {saveRate}</span>
-          {cardinalityBackend ? <small>Primary: {String(row.primaryResolved ?? cardinalityBackend)}</small> : null}
-          {qualityBackend ? <small>Quality: {row.humanQualityExact === false ? "Fast" : "Exact"} · {qualityBackend}</small> : null}
+          {backends.primary ? <small>Primary: {backends.primary}</small> : null}
+          {backends.quality ? <small>Quality: {row.humanQualityExact === false ? "Fast" : "Exact"} · {backends.quality}</small> : null}
         </div>;
       })}
     </div> : null}
@@ -268,7 +274,7 @@ export function SfinderCommandApp({ command }: { command: SfinderCommandDefiniti
     const controller = new AbortController();
     let active = true;
     setWarmup("loading");
-    void client.request("warmup", { targetLines, clear: targetLines }, { signal: controller.signal })
+    void client.request("warmup", { clear: targetLines }, { signal: controller.signal })
       .then(() => { if (active) setWarmup("ready"); })
       .catch((reason) => {
         if (active && !(reason instanceof Error && reason.name === "AbortError")) setWarmup("error");
@@ -342,7 +348,6 @@ export function SfinderCommandApp({ command }: { command: SfinderCommandDefiniti
         sourceFumen,
         pattern: normalizeSfinderQueuePattern(pattern),
         clear: targetLines,
-        targetLines,
         wantedSave,
         title,
         useHold,

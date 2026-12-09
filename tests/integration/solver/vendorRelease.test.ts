@@ -22,7 +22,7 @@ function filesUnder(dir: string): string[] {
 
 describe("Curated SFinder product boundary", () => {
   it("retains only manifest-bound runtime/legal payload and untouched legacy ignore files", () => {
-    expect(manifest.version).toBe("3.3.0");
+    expect(manifest.version).toBe("4.0.0");
     expect(JSON.parse(readFileSync(path.join(upstream, "package.json"), "utf8")).version).toBe(manifest.version);
     expect(filesUnder("").sort()).toEqual([...manifest.files.map((row) => row.path), ...manifest.retainedLegacy].sort());
     for (const row of manifest.files) {
@@ -31,13 +31,13 @@ describe("Curated SFinder product boundary", () => {
       expect(createHash("sha256").update(bytes).digest("hex"), row.path).toBe(row.sha256);
       expect(row.path).not.toMatch(/^(?:tests|docs|scripts|rust)\//);
     }
-    for (const legal of ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "third_party/ORTools/Eigen/SOURCE.md", "third_party/source/Eigen-3.4.0/Eigen/Core"]) {
+    for (const legal of ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md", "third_party/ORTools/Eigen/SOURCE.md", "third_party/source/Eigen-3.4.0/Eigen/Core", "third_party/source/HiGHS-1.15.1.zip"]) {
       expect(manifest.files.some((row) => row.path === legal && row.role === "legal"), legal).toBe(true);
     }
   });
 
   it("closes static modules, asset URLs and known dynamic Node dependencies", () => {
-    const pending = ["src/features.mjs", "src/promise-utils.mjs", "src/wasm-backend.mjs", "src/batch-worker-runtime.mjs"];
+    const pending = ["src/worker-runtime.mjs", "src/wasm-backend.mjs", "src/batch-backend.mjs", "src/batch-worker-runtime.mjs"];
     const visited = new Set<string>();
     while (pending.length) {
       const relative = pending.pop()!;
@@ -69,11 +69,12 @@ describe("Curated SFinder product boundary", () => {
         if (relative === "src/vendor/ortools/node/cp-sat.js" && reference === "./cp_sat/worker.js") continue;
         pending.push(path.posix.normalize(path.posix.join(path.posix.dirname(relative), reference)));
       }
-      if (["src/ortools-primary-worker.mjs", "src/secondary-engine.worker.mjs"].includes(relative)) {
+      if (["src/ortools-primary-worker.mjs", "src/secondary-engine-task.mjs"].includes(relative)) {
         pending.push("src/vendor/ortools/node/cp-sat.js");
       }
+      // Node loads its own CP-SAT glue but shares the browser CP-SAT binary.
       if (relative === "src/vendor/ortools/node/runtime_loader.js") {
-        pending.push("src/vendor/ortools/node-wasm/cp_sat_runtime_node.js", "src/vendor/ortools/node-wasm/cp_sat_runtime_node.wasm");
+        pending.push("src/vendor/ortools/node-wasm/cp_sat_runtime_node.js", "src/vendor/ortools/wasm/cp_sat_runtime.wasm");
       }
     }
     expect([...visited].sort()).toEqual(manifest.files.filter((row) => row.role === "runtime").map((row) => row.path).sort());

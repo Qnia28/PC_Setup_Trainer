@@ -3,4 +3,6 @@ export interface BatchWorkerRuntimeRequest {
   input: Record<string, unknown>;
 }
 
-export function runBatchWorkerRequest(request: BatchWorkerRuntimeRequest): Promise<unknown>;
+export type WorkerProgressEmitter = (phase: string, detail?: unknown) => void;
+
+export function runBatchWorkerRequest(request: BatchWorkerRuntimeRequest, emitProgress?: WorkerProgressEmitter | null): Promise<unknown>;

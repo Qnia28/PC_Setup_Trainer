@@ -15,7 +15,6 @@ describe("public SFinder command runtimes", () => {
         sourceFumen: EMPTY_TWO_LINES,
         pattern: normalizeSfinderQueuePattern("OOOO,[OT]!{O>T}"),
         clear: 2,
-        targetLines: 2,
       },
     })).resolves.toMatchObject({ total: 1, success: 1, percent: 100 });
   });
@@ -23,12 +22,12 @@ describe("public SFinder command runtimes", () => {
   it("runs chance, saves, and minimals through the shared PC Worker runtime", async () => {
     await expect(runWorkerRequest({
       kind: "chance",
-      input: { sourceFumen: EMPTY_TWO_LINES, pattern: "OOOOO", clear: 2, targetLines: 2 },
+      input: { sourceFumen: EMPTY_TWO_LINES, pattern: "OOOOO", clear: 2 },
     })).resolves.toMatchObject({ total: 1, success: 1, percent: 100 });
 
     const allSaves = await runWorkerRequest({
       kind: "saves",
-      input: { sourceFumen: EMPTY_TWO_LINES, pattern: "OOOO,[O]!", wantedSave: "", clear: 2, targetLines: 2 },
+      input: { sourceFumen: EMPTY_TWO_LINES, pattern: "OOOO,[O]!", wantedSave: "", clear: 2 },
     }) as { total: number; success: number; failed: number; saveResults: Array<Record<string, unknown>> };
     expect(allSaves).toMatchObject({ total: 1, success: 1, failed: 0 });
     expect(allSaves.saveResults).toEqual([
@@ -37,7 +36,7 @@ describe("public SFinder command runtimes", () => {
 
     const multipleSaves = await runWorkerRequest({
       kind: "saves",
-      input: { sourceFumen: EMPTY_TWO_LINES, pattern: "OOOO,[O]!", wantedSave: "O,!O,/O{0,1}/", clear: 2, targetLines: 2 },
+      input: { sourceFumen: EMPTY_TWO_LINES, pattern: "OOOO,[O]!", wantedSave: "O,!O,/O{0,1}/", clear: 2 },
     }) as { wantedSaveResults: Array<Record<string, unknown>> };
     expect(multipleSaves.wantedSaveResults.map(({ saveExpression, success }) => ({ saveExpression, success }))).toEqual([
       { saveExpression: "O", success: 0 },
@@ -52,30 +51,28 @@ describe("public SFinder command runtimes", () => {
         pattern: "OOOO,[O]!",
         wantedSave: "",
         clear: 2,
-        targetLines: 2,
         ...minimumCoverWorkerOptions("minimals", "rust", defaultHumanQualityMode("minimals")),
       },
     }) as {
       minimalCount: number;
       fumen: string;
-      cardinalityBackend: string;
       humanQualityExact: boolean;
-      primaryRequested: string;
+      diagnostics: { cardinalityBackend: string; primaryRequested: string };
     };
     expect(minimals.minimalCount).toBe(1);
     expect(decoder.decode(minimals.fumen)).toHaveLength(1);
-    expect(minimals.cardinalityBackend).toEqual(expect.any(String));
+    expect(minimals.diagnostics.cardinalityBackend).toEqual(expect.any(String));
     expect(minimals.humanQualityExact).toBe(true);
-    expect(minimals.primaryRequested).toBe("rust");
+    expect(minimals.diagnostics.primaryRequested).toBe("rust");
   });
 
-  it("runs the Per-save page's Exact default through the 3.2 secondary policy", async () => {
+  it("runs the Per-save page's Exact default through the secondary quality policy", async () => {
     const result = await runWorkerRequest({
       kind: "per-save-minimals",
       input: {
         sourceFumen: EMPTY_TWO_LINES,
         pattern: "OOOOO[TILJSZO]",
-        targetLines: 2,
+        clear: 2,
         ...minimumCoverWorkerOptions("per_save_minimals", "rust", defaultHumanQualityMode("per_save_minimals")),
       },
     }) as { total: number; pcSuccess: number; results: Record<string, { humanQualityExact: boolean }> };

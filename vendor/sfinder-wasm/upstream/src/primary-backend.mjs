@@ -1,11 +1,7 @@
 // Initial automatic primary policy. Counts are measured AFTER the existing
 // exact cardinality kernelization. This selector does not change Fast/exact
 // quality classification, budgets, solver tolerances, or the cover objective.
-export const CP_SAT_PRIMARY_THRESHOLD = Object.freeze({
-  minCases: 200,
-  minSolutions: 112,
-  minEntries: 2200,
-});
+import { PRIMARY_ROUTING_POLICIES, DEFAULT_PRIMARY_ROUTING_POLICY, normalizePrimary } from './cover-policies.mjs';
 
 export function selectPrimaryBackendFromStats(stats, requested = 'auto', {ortoolsAvailable = true} = {}) {
   if (!['auto', 'rust', 'ortools', 'highs'].includes(requested)) {
@@ -19,7 +15,7 @@ export function selectPrimaryBackendFromStats(stats, requested = 'auto', {ortool
   if (stats.cases === 0) return 'kernel';
   // Explicit requests are never changed by environment availability.
   if (requested !== 'auto') return requested;
-  const t = CP_SAT_PRIMARY_THRESHOLD;
+  const t = PRIMARY_ROUTING_POLICIES[DEFAULT_PRIMARY_ROUTING_POLICY].cpSatPrimary;
   return stats.cases >= t.minCases
     && stats.solutions >= t.minSolutions
     && stats.entries >= t.minEntries ? (ortoolsAvailable ? 'ortools' : 'highs') : 'rust';
@@ -37,20 +33,8 @@ export function rustQualityCoverBackend(primaryBackend) {
   return primaryBackend === 'rust' ? 'rust' : `${primaryBackend}+rust`;
 }
 
-export function normalizePrimary(value = 'Auto') {
-  if (typeof value === 'string') {
-    const mode = value.trim().toLowerCase();
-    if (['auto', 'rust', 'highs', 'ortools'].includes(mode)) return mode;
-  }
-  throw new RangeError('Invalid Primary value: ' + String(value));
-}
+export { normalizePrimary };
 
-// Primary takes precedence over deprecated UseHiGHS aliases.
-export function primaryRequest({primary, Primary, useHiGHS, UseHiGHS} = {}) {
-  if (primary != null || Primary != null) return normalizePrimary(primary ?? Primary);
-  const old = useHiGHS ?? UseHiGHS ?? 'auto';
-  if (old === true || String(old).toLowerCase().trim() === 'true') return 'highs';
-  if (old === false || String(old).toLowerCase().trim() === 'false') return 'rust';
-  if (String(old).toLowerCase().trim() === 'auto') return 'auto';
-  throw new RangeError('Invalid UseHiGHS value: ' + String(old));
+export function primaryRequest({ primary = 'auto' } = {}) {
+  return normalizePrimary(primary);
 }

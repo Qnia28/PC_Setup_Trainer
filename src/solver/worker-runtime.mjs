@@ -1,13 +1,5 @@
-import {
-  calculateChance,
-  calculateMinimalsFeature,
-  calculatePerSaveMinimalsFeature,
-  calculateSaves,
-  resolvePerSaveTargetLines,
-  solveSingleQueueFeature,
-} from "../../vendor/sfinder-wasm/upstream/src/features.mjs";
-import { keyedRetryableLoader } from "../../vendor/sfinder-wasm/upstream/src/promise-utils.mjs";
-import { createWasmSolver, loadWasmAssets } from "./wasm-backend.mjs";
+import { loadWasmAssets } from "../../vendor/sfinder-wasm/upstream/src/wasm-backend.mjs";
+import { getSolver, runWorkerRequest as runUpstreamWorkerRequest } from "../../vendor/sfinder-wasm/upstream/src/worker-runtime.mjs";
 
 let wasmMemory;
 let retainedAssetBytes = 0;
@@ -32,10 +24,13 @@ function backendUsesHiGHS(value) {
 
 export function resultUsedHiGHS(value) {
   if (!value || typeof value !== "object") return false;
-  if (value.useHiGHSResolved === true) return true;
-  if (backendUsesHiGHS(value.minimumCoverBackend)
-    || backendUsesHiGHS(value.cardinalityBackend)
-    || backendUsesHiGHS(value.qualityBackend)) return true;
+  const diagnostics = value.diagnostics;
+  if (diagnostics && [
+    diagnostics.backend,
+    diagnostics.cardinalityBackend,
+    diagnostics.qualityBackend,
+    diagnostics.primaryResolved,
+  ].some(backendUsesHiGHS)) return true;
   if (!value.results || typeof value.results !== "object") return false;
   return Object.values(value.results).some((row) => resultUsedHiGHS(row));
 }
@@ -49,58 +44,16 @@ export function shouldRecycleSolverWorkerAfterError(requestKind) {
   return shouldRecycleSolverWorker();
 }
 
-export function createRetryableSolverLoader(factory) {
-  const solverByHeight = keyedRetryableLoader(factory);
-  return function loadSolver(height) {
-    if (!Number.isInteger(height) || height < 2 || height > 6) {
-      return Promise.reject(new Error(`unsupported height ${height}`));
-    }
-    return solverByHeight(height);
-  };
-}
-
-// Two- and three-row solvers skip the four-row legal-board pack; it is fetched on the first 4+ row solve.
-const getSolver = createRetryableSolverLoader(async (height) => {
-  const solver = await createWasmSolver(height);
+// Two- and three-row solvers skip the four-row legal-board pack; upstream fetches it on the first 4+ row solve.
+async function loadSolver(clear) {
+  const solver = await getSolver(clear);
   wasmMemory = solver.e.memory;
-  if (height >= 4) retainedAssetBytes = (await loadWasmAssets()).legal.byteLength;
-  return solver;
-});
-
-function requestHeight(request) {
-  if (request.kind === "per-save-minimals") return resolvePerSaveTargetLines(request.input);
-  return request.input?.targetLines ?? request.input?.clear ?? 4;
+  if (clear >= 4) retainedAssetBytes = (await loadWasmAssets()).legal.byteLength;
 }
 
-async function warmup(targetLines) {
-  await getSolver(targetLines);
-  return {
-    targetLines,
-    ready: true,
-    memoryBytes: retainedSolverMemoryBytes(),
-  };
-}
-
-export async function runWorkerRequest(request) {
-  const targetLines = requestHeight(request);
-  if (request.kind === "warmup") return warmup(targetLines);
-
-  const solver = await getSolver(targetLines);
-  const input = { ...request.input, solver };
-  switch (request.kind) {
-    case "chance":
-      return calculateChance({ ...input, clear: targetLines });
-    case "saves":
-      return calculateSaves({ ...input, clear: targetLines });
-    case "minimals":
-      return calculateMinimalsFeature({ ...input, clear: targetLines });
-    case "per-save-minimals":
-      return calculatePerSaveMinimalsFeature({ ...input, targetLines });
-    case "solve-one":
-    case "solve-all":
-    case "per-save-all":
-      return solveSingleQueueFeature(request.kind, { ...input, targetLines });
-    default:
-      throw new Error(`unknown request ${request.kind}`);
-  }
+export async function runWorkerRequest(request, emitProgress = null) {
+  const clear = request.input?.clear ?? 4;
+  await loadSolver(clear);
+  if (request.kind === "warmup") return { clear, ready: true, memoryBytes: retainedSolverMemoryBytes() };
+  return runUpstreamWorkerRequest(request, emitProgress);
 }

@@ -13,7 +13,7 @@ export interface LiveSolveRequest {
   input: {
     sourceFumen: string;
     pattern: string;
-    targetLines: 2 | 3 | 4;
+    clear: 2 | 3 | 4;
     useHold: true;
   };
 }
@@ -107,7 +107,7 @@ export function prepareLiveSolveRequest(context: LiveSolveRequestContext): LiveS
       input: {
         sourceFumen: encodeCurrentBoard(context.board),
         pattern: queue.slice(0, queueLength).join(""),
-        targetLines: targetLines as 2 | 3 | 4,
+        clear: targetLines as 2 | 3 | 4,
         useHold: true,
       },
     },

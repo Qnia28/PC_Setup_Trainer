@@ -8,7 +8,7 @@ for (let y = 0; y < 2; y += 1) {
   for (let x = 2; x < 10; x += 1) field.set(x, y, "X");
 }
 const sourceFumen = encoder.encode([{ field }]);
-const input = { sourceFumen, pattern: "O,*p1", targetLines: 2 as const, useHold: true };
+const input = { sourceFumen, pattern: "O,*p1", clear: 2 as const, useHold: true };
 const target = Field.create();
 for (let y = 0; y < 2; y += 1) {
   for (let x = 0; x < 2; x += 1) target.set(x, y, "O");
@@ -25,9 +25,9 @@ describe("Release 3.2 solver boundary", () => {
     "preserves exact K/coverage with secondary=%s", async (secondary) => {
       const result = await runWorkerRequest({
         kind: "minimals",
-        input: { ...input, primary: "rust", useHiGHS: true, secondary },
-      }) as { total: number; saveSuccess: number; minimalCount: number; fumen: string; primaryRequested: string; humanQualityExact: boolean };
-      expect(result).toMatchObject({ total: 7, saveSuccess: 7, minimalCount: 1, primaryRequested: "rust" });
+        input: { ...input, primary: "rust", secondary },
+      }) as { total: number; saveSuccess: number; minimalCount: number; fumen: string; humanQualityExact: boolean; diagnostics: { primaryRequested: string } };
+      expect(result).toMatchObject({ total: 7, saveSuccess: 7, minimalCount: 1, diagnostics: { primaryRequested: "rust" } });
       expect(decoder.decode(result.fumen)).toHaveLength(1);
       if (secondary !== "auto" && secondary !== "2x2") expect(result.humanQualityExact).toBe(true);
     },

@@ -1,13 +1,11 @@
 import {ORTOOLS_PRIMARY_PARAMETERS, assertORToolsSupported} from './ortools-min-cover.mjs';
-const isNode = typeof process !== 'undefined' && !!process.versions?.node;
-const nodeThreads = 'node:worker_threads';
-const port = isNode ? (await import(/* @vite-ignore */ nodeThreads)).parentPort : null;
+import {attachWorkerEndpoint, isNodeRuntime} from './worker-bridge.mjs';
 async function run(kernel) {
   let api, message;
   try {
     assertORToolsSupported();
     const nodeApi = './vendor/ortools/node/cp-sat.js';
-    api = isNode ? await import(/* @vite-ignore */ nodeApi) : await import('./vendor/ortools/browser/cp-sat.js');
+    api = isNodeRuntime ? await import(/* @vite-ignore */ nodeApi) : await import('./vendor/ortools/browser/cp-sat.js');
     const {CpModel, CpSolver, LinearExpr} = api;
     const model = new CpModel();
     const x = kernel.solutionIds.map((_, i) => model.newBoolVar('x' + i));
@@ -26,6 +24,6 @@ async function run(kernel) {
     try { await api?.terminateLoadedRuntimeThreads(); }
     catch (error) { message = {error: 'ORTools cleanup failed: ' + String(error)}; }
   }
-  if (port) port.postMessage(message); else postMessage(message);
+  send(message);
 }
-if (port) port.once('message', run); else onmessage = event => run(event.data);
+const send = await attachWorkerEndpoint(run, {once: true});

@@ -1,3 +1,5 @@
+import { deserializeWorkerError } from "../../vendor/sfinder-wasm/upstream/src/worker-bridge.mjs";
+
 function namedError(name, message) { const error = new Error(message); error.name = name; return error; }
 function abortError(message = "cancelled") { return namedError("AbortError", message); }
 function invalidStateError(message = "worker client is disposed") { return namedError("InvalidStateError", message); }
@@ -7,12 +9,9 @@ function workerEventError(event, fallback) {
   error.name = event?.error?.name || "WorkerError";
   return error;
 }
-function responseError(message) {
-  const error = new Error(message?.error?.message ?? "worker error");
-  error.name = message?.error?.name ?? "Error";
-  return error;
-}
 
+// Upstream Worker protocol v2. QniaPC adds `recycle: true` to a terminal message
+// when the Worker must be replaced before the next request.
 export class SolverWorkerClient {
   constructor(factory) {
     this.factory = factory;
@@ -51,10 +50,12 @@ export class SolverWorkerClient {
   request(kind, input, options = {}) {
     if (this.disposed) return Promise.reject(invalidStateError());
     const signal = options?.signal;
+    const onProgress = options?.onProgress;
+    if (onProgress !== undefined && typeof onProgress !== "function") return Promise.reject(new TypeError("onProgress must be a function"));
     if (signal?.aborted) return Promise.reject(abortError("request aborted"));
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
-      const item = { id, kind, input, resolve, reject, signal, onAbort: null };
+      const item = { id, kind, input, resolve, reject, signal, onAbort: null, onProgress };
       if (signal) {
         item.onAbort = () => this.abortItem(item);
         signal.addEventListener("abort", item.onAbort, { once: true });
@@ -79,8 +80,10 @@ export class SolverWorkerClient {
       return;
     }
     this.active = item;
-    try { worker.postMessage({ id: item.id, kind: item.kind, input: item.input }); }
-    catch (error) {
+    try {
+      const { id, kind, input } = item;
+      worker.postMessage(item.onProgress ? { id, kind, input, progress: true } : { id, kind, input });
+    } catch (error) {
       this.active = null;
       this.rejectItem(item, error);
       queueMicrotask(() => this.pump());
@@ -95,10 +98,25 @@ export class SolverWorkerClient {
       this.handleFatal(worker, namedError("WorkerProtocolError", `unexpected worker response id ${message?.id ?? "<missing>"}`));
       return;
     }
-    this.active = null;
-    this.cleanup(item);
-    if (message.ok) item.resolve(message.value);
-    else item.reject(responseError(message));
+    switch (message.type) {
+      case "progress":
+        // A throwing callback must not stall the request state machine.
+        if (item.onProgress) try { item.onProgress({ phase: message.phase, detail: message.detail }); } catch { /* ignored */ }
+        return;
+      case "result":
+        this.active = null;
+        this.cleanup(item);
+        item.resolve(message.value);
+        break;
+      case "error":
+        this.active = null;
+        this.cleanup(item);
+        item.reject(deserializeWorkerError(message.error));
+        break;
+      default:
+        this.handleFatal(worker, namedError("WorkerProtocolError", `unexpected worker response type ${message.type ?? "<missing>"}`));
+        return;
+    }
     if (message.recycle) this.terminateCurrent();
     this.pump();
   }

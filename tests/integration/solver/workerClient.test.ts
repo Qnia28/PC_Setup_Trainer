@@ -5,6 +5,7 @@ interface WorkerRequestMessage {
   id: number;
   kind: string;
   input: unknown;
+  progress?: true;
 }
 
 class FakeWorker {
@@ -22,16 +23,18 @@ class FakeWorker {
     this.terminated = true;
   }
 
-  respond(value: unknown, recycle = false): void {
+  send(data: Record<string, unknown>): void {
     const request = this.requests.at(-1);
     if (!request) throw new Error("No request to answer.");
-    this.onmessage?.({ data: { id: request.id, ok: true, value, recycle } } as MessageEvent);
+    this.onmessage?.({ data: { id: request.id, ...data } } as MessageEvent);
+  }
+
+  respond(value: unknown, recycle = false): void {
+    this.send({ type: "result", value, recycle });
   }
 
   fail(message: string, recycle = false): void {
-    const request = this.requests.at(-1);
-    if (!request) throw new Error("No request to answer.");
-    this.onmessage?.({ data: { id: request.id, ok: false, error: { name: "Error", message }, recycle } } as MessageEvent);
+    this.send({ type: "error", error: { name: "Error", message }, recycle });
   }
 }
 
@@ -107,6 +110,59 @@ describe("SolverWorkerClient lifecycle", () => {
     expect(workers).toHaveLength(2);
     workers[1]!.respond("recovered");
     await expect(second).resolves.toBe("recovered");
+    client.dispose();
+  });
+});
+
+describe("SolverWorkerClient protocol v2", () => {
+  it("requests progress only with a callback and reports phases until the result", async () => {
+    const { client, workers } = clientHarness();
+    const worker = workers[0]!;
+    const phases: unknown[] = [];
+    const first = client.request<string>("chance", { pattern: "*p7" }, { onProgress: (event) => phases.push(event) });
+    expect(worker.requests[0]).toMatchObject({ kind: "chance", progress: true });
+    worker.send({ type: "progress", phase: "solver-ready", detail: { clear: 4 } });
+    worker.send({ type: "progress", phase: "enumerate" });
+    worker.respond("done");
+    await expect(first).resolves.toBe("done");
+    expect(phases).toEqual([{ phase: "solver-ready", detail: { clear: 4 } }, { phase: "enumerate", detail: undefined }]);
+
+    const second = client.request<string>("chance", { pattern: "*p7" });
+    expect(worker.requests[1]).not.toHaveProperty("progress");
+    worker.respond("plain");
+    await expect(second).resolves.toBe("plain");
+    client.dispose();
+  });
+
+  it("keeps the request alive when the progress callback throws", async () => {
+    const { client, workers } = clientHarness();
+    const request = client.request<string>("chance", {}, { onProgress: () => { throw new Error("UI failure"); } });
+    workers[0]!.send({ type: "progress", phase: "enumerate" });
+    workers[0]!.respond("done");
+    await expect(request).resolves.toBe("done");
+    client.dispose();
+  });
+
+  it("rejects a non-function progress callback", async () => {
+    const { client } = clientHarness();
+    await expect(client.request("chance", {}, { onProgress: "phase" as unknown as () => void })).rejects.toBeInstanceOf(TypeError);
+    client.dispose();
+  });
+
+  it("restores the error name, code and details", async () => {
+    const { client, workers } = clientHarness();
+    const request = client.request("minimals", {});
+    workers[0]!.send({ type: "error", error: { name: "RangeError", message: "bad budget", code: "E_BUDGET", details: { field: "fastStateBudget" } } });
+    await expect(request).rejects.toMatchObject({ name: "RangeError", message: "bad budget", code: "E_BUDGET", details: { field: "fastStateBudget" } });
+    client.dispose();
+  });
+
+  it("treats an unknown message type as a fatal protocol error", async () => {
+    const { client, workers } = clientHarness();
+    const request = client.request("chance", {});
+    workers[0]!.send({ ok: true, value: "v1" });
+    await expect(request).rejects.toMatchObject({ name: "WorkerProtocolError" });
+    expect(workers[0]!.terminated).toBe(true);
     client.dispose();
   });
 });
