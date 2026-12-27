@@ -73,7 +73,7 @@ describe("standalone solver input planning", () => {
       occupiedCells: 26,
       queue: "LIOZSJT",
       displayMode: "all",
-      targetLines: 5,
+      clear: 5,
     })).toEqual({
       ready: true,
       analysis: {
@@ -114,7 +114,7 @@ describe("standalone solver input planning", () => {
       occupiedCells: 40,
       queue: "OOOOOI",
       displayMode: "all",
-      targetLines: 6,
+      clear: 6,
     })).toEqual({
       ready: true,
       analysis: {

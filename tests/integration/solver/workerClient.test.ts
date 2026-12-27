@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SolverWorkerClient } from "../../../src/solver/worker-client.mjs";
+import { WorkerClient } from "../../../src/solver/worker-client.mjs";
 
 interface WorkerRequestMessage {
   id: number;
@@ -38,9 +38,9 @@ class FakeWorker {
   }
 }
 
-function clientHarness(): { client: SolverWorkerClient; workers: FakeWorker[] } {
+function clientHarness(): { client: WorkerClient; workers: FakeWorker[] } {
   const workers: FakeWorker[] = [];
-  const client = new SolverWorkerClient(() => {
+  const client = new WorkerClient(() => {
     const worker = new FakeWorker();
     workers.push(worker);
     return worker as unknown as Worker;
@@ -48,7 +48,7 @@ function clientHarness(): { client: SolverWorkerClient; workers: FakeWorker[] } 
   return { client, workers };
 }
 
-describe("SolverWorkerClient lifecycle", () => {
+describe("WorkerClient lifecycle", () => {
   it("keeps an idle Worker across cancellation and later requests", async () => {
     const { client, workers } = clientHarness();
     const firstWorker = workers[0]!;
@@ -114,18 +114,18 @@ describe("SolverWorkerClient lifecycle", () => {
   });
 });
 
-describe("SolverWorkerClient protocol v2", () => {
+describe("WorkerClient protocol v2", () => {
   it("requests progress only with a callback and reports phases until the result", async () => {
     const { client, workers } = clientHarness();
     const worker = workers[0]!;
     const phases: unknown[] = [];
     const first = client.request<string>("chance", { pattern: "*p7" }, { onProgress: (event) => phases.push(event) });
     expect(worker.requests[0]).toMatchObject({ kind: "chance", progress: true });
-    worker.send({ type: "progress", phase: "solver-ready", detail: { clear: 4 } });
+    worker.send({ type: "progress", phase: "ready", detail: { clear: 4 } });
     worker.send({ type: "progress", phase: "enumerate" });
     worker.respond("done");
     await expect(first).resolves.toBe("done");
-    expect(phases).toEqual([{ phase: "solver-ready", detail: { clear: 4 } }, { phase: "enumerate", detail: undefined }]);
+    expect(phases).toEqual([{ phase: "ready", detail: { clear: 4 } }, { phase: "enumerate", detail: undefined }]);
 
     const second = client.request<string>("chance", { pattern: "*p7" });
     expect(worker.requests[1]).not.toHaveProperty("progress");

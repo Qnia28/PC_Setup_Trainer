@@ -1,4 +1,4 @@
-import { loadBatchWasm } from "../../vendor/sfinder-wasm/upstream/src/batch-backend.mjs";
+import { loadBatchWasm } from "../../vendor/sfinder-wasm/upstream/src/batch-wasm-backend.mjs";
 import { runBatchWorkerRequest as runUpstreamBatchWorkerRequest } from "../../vendor/sfinder-wasm/upstream/src/batch-worker-runtime.mjs";
 
 export async function runBatchWorkerRequest(request, emitProgress = null) {

@@ -1,17 +1,17 @@
 import { decoder, encoder, Field, type Page } from "tetris-fumen";
-import type { SolverPrimary, SolverSecondary } from "../solver/worker-runtime.mjs";
+import type { QualityMode, SizeSolver } from "../solver/pc-worker-runtime.mjs";
 import {
   COMMAND_FIELD_MAX_HEIGHT,
   COMMAND_FIELD_WIDTH,
   type CommandField,
 } from "./commandCanvas";
+import type { SfinderCommandId } from "./commands";
 
 export { formatCalculationDuration } from "../solver/formatDuration";
 
-export type CommandTargetLines = 2 | 3 | 4 | 5 | 6;
+export type CommandClear = 2 | 3 | 4 | 5 | 6;
 export type CommandLineGroup = "2-4" | "5-6";
-export type PrimaryMode = SolverPrimary;
-export type HumanQualityMode = "Fast" | "True";
+export type CommandQualityMode = Extract<QualityMode, "bounded" | "optimal">;
 export const PER_SAVE_RESULT_ORDER = "TILJOSZ";
 
 export interface PerSavePageGroup {
@@ -37,35 +37,48 @@ export interface SavesOutcomeGroup {
   rows: SavesOutcomeRow[];
 }
 
-export function isAdaptiveMinimalsCommand(commandId: string): boolean {
+export function isMinimalsCommand(commandId: string): boolean {
   return commandId === "minimals" || commandId === "per_save_minimals";
 }
 
-export function defaultHumanQualityMode(commandId: string): HumanQualityMode {
-  return commandId === "per_save_minimals" ? "True" : "Fast";
+export function defaultQualityMode(commandId: string): CommandQualityMode {
+  return commandId === "per_save_minimals" ? "optimal" : "bounded";
 }
 
-export function minimumCoverWorkerOptions(
-  commandId: string,
-  primary: PrimaryMode,
-  quality: HumanQualityMode,
-): { primary?: PrimaryMode; secondary?: SolverSecondary } {
-  if (!isAdaptiveMinimalsCommand(commandId)) return {};
-  return {
-    primary,
-    secondary: quality === "True" ? "quality" : "auto",
-  };
+export interface CommandOptions {
+  wantedSave: string;
+  title: string;
+  sizeSolver: SizeSolver;
+  quality: CommandQualityMode;
+  mirror: boolean;
+  blueGarbage: boolean;
+}
+
+// The solver Workers reject input keys that the command does not take.
+export function commandWorkerOptions(
+  commandId: SfinderCommandId,
+  { wantedSave, title, sizeSolver, quality, mirror, blueGarbage }: CommandOptions,
+): Partial<CommandOptions> & { mode?: "normal" } {
+  switch (commandId) {
+    case "chance": return {};
+    case "saves": return { wantedSave };
+    case "minimals": return { wantedSave, sizeSolver, quality };
+    case "per_save_minimals": return { title, sizeSolver, quality };
+    case "cover": return { mode: "normal", mirror };
+    case "congruent_cover": return { mode: "normal", mirror, blueGarbage };
+    case "congruent": return { blueGarbage };
+  }
 }
 
 export function commandDisplayRows(group: CommandLineGroup): 4 | 6 {
   return group === "2-4" ? 4 : 6;
 }
 
-export function defaultTargetLines(group: CommandLineGroup): 4 | 5 {
+export function defaultClear(group: CommandLineGroup): 4 | 5 {
   return group === "2-4" ? 4 : 5;
 }
 
-export function commandTargetOptions(group: CommandLineGroup): readonly CommandTargetLines[] {
+export function commandClearOptions(group: CommandLineGroup): readonly CommandClear[] {
   return group === "2-4" ? [2, 3, 4] : [5, 6];
 }
 
@@ -215,12 +228,12 @@ export function fieldFromFumen(value: string, displayRows: 4 | 6): CommandField 
     ));
 }
 
-function fieldPage(field: CommandField, targetLines: CommandTargetLines) {
-  if (field.slice(targetLines).some((row) => row.some((cell) => cell !== null))) {
-    throw new Error(`Static field contains blocks above the ${targetLines}L calculation boundary.`);
+function fieldPage(field: CommandField, clear: CommandClear) {
+  if (field.slice(clear).some((row) => row.some((cell) => cell !== null))) {
+    throw new Error(`Static field contains blocks above the ${clear}L calculation boundary.`);
   }
   const fumenField = Field.create();
-  for (let y = 0; y < targetLines; y += 1) {
+  for (let y = 0; y < clear; y += 1) {
     for (let x = 0; x < COMMAND_FIELD_WIDTH; x += 1) {
       const cell = field[y]?.[x];
       if (cell) fumenField.set(x, y, cell);
@@ -232,20 +245,20 @@ function fieldPage(field: CommandField, targetLines: CommandTargetLines) {
 export function normalizeCommandSource(input: {
   fumen: string;
   field: CommandField;
-  targetLines: CommandTargetLines;
+  clear: CommandClear;
   displayRows: 4 | 6;
 }): string {
   const code = extractFumenCode(input.fumen);
-  if (!code) return encoder.encode([fieldPage(input.field, input.targetLines)]);
+  if (!code) return encoder.encode([fieldPage(input.field, input.clear)]);
   const pages = decoder.decode(code);
   if (!pages.length) throw new Error("The Fumen contains no field page.");
   // Preserve operation histories and transient roofs for the engine's history rules.
   if (!pages.some((page) => page.operation)) {
     for (const page of pages) {
-      for (let y = input.targetLines; y <= 22; y += 1) {
+      for (let y = input.clear; y <= 22; y += 1) {
         for (let x = 0; x < COMMAND_FIELD_WIDTH; x += 1) {
           if (page.field.at(x, y) !== "_") {
-            throw new Error(`Static field contains blocks above the ${input.targetLines}L calculation boundary.`);
+            throw new Error(`Static field contains blocks above the ${input.clear}L calculation boundary.`);
           }
         }
       }
@@ -254,9 +267,9 @@ export function normalizeCommandSource(input: {
   return code;
 }
 
-export function occupiedCalculationCells(field: CommandField, targetLines: CommandTargetLines): number {
+export function occupiedCalculationCells(field: CommandField, clear: CommandClear): number {
   let count = 0;
-  for (let y = 0; y < targetLines; y += 1) {
+  for (let y = 0; y < clear; y += 1) {
     for (let x = 0; x < COMMAND_FIELD_WIDTH; x += 1) if (field[y]?.[x]) count += 1;
   }
   return count;

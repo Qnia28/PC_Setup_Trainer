@@ -22,7 +22,7 @@ function filesUnder(dir: string): string[] {
 
 describe("Curated SFinder product boundary", () => {
   it("retains only manifest-bound runtime/legal payload and untouched legacy ignore files", () => {
-    expect(manifest.version).toBe("4.0.0");
+    expect(manifest.version).toBe("4.2.0");
     expect(JSON.parse(readFileSync(path.join(upstream, "package.json"), "utf8")).version).toBe(manifest.version);
     expect(filesUnder("").sort()).toEqual([...manifest.files.map((row) => row.path), ...manifest.retainedLegacy].sort());
     for (const row of manifest.files) {
@@ -37,7 +37,7 @@ describe("Curated SFinder product boundary", () => {
   });
 
   it("closes static modules, asset URLs and known dynamic Node dependencies", () => {
-    const pending = ["src/worker-runtime.mjs", "src/wasm-backend.mjs", "src/batch-backend.mjs", "src/batch-worker-runtime.mjs"];
+    const pending = ["src/pc-worker-runtime.mjs", "src/pc-wasm-backend.mjs", "src/batch-wasm-backend.mjs", "src/batch-worker-runtime.mjs", "src/worker-bridge.mjs"];
     const visited = new Set<string>();
     while (pending.length) {
       const relative = pending.pop()!;
@@ -69,7 +69,7 @@ describe("Curated SFinder product boundary", () => {
         if (relative === "src/vendor/ortools/node/cp-sat.js" && reference === "./cp_sat/worker.js") continue;
         pending.push(path.posix.normalize(path.posix.join(path.posix.dirname(relative), reference)));
       }
-      if (["src/ortools-primary-worker.mjs", "src/secondary-engine-task.mjs"].includes(relative)) {
+      if (["src/cpsat-size.worker.mjs", "src/quality-worker-task.mjs"].includes(relative)) {
         pending.push("src/vendor/ortools/node/cp-sat.js");
       }
       // Node loads its own CP-SAT glue but shares the browser CP-SAT binary.
@@ -78,8 +78,9 @@ describe("Curated SFinder product boundary", () => {
       }
     }
     expect([...visited].sort()).toEqual(manifest.files.filter((row) => row.role === "runtime").map((row) => row.path).sort());
-    for (const module of ["src/ortools-primary-worker.mjs", "src/cpsat-secondary-model.mjs"]) {
+    for (const module of ["src/cpsat-size.worker.mjs", "src/cpsat-quality-model.mjs"]) {
       expect(readFileSync(path.join(upstream, module), "utf8")).toMatch(/executor:\s*['"]direct['"]/);
     }
-  });
+  // Parsing the OR-Tools glue (~20k lines per file) takes several seconds under full-suite load.
+  }, 30_000);
 });

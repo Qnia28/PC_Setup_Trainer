@@ -1,8 +1,8 @@
-export interface BatchWorkerRuntimeRequest {
-  kind: "warmup" | "cover" | "coverpercent" | "congruent" | "congruentcover";
+export interface BatchWorkerRequest {
+  kind: "warmup" | "cover" | "cover-percent" | "congruent" | "congruent-cover";
   input: Record<string, unknown>;
 }
 
 export type WorkerProgressEmitter = (phase: string, detail?: unknown) => void;
 
-export function runBatchWorkerRequest(request: BatchWorkerRuntimeRequest, emitProgress?: WorkerProgressEmitter | null): Promise<unknown>;
+export function runBatchWorkerRequest(request: BatchWorkerRequest, emitProgress?: WorkerProgressEmitter | null): Promise<unknown>;

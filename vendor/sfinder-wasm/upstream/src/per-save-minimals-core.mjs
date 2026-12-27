@@ -1,11 +1,10 @@
-import { WasmPcSolver } from './wasm-backend.mjs';
-import { minimumCoverIdsPacked } from './pc-wasm-min-cover.mjs';
-import { primaryRequest } from './primary-backend.mjs';
+import { WasmPcSolver } from './pc-wasm-backend.mjs';
+import { solveCoverIdsPacked } from './pc-wasm-cover.mjs';
 import {
-  allowsDirectCover, resolveSecondaryPolicy, usesExactSecondary, resolveFastBudgets,
-  buildCoverDiagnostics, shortcutSecondaryDiagnostics,
-} from './cover-policies.mjs';
-import { ThresholdBatch } from './exact-secondary-pool.mjs';
+  allowsSmallCoverShortcut, resolvePipelineOptions, isOptimalQuality,
+  buildCoverDiagnostics, computeMatrixFeatures, createBoundedTelemetry, shortcutOptimalTelemetry,
+} from './cover-policy.mjs';
+import { QualityBatch } from './quality-scheduler.mjs';
 import {
   buildCoverResult,
   canonicalKeyOrder,
@@ -18,9 +17,9 @@ import {
   recordOrderCount,
   transposeCompactCsr,
 } from "./cover-matrix.mjs";
-import { minimumCoverAdaptiveAsync } from "./min-cover-adaptive.mjs";
+import { solveMinimumCoverAsync } from "./cover-pipeline.mjs";
 import { canUsePatternEnumeration, visitCaseSolutions } from "./pc-enumeration-engine.mjs";
-import { TETRIS_DISPLAY_ORDER, pieceFromRustCode, requirePositiveQuality } from "./pc-wasm-abi.mjs";
+import { PIECE_CODE, TETRIS_DISPLAY_ORDER, pieceFromRustCode, requirePositiveQuality } from "./pc-wasm-abi.mjs";
 import {
   PER_SAVE_DISPLAY_ORDER, unusedPieceForSolution, prepareQueuePieceCounts,
   prepareSolutionPieceCounts, unusedPiecePrepared,
@@ -77,16 +76,15 @@ function directSingleQueueResult({ board, cases, direct, displayOrder, coverOpti
       solutions: solution ? [solution] : [],
       coverageCounts: solution ? [1] : [],
       coverage,
-      humanQualityVector: solution ? [playableOrderCount] : [],
+      qualityVector: solution ? [playableOrderCount] : [],
       playableOrderCount,
-      humanQualityExact: true,
+      qualityProven: true,
       diagnostics: buildCoverDiagnostics({
-        backend: "direct",
-        cardinalityBackend: "direct",
-        qualityBackend: "direct-exact",
-        primaryResolved: "direct",
-        ...shortcutSecondaryDiagnostics(coverOptions, success ? 'tiny' : 'empty'),
-      }),
+        qualityOutcome: success ? "direct" : "empty",
+        resolvedQualitySolver: "direct",
+        sizeResolved: "direct",
+        ...shortcutOptimalTelemetry(coverOptions, success ? 'small' : 'empty'),
+      }, coverOptions),
     };
     data.label = perSaveLabel(piece, data);
     results[piece] = data;
@@ -129,7 +127,7 @@ function collectPerSaveData({ board, cases, solver, useHold, displayOrder }) {
 }
 
 function finishPieceResult(args) {
-  const job = args.minimal?.secondaryPending;
+  const job = args.minimal?.qualityPending;
   if (job) {
     const pending = job.then(minimal => finishPieceResultNow({ ...args, minimal }));
     pending.catch(() => {});
@@ -140,7 +138,7 @@ function finishPieceResult(args) {
 
 function finishPieceResultNow({
   piece, coverage, successOverride = null, coverageCountForKey = null,
-  pcSuccess, total, minimal, byKey, primaryRequested = "auto",
+  pcSuccess, total, minimal, byKey, coverOptions,
 }) {
   const success = successOverride ?? coverage.size;
   const saveRate = pcSuccess === 0 ? null : success / pcSuccess;
@@ -149,14 +147,14 @@ function finishPieceResultNow({
   let keys = [];
   let solutions = [];
   let coverageCounts = [];
-  let humanQualityVector = [];
+  let qualityVector = [];
   if (minimal && Number.isFinite(minimal.count) && minimal.keys.length) {
     minimalCount = minimal.count;
     const ordered = orderMinimalKeysByCoverage(minimal.keys, coverage, coverageCountForKey);
     keys = ordered.keys;
     coverageCounts = ordered.coverageCounts;
-    solutions = keys.map((key) => byKey.get(key));
-    humanQualityVector = minimal.qualityVector ?? [];
+    solutions = keys.map((key) => ({ ...byKey.get(key), saved: PIECE_CODE[piece] }));
+    qualityVector = minimal.qualityVector ?? [];
   }
   const data = {
     piece,
@@ -170,27 +168,24 @@ function finishPieceResultNow({
     solutions,
     coverageCounts,
     coverage: coverage ?? new Map(),
-    humanQualityVector,
+    qualityVector,
     playableOrderCount: total === 1 && solutions.length
-      ? requirePositiveQuality(humanQualityVector[0], {
+      ? requirePositiveQuality(qualityVector[0], {
         key: keys[0] ?? null,
         label: "playableOrderCount",
       })
       : null,
-    humanQualityExact: minimal?.qualityExact ?? true,
-    diagnostics: buildCoverDiagnostics(minimal, {
-      defaultBackend: success > 0 ? "rust" : null,
-      primaryRequested,
-    }),
+    qualityProven: minimal?.qualityProven ?? true,
+    diagnostics: buildCoverDiagnostics(minimal, coverOptions),
   };
   data.label = perSaveLabel(piece, data);
   return data;
 }
 
 function maybeDirect({ board, cases, solver, useHold, displayOrder, coverOptions }) {
-  if (cases.length !== 1 || typeof solver.perSaveBest !== "function") return null;
+  if (cases.length !== 1) return null;
   const direct = solver.perSaveBest(board, cases[0].queue, useHold);
-  return Array.isArray(direct) ? directSingleQueueResult({ board, cases, direct, displayOrder, coverOptions }) : null;
+  return directSingleQueueResult({ board, cases, direct, displayOrder, coverOptions });
 }
 
 async function compactPerSaveResults({ board, cases, useHold, displayOrder, includeCoverage, coverOptions, directAllowed }) {
@@ -282,9 +277,9 @@ async function compactPerSaveResults({ board, cases, useHold, displayOrder, incl
 
   const results = {};
 
-  const { tinyExactMaxCandidates = 48 } = coverOptions;
-  const tinyLimit = directAllowed ? Math.max(0, Math.floor(Number(tinyExactMaxCandidates) || 0)) : 0;
-  const usePacked = solver instanceof WasmPcSolver && solver.minimumCoverIds === WasmPcSolver.prototype.minimumCoverIds;
+  const { smallExactMaxCandidates = 48 } = coverOptions;
+  const smallLimit = directAllowed ? Math.max(0, Math.floor(Number(smallExactMaxCandidates) || 0)) : 0;
+  const usePacked = solver instanceof WasmPcSolver && solver.solveCoverIds === WasmPcSolver.prototype.solveCoverIds;
   for (let g = 0; g < groupCount; g += 1) {
     const piece = displayOrder[g];
     const csr = groupCsr[g];
@@ -294,23 +289,28 @@ async function compactPerSaveResults({ board, cases, useHold, displayOrder, incl
 
     if (csr) {
       view = createNumericCoverageFromCsr({ ...csr, maxQuality: groupMaxQuality[g] });
-      if (tinyLimit > 0 && csr.keys.length <= tinyLimit) {
-        coverOptions.emitProgress?.('primary');
-        const start = coverOptions.secondaryDiagnostics && performance.now();
+      if (smallLimit > 0 && csr.keys.length <= smallLimit) {
+        coverOptions.emitProgress?.('cover-size');
+        const trace = isOptimalQuality(coverOptions.quality) ? null : createBoundedTelemetry(coverOptions.telemetry, coverOptions.quality);
+        const start = coverOptions.telemetry && performance.now();
         const exact = usePacked
-          ? minimumCoverIdsPacked(solver, numericPacked(view.prepared), csr.keys.length)
-          : solver.minimumCoverIds(view.prepared.cases, csr.keys.length);
-        if (exact && Number.isFinite(exact.count)) minimal = buildCoverResult({
-          count: exact.count, keys: exact.selectedIds.map(id => csr.keys[id]),
-          qualityVector: exact.qualityVector, searchedStates: exact.searchedStates ?? 0,
-        }, {
-          backend: 'rust', cardinalityBackend: 'rust-integrated', qualityBackend: 'rust-exact',
-          primaryRequested: coverOptions.primary, primaryResolved: 'rust',
-          ...shortcutSecondaryDiagnostics(coverOptions, 'tiny', start ? performance.now() - start : 0),
-        });
+          ? solveCoverIdsPacked(solver, numericPacked(view.prepared), csr.keys.length)
+          : solver.solveCoverIds(view.prepared.cases, csr.keys.length);
+        if (exact && Number.isFinite(exact.count)) {
+          const result = { count: exact.count, keys: exact.selectedIds.map(id => csr.keys[id]),
+            qualityVector: exact.qualityVector, searchedStates: exact.searchedStates ?? 0 };
+          trace?.end('small', start, result);
+          if (trace?.data.telemetryMode === 'trace') trace.data.matrix = computeMatrixFeatures(view.prepared, result.count);
+          minimal = buildCoverResult(result, {
+            qualityOutcome: 'small-exact', resolvedQualitySolver: 'rust-combined',
+            sizeRequested: coverOptions.sizeSolver, sizeResolved: 'rust',
+            ...(trace ? { telemetry: trace.finish('small-exact') }
+              : shortcutOptimalTelemetry(coverOptions, 'small', start ? performance.now() - start : 0, view.prepared, result.count)),
+          });
+        }
       }
       if (!minimal) {
-        minimal = await minimumCoverAdaptiveAsync(view.coverage, {
+        minimal = await solveMinimumCoverAsync(view.coverage, {
           ...coverOptions, qualityFor: makeOrderCountQuality(view.qualityIndex),
           transferThresholdMatrix: !includeCoverage,
         });
@@ -325,9 +325,9 @@ async function compactPerSaveResults({ board, cases, useHold, displayOrder, incl
       coverageCountForKey: view ? view.coverageCount : () => 0,
       pcSuccess,
       total: caseTotal,
-      minimal: minimal ?? (coverOptions.secondaryDiagnostics && shortcutSecondaryDiagnostics(coverOptions, 'empty')),
+      minimal: minimal ?? (coverOptions.telemetry && shortcutOptimalTelemetry(coverOptions, 'empty')),
       byKey: geometry.byKey,
-      primaryRequested: coverOptions.primary,
+      coverOptions,
     });
   }
   return {
@@ -336,7 +336,7 @@ async function compactPerSaveResults({ board, cases, useHold, displayOrder, incl
     total: caseTotal,
     pcSuccess,
     pcRate: caseTotal ? pcSuccess / caseTotal : null,
-    results: await resolvePieceResults(results, coverOptions.thresholdBatch),
+    results: await resolvePieceResults(results, coverOptions.qualityBatch),
   };
 }
 
@@ -346,29 +346,26 @@ export async function calculatePerSaveMinimalsFromBoardAsync({
   solver,
   useHold = true,
   displayOrder = PER_SAVE_DISPLAY_ORDER,
-  secondary = 'quality',
   includeCoverage = true,
-  secondaryWorkers = 'auto',
-  fastBudgets, fastStateBudget, fastPolicy, fastPreviewBudget, fastGraceBudget,
+  qualityWorkers = 'auto',
   ...options
 }) {
   options.signal?.throwIfAborted();
-  if (secondaryWorkers !== 'auto' && (!Number.isInteger(secondaryWorkers) || secondaryWorkers < 0 || secondaryWorkers > 4)) {
-    throw new RangeError('secondaryWorkers must be auto or an integer in 0..4');
+  if (qualityWorkers !== 'auto' && (!Number.isInteger(qualityWorkers) || qualityWorkers < 0 || qualityWorkers > 4)) {
+    throw new RangeError('qualityWorkers must be auto or an integer in 0..4');
   }
-  if (options.filterWorkers !== undefined) throw new Error('filterWorkers was removed in 4.0');
-  if (!fastBudgets) secondary = resolveSecondaryPolicy(secondary, { allowRustEngine: true });
-  const coverOptions = { ...options, solver, secondary, primary: primaryRequest(options),
-    fastBudgets: fastBudgets ?? resolveFastBudgets({ fastStateBudget, fastPolicy, fastPreviewBudget, fastGraceBudget }) };
-  if (secondaryWorkers !== 0 && solver instanceof WasmPcSolver && usesExactSecondary(secondary)) {
-    coverOptions.thresholdBatch = new ThresholdBatch(secondaryWorkers, options.signal);
+  const normalized = resolvePipelineOptions(options);
+  if (normalized.sizeTimeLimitMs !== undefined) throw new RangeError('sizeTimeLimitMs is only supported by minimals');
+  const coverOptions = { ...options, ...normalized, solver };
+  if (qualityWorkers !== 0 && solver instanceof WasmPcSolver && isOptimalQuality(coverOptions.quality)) {
+    coverOptions.qualityBatch = new QualityBatch(qualityWorkers, options.signal);
   }
   const cases = normalizeCases(queues);
-  const directAllowed = coverOptions.primary === 'auto' && allowsDirectCover(secondary);
+  const directAllowed = coverOptions.sizeSolver === 'auto' && allowsSmallCoverShortcut(coverOptions.quality, coverOptions.qualitySolver);
   const direct = directAllowed ? maybeDirect({ board, cases, solver, useHold, displayOrder, coverOptions }) : null;
   if (direct) return direct;
 
-  if (typeof solver?.minimumCoverIds === "function" && canUsePatternEnumeration({ cases, solver })) {
+  if (typeof solver?.solveCoverIds === "function" && canUsePatternEnumeration({ cases, solver })) {
     const compact = await compactPerSaveResults({ board, cases, useHold, displayOrder, includeCoverage, coverOptions, directAllowed });
     if (compact) return compact;
   }
@@ -378,8 +375,8 @@ export async function calculatePerSaveMinimalsFromBoardAsync({
   for (const piece of displayOrder) {
     const coverage = collected.coverageByPiece.get(piece);
     const minimal = coverage.size > 0
-      ? await minimumCoverAdaptiveAsync(coverage, { ...coverOptions, qualityFor: collected.qualityFor })
-      : coverOptions.secondaryDiagnostics && shortcutSecondaryDiagnostics(coverOptions, 'empty');
+      ? await solveMinimumCoverAsync(coverage, { ...coverOptions, qualityFor: collected.qualityFor })
+      : coverOptions.telemetry && shortcutOptimalTelemetry(coverOptions, 'empty');
     results[piece] = finishPieceResult({
       piece,
       coverage,
@@ -387,7 +384,7 @@ export async function calculatePerSaveMinimalsFromBoardAsync({
       total: cases.length,
       minimal,
       byKey: collected.byKey,
-      primaryRequested: coverOptions.primary,
+      coverOptions,
     });
   }
   return {
@@ -396,7 +393,7 @@ export async function calculatePerSaveMinimalsFromBoardAsync({
     total: cases.length,
     pcSuccess: collected.pcSuccess,
     pcRate: cases.length === 0 ? null : collected.pcSuccess / cases.length,
-    results: await resolvePieceResults(results, coverOptions.thresholdBatch),
+    results: await resolvePieceResults(results, coverOptions.qualityBatch),
   };
 }
 

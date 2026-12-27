@@ -1,7 +1,7 @@
 import { decoder, encoder, Field } from "tetris-fumen";
 import { BOARD_WIDTH, PIECES, type Board, type Cycle, type Piece } from "../engine/types";
 import type { SetupVariant, TargetPlacement } from "../setups/schema";
-import { SolverWorkerClient, viteWorkerFactory } from "./workerClient";
+import { createPcWorkerClient, type WorkerClient } from "./pcWorkerClient";
 
 export const LIVE_SOLVE_SAVE_ORDER = [..."TILJOSZ"] as Piece[];
 const PORT_PAGE_ORDER = [..."TILJSZO"] as Piece[];
@@ -80,16 +80,16 @@ export function prepareLiveSolveRequest(context: LiveSolveRequestContext): LiveS
   if (context.piecesLockedSinceLastPc < 3) {
     return { ready: false, reason: "Place at least 3 pieces before calculating a solve." };
   }
-  const targetLines = 4 - context.linesSinceLastPc;
-  if (targetLines < 2 || targetLines > 4) {
+  const clear = 4 - context.linesSinceLastPc;
+  if (clear < 2 || clear > 4) {
     return { ready: false, reason: "The integrated solver supports 2–4 remaining lines." };
   }
-  if (context.board.slice(targetLines).some((row) => row.some((cell) => cell !== null))) {
-    return { ready: false, reason: `The current stack exceeds the ${targetLines}-line target.` };
+  if (context.board.slice(clear).some((row) => row.some((cell) => cell !== null))) {
+    return { ready: false, reason: `The current stack exceeds the ${clear}-line target.` };
   }
-  const occupiedCells = context.board.slice(0, targetLines)
+  const occupiedCells = context.board.slice(0, clear)
     .reduce((count, row) => count + row.filter((cell) => cell !== null).length, 0);
-  const remainingCells = targetLines * BOARD_WIDTH - occupiedCells;
+  const remainingCells = clear * BOARD_WIDTH - occupiedCells;
   if (remainingCells <= 0 || remainingCells % 4 !== 0) {
     return { ready: false, reason: "The current post-clear board is not compatible with a PC target." };
   }
@@ -107,7 +107,7 @@ export function prepareLiveSolveRequest(context: LiveSolveRequestContext): LiveS
       input: {
         sourceFumen: encodeCurrentBoard(context.board),
         pattern: queue.slice(0, queueLength).join(""),
-        clear: targetLines as 2 | 3 | 4,
+        clear: clear as 2 | 3 | 4,
         useHold: true,
       },
     },
@@ -176,10 +176,10 @@ export function solveOneOptions(result: SolveOneResult, cycle: Cycle): LiveSolve
 }
 
 export class LiveSolverClient {
-  private client: SolverWorkerClient | null = null;
+  private client: WorkerClient | null = null;
 
-  private ensureClient(): SolverWorkerClient {
-    this.client ??= new SolverWorkerClient(viteWorkerFactory);
+  private ensureClient(): WorkerClient {
+    this.client ??= createPcWorkerClient();
     return this.client;
   }
 

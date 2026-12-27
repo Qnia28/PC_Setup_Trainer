@@ -17,7 +17,8 @@ SFinder 분석 페이지는 2줄부터 6줄까지 지원합니다. 별도의 PC 
 - `5-6L Mode`: 5줄 또는 6줄
 - 이 두 모드 그룹은 분석 페이지에서 사용합니다. PC Solver에는 별도의 4L, 5L, 6L 버튼이 있습니다.
 - 선택한 목표 높이보다 위에 블록이 있으면 계산할 수 없습니다.
-- Chance / Saves / Minimals / Per-save minimals는 일반적으로 첫 번째 Fumen 페이지를 분석합니다.
+- Chance / Saves / Minimals / Per-save minimals는 첫 번째 Fumen 페이지를 분석하며, 그 페이지에 놓인 미노도 포함합니다.
+- 이 네 도구에서는 `Lines` 높이까지의 빈칸 수가 양의 4의 배수여야 하고, 각 큐에는 빈칸 4개당 미노가 하나 이상 있어야 합니다.
 
 ### Queue
 SFinder 스타일의 큐 패턴을 사용할 수 있습니다.
@@ -41,15 +42,15 @@ bag 표현식 뒤에는 중괄호로 순서 조건을 붙일 수 있습니다. `
 의도적으로 Hold를 사용하지 않는 경우가 아니라면 켜 두는 것을 권장합니다.
 
 ### Advanced 옵션
-Minimals와 Per-save minimals에서 `Advanced`를 열면 Primary와 Quality를 선택할 수 있습니다. 패널을 닫아도 선택은 유지됩니다.
+Minimals와 Per-save minimals에서 `Advanced`를 열면 Size solver와 Quality를 선택할 수 있습니다. 패널을 닫아도 선택은 유지됩니다.
 
-- `Primary: Auto` (기본값)는 축소된 행렬이 작으면 Rust, 크면 ORTools를 사용합니다. 브라우저가 ORTools를 지원하지 않으면 큰 행렬에는 HiGHS를 사용합니다.
-- `Primary: Rust / ORTools / HiGHS`는 최소 해법 개수를 증명할 백엔드를 직접 선택합니다. 커널 단순화만으로 최소 개수가 증명되면 백엔드를 호출하지 않을 수 있습니다.
-- ORTools는 솔버 worker 2개를 사용하며 JSPI, SharedArrayBuffer와 cross-origin isolation이 필요합니다. 미지원 환경에서 ORTools를 직접 선택하면 오류가 표시됩니다. Auto의 전환은 환경 미지원에만 적용되며, 로딩·계산 오류는 그대로 표시됩니다.
-- `Quality: Fast`는 secondary `auto` 정책을 사용합니다. 최소 해법 개수는 항상 정확하며, 품질 최적화에는 행렬 크기에 따른 제한된 예산을 사용합니다. Primary에 따라 같은 최소 개수의 다른 해법 집합이 선택될 수 있습니다.
-- `Quality: Exact`는 secondary `quality`로 품질 최적값을 증명합니다. 최적값이 같은 집합이 여러 개면 그중 하나가 선택됩니다. 더 오래 걸릴 수 있으며 고정 완료 시간 제한은 없습니다. 입력을 변경하거나 페이지를 떠나면 계산이 취소됩니다.
+- `Size solver: Auto` (기본값)는 Rust로 먼저 풀고, 증명이 오래 걸릴 것 같으면 같은 문제를 CP-SAT에 넘깁니다. 브라우저가 CP-SAT을 지원하지 않으면 대신 HiGHS를 사용합니다.
+- `Size solver: Rust / CP-SAT / HiGHS`는 최소 해법 개수를 증명할 솔버를 직접 선택합니다. 커널 단순화만으로 최소 개수가 증명되면 백엔드를 호출하지 않을 수 있습니다. `Rust`는 다른 솔버로 넘기지 않으므로 어려운 문제에서는 훨씬 오래 걸릴 수 있습니다.
+- CP-SAT(Google OR-Tools)은 솔버 worker 2개를 사용하며 JSPI, SharedArrayBuffer와 cross-origin isolation이 필요합니다. 미지원 환경에서 CP-SAT을 직접 선택하면 오류가 표시됩니다. Auto의 전환은 환경 미지원에만 적용되며, 로딩·계산 오류는 그대로 표시됩니다.
+- `Quality: Bounded`에서도 최소 해법 개수는 항상 정확하며, 품질 최적화에는 행렬 크기에 따른 제한된 예산을 사용합니다. Size solver에 따라 같은 최소 개수의 다른 해법 집합이 선택될 수 있습니다.
+- `Quality: Optimal`은 품질 최적값을 증명합니다. 최적값이 같은 집합이 여러 개면 그중 하나가 선택됩니다. 시간 제한이 없으며, 매우 큰 패턴에서는 15분 넘게 걸릴 수 있습니다. 입력을 변경하거나 페이지를 떠나면 계산이 취소됩니다.
 
-ORTools와 HiGHS는 필요할 때만 다운로드합니다. ORTools는 각 증명 후 전용 Worker와 스레드를 해제하고, QniaPC는 HiGHS 사용 후에도 솔버 Worker를 회수합니다.
+CP-SAT과 HiGHS는 필요할 때만 다운로드합니다. CP-SAT은 각 증명 후 전용 Worker와 스레드를 해제하고, QniaPC는 HiGHS 사용 후에도 솔버 Worker를 회수합니다.
 
 ---
 
@@ -151,10 +152,9 @@ TT#T>X
 - Queue
 - Lines
 - 선택 사항: `Saves`
-- 선택 사항: Result title
 - Use hold
-- Primary: Auto / Rust / ORTools / HiGHS
-- Quality: Fast / Exact
+- Size solver: Auto / Rust / CP-SAT / HiGHS
+- Quality: Bounded / Optimal
 
 모든 PC 해법을 대상으로 Minimals를 찾으려면 `Saves`를 비워 두십시오.
 
@@ -185,7 +185,7 @@ Save 조건을 사용하려면 마지막 bag의 미노를 식별할 수 있도�
 Minimals는 단순히 개별 커버 수가 가장 높은 해법을 고르는 기능이 아닙니다.
 먼저 **성공한 모든 케이스를 커버하는 해법 집합의 크기를 전역적으로 최소화**한 뒤, 선택된 해법을 보기 쉽게 커버 수가 높은 순서로 정렬합니다.
 
-두 Quality 모드 모두 선택되는 해법 개수는 정확합니다. `Fast`와 `Exact`의 차이는 같은 최소 개수의 집합 중 어느 것을 선택할지에 대한 2차 품질 최적화뿐입니다. Minimals의 기본값은 `Quality: Fast`입니다.
+두 Quality 모드 모두 선택되는 해법 개수는 정확합니다. `Bounded`와 `Optimal`의 차이는 같은 최소 개수의 집합 중 어느 것을 선택할지에 대한 품질 최적화뿐입니다. Minimals의 기본값은 `Quality: Bounded`입니다.
 
 Saves와 마찬가지로 Save 조건을 적용할 때는 마지막 bag 정보를 제공하는 패턴을 사용하십시오.
 
@@ -202,8 +202,8 @@ Saves와 마찬가지로 Save 조건을 적용할 때는 마지막 bag 정보를
 - Lines
 - 선택 사항: Result title
 - Use hold
-- Primary: Auto / Rust / ORTools / HiGHS
-- Quality: Fast / Exact
+- Size solver: Auto / Rust / CP-SAT / HiGHS
+- Quality: Bounded / Optimal
 
 현재 필드에서 PC에 `P`개의 미노가 필요하다면 모든 입력 큐는 정확히 **P+1개**여야 합니다.
 
@@ -226,7 +226,7 @@ Saves와 마찬가지로 Save 조건을 적용할 때는 마지막 bag 정보를
 ### 패턴 입력
 큐 패턴 행렬을 입력하면, 각 Save 미노별로 **정확한 minimal cover 집합**을 계산합니다.
 
-Per-save minimals의 기본값은 `Quality: Exact`입니다. 작은 행렬에서는 생산 엔진 내부의 exact shortcut을 사용할 수 있으며, 이는 의도된 동작이고 공개 legacy Minimals 경로로 전환되는 것이 아닙니다.
+Per-save minimals의 기본값은 `Quality: Optimal`입니다. 작은 행렬에서는 엔진 내부의 exact shortcut을 사용할 수 있으며, 이는 의도된 동작입니다.
 
 ### 결과
 Save T / I / L / J / O / S / Z별로 다음 항목을 표시합니다.

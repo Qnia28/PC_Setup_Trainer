@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { decoder, encoder, Field } from "tetris-fumen";
 import { formatCalculationDuration } from "../solver/formatDuration";
-import { SolverWorkerClient, viteWorkerFactory } from "../solver/workerClient";
+import { createPcWorkerClient, type WorkerClient } from "../solver/pcWorkerClient";
 import {
   drawEditableField,
   drawSolutionPage,
@@ -133,7 +133,7 @@ export function SolverApp() {
   const [view, setView] = useState<SolverView>({ status: "idle" });
   const [finishedDurationMs, setFinishedDurationMs] = useState<number | null>(null);
   const fieldCanvas = useRef<HTMLCanvasElement>(null);
-  const solver = useRef<SolverWorkerClient | null>(null);
+  const solver = useRef<WorkerClient | null>(null);
   const calculationAbort = useRef<AbortController | null>(null);
   const generation = useRef(0);
   const drawing = useRef(false);
@@ -152,7 +152,7 @@ export function SolverApp() {
       occupiedCells: calculationOccupiedCells,
       queue,
       displayMode,
-      targetLines: lineMode,
+      clear: lineMode,
     });
   }, [calculationOccupiedCells, displayMode, lineMode, parsedFumen, queue]);
 
@@ -170,7 +170,7 @@ export function SolverApp() {
   }, [displayMode, calculationField, fumenInput, lineMode, queue]);
 
   useEffect(() => {
-    const client = new SolverWorkerClient(viteWorkerFactory);
+    const client = createPcWorkerClient();
     solver.current = client;
     return () => {
       calculationAbort.current?.abort();

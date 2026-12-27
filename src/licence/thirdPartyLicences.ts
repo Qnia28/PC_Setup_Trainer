@@ -122,7 +122,7 @@ export const SFINDER_ACKNOWLEDGEMENTS: readonly Acknowledgement[] = [
     name: "OR-Tools / or-tools-wasm",
     sourceUrl: "https://github.com/Axelwickm/or-tools-wasm",
     credit: "Google OR-Tools team and or-tools-wasm contributors",
-    summary: "The CP-SAT solver and its WebAssembly port prove the exact minimum number of solutions for large reduced cover matrices using two solver workers. Secondary quality optimization uses Rust and, under the selected policy, a CP-SAT helper to prove quality and stable-ID tie-breaks among minimum-size sets.",
+    summary: "The CP-SAT solver and its WebAssembly port prove the exact minimum number of solutions for large reduced cover matrices using two solver workers. Optimal quality proofs use Rust and, when needed, a CP-SAT helper to prove placement quality among minimum-size sets.",
   },
   {
     name: "solution-finder (SFinder)",

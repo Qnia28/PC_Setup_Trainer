@@ -28,7 +28,7 @@ describe("QniaPC Workers speak protocol v2", () => {
     const messages = await exchange("pc.worker.mjs", {
       id: 1, kind: "chance", progress: true, input: { sourceFumen: EMPTY_TWO_LINES, pattern: "OOOOO", clear: 2 },
     });
-    expect(messages).toContainEqual({ id: 1, type: "progress", phase: "solver-ready", detail: { clear: 2 } });
+    expect(messages).toContainEqual({ id: 1, type: "progress", phase: "ready", detail: { clear: 2 } });
     expect(messages.at(-1)).toMatchObject({ id: 1, type: "result", value: { total: 1, success: 1 }, recycle: false });
   });
 

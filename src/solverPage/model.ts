@@ -18,19 +18,19 @@ export function prepareStandaloneSolve(input: {
   occupiedCells: number;
   queue: string;
   displayMode: StandaloneSolveDisplayMode;
-  targetLines?: 2 | 3 | 4 | 5 | 6;
+  clear?: 2 | 3 | 4 | 5 | 6;
 }): StandaloneSolvePreparation {
-  const { occupiedCells, queue, displayMode, targetLines = 4 } = input;
+  const { occupiedCells, queue, displayMode, clear = 4 } = input;
   if (/[^TILJOSZ]/.test(queue)) {
     return { ready: false, reason: "Queue contains invalid characters. Use only T, I, L, J, O, S, and Z." };
   }
-  const targetCells = targetLines * 10;
+  const targetCells = clear * 10;
   if (occupiedCells < 0 || occupiedCells > targetCells) {
-    return { ready: false, reason: `The field exceeds the ${targetLines}-line solver format.` };
+    return { ready: false, reason: `The field exceeds the ${clear}-line solver format.` };
   }
   const remainingCells = targetCells - occupiedCells;
   if (remainingCells <= 0 || remainingCells % 4 !== 0) {
-    return { ready: false, reason: `The field cannot complete the ${targetLines}-line Perfect Clear target.` };
+    return { ready: false, reason: `The field cannot complete the ${clear}-line Perfect Clear target.` };
   }
   const piecesNeeded = remainingCells / 4;
   if (queue.length < piecesNeeded) {

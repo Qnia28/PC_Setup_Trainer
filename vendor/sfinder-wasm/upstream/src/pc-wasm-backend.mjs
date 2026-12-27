@@ -1,7 +1,7 @@
 import { retryableLoader } from "./promise-utils.mjs";
 import { wasmU32, bytesFor } from "./pc-wasm-abi.mjs";
 import { enumerationMethods } from "./pc-wasm-enumeration.mjs";
-import { minCoverMethods } from "./pc-wasm-min-cover.mjs";
+import { coverMethods } from "./pc-wasm-cover.mjs";
 
 export const loadWasmModule = retryableLoader(async () => {
   const wasm = await bytesFor(new URL("../wasm/pc_wasm.wasm", import.meta.url));
@@ -14,13 +14,18 @@ const loadWasmExports = retryableLoader(async () => {
   return instance.exports;
 });
 
+const loadLegalPackBytes = retryableLoader(() =>
+  bytesFor(new URL("../wasm/legal_boards_4.lgb", import.meta.url)));
+
 export const loadWasmAssets = retryableLoader(async () => {
-  const [exports, legal] = await Promise.all([
-    loadWasmExports(),
-    bytesFor(new URL("../wasm/legal_boards_4.lgb", import.meta.url)),
-  ]);
+  const [exports, legal] = await Promise.all([loadWasmExports(), loadLegalPackBytes()]);
   return { exports, legal };
 });
+
+export function resetPcWasmInstance() {
+  loadWasmExports.reset();
+  loadWasmAssets.reset();
+}
 
 // Reuse only the small stage-8/9/10 portion of an existing legal asset in tall
 // solvers. The returned pack follows the original LGB format and validation.
@@ -62,7 +67,7 @@ export class WasmPcSolver {
       try {
         this.loadLegal(height > 4 ? tailLegalPack(legalBytes) : legalBytes);
       } catch (error) {
-        this.close();
+        if (!(error instanceof WebAssembly.RuntimeError)) this.close();
         throw error;
       }
     }
@@ -82,29 +87,29 @@ export class WasmPcSolver {
 
   // The tables stay valid in this solver after the donor is closed.
   shareLegalFrom(donor) {
-    if (!this.ptr || !donor?.ptr || this.e !== donor.e || !this.e.solver_share_legal
+    if (!this.ptr || !donor?.ptr || this.e !== donor.e
       || !this.e.solver_share_legal(this.ptr, donor.ptr)) {
       throw new Error("failed to share legal tables");
     }
   }
 
   legalCount(stage) { return wasmU32(this.e.solver_legal_count(this.ptr, stage)); }
-  legalPackVersion() { return wasmU32(this.e.solver_legal_pack_version?.(this.ptr) ?? 0); }
-  legalMemoryBytes() { return wasmU32(this.e.solver_legal_memory_bytes?.(this.ptr) ?? 0); }
-  stage8OracleEntries() { return wasmU32(this.e.solver_stage8_oracle_entries?.(this.ptr) ?? 0); }
-  stage9OracleEntries() { return wasmU32(this.e.solver_stage9_oracle_entries?.(this.ptr) ?? 0); }
+  legalPackVersion() { return wasmU32(this.e.solver_legal_pack_version(this.ptr)); }
+  legalMemoryBytes() { return wasmU32(this.e.solver_legal_memory_bytes(this.ptr)); }
+  stage8OracleEntries() { return wasmU32(this.e.solver_stage8_oracle_entries(this.ptr)); }
+  stage9OracleEntries() { return wasmU32(this.e.solver_stage9_oracle_entries(this.ptr)); }
 
   stats() {
     return {
       nodes: Number(this.e.solver_nodes(this.ptr)),
-      reconstructionVisits: Number(this.e.solver_reconstruction_stat?.(this.ptr, 0) ?? 0),
-      reconstructionSkipped: Number(this.e.solver_reconstruction_stat?.(this.ptr, 1) ?? 0),
+      reconstructionVisits: Number(this.e.solver_reconstruction_stat(this.ptr, 0)),
+      reconstructionSkipped: Number(this.e.solver_reconstruction_stat(this.ptr, 1)),
       cacheHits: Number(this.e.solver_cache_hits(this.ptr)),
       cacheMisses: Number(this.e.solver_cache_misses(this.ptr)),
       legalRejects: Number(this.e.solver_legal_rejects(this.ptr)),
-      cacheEntries: wasmU32(this.e.solver_cache_entries?.(this.ptr) ?? 0),
-      cacheEstimatedBytes: wasmU32(this.e.solver_cache_estimated_bytes?.(this.ptr) ?? 0),
-      cacheEvictions: Number(this.e.solver_cache_evictions?.(this.ptr) ?? 0n),
+      cacheEntries: wasmU32(this.e.solver_cache_entries(this.ptr)),
+      cacheEstimatedBytes: wasmU32(this.e.solver_cache_estimated_bytes(this.ptr)),
+      cacheEvictions: Number(this.e.solver_cache_evictions(this.ptr)),
     };
   }
 
@@ -116,25 +121,23 @@ export class WasmPcSolver {
   }
 
   withProbabilitySession(callback) {
-    if (!this.e.solver_probability_session) return callback();
     this.e.solver_probability_session(this.ptr, 1);
     try { return callback(); } finally { this.e.solver_probability_session(this.ptr, 0); }
   }
 
   probabilityStats() {
-    const read = kind => Number(this.e.solver_probability_stat?.(this.ptr, kind) ?? 0);
+    const read = kind => Number(this.e.solver_probability_stat(this.ptr, kind));
     return { geometryPaths: read(0), languageNodes: read(1), budgetFallback: read(2) !== 0, requestDagHits: read(3), requestDagBytes: read(4) };
   }
   setPlacementCacheBudget(bytes) {
     if (!Number.isInteger(bytes) || bytes < 1024 || bytes > 256 * 1024 * 1024) {
       throw new Error("placement cache budget must be an integer from 1024 to 268435456 bytes");
     }
-    if (!this.e.solver_set_cache_budget) throw new Error("WASM does not support placement cache budgets");
     this.e.solver_set_cache_budget(this.ptr, bytes);
   }
 }
 
-Object.assign(WasmPcSolver.prototype, enumerationMethods, minCoverMethods);
+Object.assign(WasmPcSolver.prototype, enumerationMethods, coverMethods);
 
 // Only tall solvers take a donor: they never read stage 7, while a 4-line
 // solver given a tail-only donor would silently lose its stage-7 table.
@@ -145,7 +148,7 @@ export async function createWasmSolver(height = 4, { legal = true, legalDonor = 
     try {
       solver.shareLegalFrom(legalDonor);
     } catch (error) {
-      solver.close();
+      if (!(error instanceof WebAssembly.RuntimeError)) solver.close();
       throw error;
     }
     return solver;
@@ -155,6 +158,6 @@ export async function createWasmSolver(height = 4, { legal = true, legalDonor = 
 }
 
 // Matrix-only min-cover workers do not touch board height or legal tables.
-export function createMinCoverWasmSolver(exports) {
+export function createCoverWasmSolver(exports) {
   return new WasmPcSolver(exports, 4);
 }

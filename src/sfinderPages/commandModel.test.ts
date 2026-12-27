@@ -3,15 +3,15 @@ import { decoder, encoder, Field } from "tetris-fumen";
 import { createEmptyCommandField } from "./commandCanvas";
 import {
   commandDisplayRows,
-  commandTargetOptions,
-  defaultHumanQualityMode,
-  defaultTargetLines,
+  commandClearOptions,
+  commandWorkerOptions,
+  defaultQualityMode,
+  defaultClear,
   formatCalculationDuration,
   formatRatioPercentage,
   formatOutcomePercentage,
   groupPerSavePages,
   fieldFromFumen,
-  minimumCoverWorkerOptions,
   normalizeCommandSource,
   normalizeSfinderQueuePattern,
   occupiedCalculationCells,
@@ -19,31 +19,31 @@ import {
 } from "./commandModel";
 
 describe("sfinder command line groups", () => {
-  it("maps adaptive minimum-cover controls without exposing the legacy path", () => {
-    expect(defaultHumanQualityMode("minimals")).toBe("Fast");
-    expect(defaultHumanQualityMode("per_save_minimals")).toBe("True");
-    expect(minimumCoverWorkerOptions("minimals", "auto", "Fast")).toEqual({
-      primary: "auto",
-      secondary: "auto",
-    });
-    expect(minimumCoverWorkerOptions("minimals", "rust", "True")).toEqual({
-      primary: "rust",
-      secondary: "quality",
-    });
-    expect(minimumCoverWorkerOptions("per_save_minimals", "ortools", "True")).toEqual({
-      primary: "ortools",
-      secondary: "quality",
-    });
-    expect(minimumCoverWorkerOptions("chance", "highs", "True")).toEqual({});
+  it("defaults Minimals to bounded and Per-save minimals to optimal quality", () => {
+    expect(defaultQualityMode("minimals")).toBe("bounded");
+    expect(defaultQualityMode("per_save_minimals")).toBe("optimal");
+  });
+
+  it("sends each command only the options it takes", () => {
+    const options = {
+      wantedSave: "T", title: "Title", sizeSolver: "rust", quality: "optimal", mirror: true, blueGarbage: true,
+    } as const;
+    expect(commandWorkerOptions("chance", options)).toEqual({});
+    expect(commandWorkerOptions("saves", options)).toEqual({ wantedSave: "T" });
+    expect(commandWorkerOptions("minimals", options)).toEqual({ wantedSave: "T", sizeSolver: "rust", quality: "optimal" });
+    expect(commandWorkerOptions("per_save_minimals", options)).toEqual({ title: "Title", sizeSolver: "rust", quality: "optimal" });
+    expect(commandWorkerOptions("cover", options)).toEqual({ mode: "normal", mirror: true });
+    expect(commandWorkerOptions("congruent_cover", options)).toEqual({ mode: "normal", mirror: true, blueGarbage: true });
+    expect(commandWorkerOptions("congruent", options)).toEqual({ blueGarbage: true });
   });
 
   it("keeps fixed 4-row and 6-row boards with 4L and 5L defaults", () => {
     expect(commandDisplayRows("2-4")).toBe(4);
-    expect(commandTargetOptions("2-4")).toEqual([2, 3, 4]);
-    expect(defaultTargetLines("2-4")).toBe(4);
+    expect(commandClearOptions("2-4")).toEqual([2, 3, 4]);
+    expect(defaultClear("2-4")).toBe(4);
     expect(commandDisplayRows("5-6")).toBe(6);
-    expect(commandTargetOptions("5-6")).toEqual([5, 6]);
-    expect(defaultTargetLines("5-6")).toBe(5);
+    expect(commandClearOptions("5-6")).toEqual([5, 6]);
+    expect(defaultClear("5-6")).toBe(5);
   });
 
   it("formats completed calculation time in milliseconds below ten seconds and seconds above it", () => {
@@ -125,7 +125,7 @@ describe("sfinder command line groups", () => {
     field[4]![1] = "X";
     field[5]![2] = "X";
 
-    expect(() => normalizeCommandSource({ fumen: "", field, targetLines: 5, displayRows: 6 })).toThrow("above the 5L");
+    expect(() => normalizeCommandSource({ fumen: "", field, clear: 5, displayRows: 6 })).toThrow("above the 5L");
   });
 
   it("rejects displayed blocks above a 2-line target", () => {
@@ -135,7 +135,7 @@ describe("sfinder command line groups", () => {
     field[2]![2] = "X";
     field[3]![3] = "X";
 
-    expect(() => normalizeCommandSource({ fumen: "", field, targetLines: 2, displayRows: 4 })).toThrow("above the 2L");
+    expect(() => normalizeCommandSource({ fumen: "", field, clear: 2, displayRows: 4 })).toThrow("above the 2L");
   });
 
   it("rejects colored static Fumen above the target instead of cropping", () => {
@@ -148,7 +148,7 @@ describe("sfinder command line groups", () => {
     expect(() => normalizeCommandSource({
       fumen: source,
       field: createEmptyCommandField(),
-      targetLines: 5,
+      clear: 5,
       displayRows: 6,
     })).toThrow("above the 5L");
   });
@@ -157,7 +157,7 @@ describe("sfinder command line groups", () => {
     const field = Field.create();
     field.set(0, 5, "X");
     const source = encoder.encode([{ field, operation: { type: "O", rotation: "spawn", x: 4, y: 0 } }]);
-    expect(normalizeCommandSource({ fumen: source, field: createEmptyCommandField(), targetLines: 4, displayRows: 4 })).toBe(source);
+    expect(normalizeCommandSource({ fumen: source, field: createEmptyCommandField(), clear: 4, displayRows: 4 })).toBe(source);
   });
 
   it("distinguishes empty-domain rates from genuine zero success", () => {
@@ -177,7 +177,7 @@ describe("sfinder command line groups", () => {
     const page = decoder.decode(normalizeCommandSource({
       fumen: "",
       field,
-      targetLines: 4,
+      clear: 4,
       displayRows: 4,
     }))[0]!;
 

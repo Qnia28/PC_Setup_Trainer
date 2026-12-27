@@ -10,11 +10,9 @@ export interface WorkerRequestOptions {
   onProgress?: (event: WorkerProgressEvent) => void;
 }
 
-export class SolverWorkerClient {
+export class WorkerClient {
   constructor(factory: WorkerFactory);
   request<T>(kind: string, input: unknown, options?: WorkerRequestOptions): Promise<T>;
   cancel(): void;
   dispose(): void;
 }
-
-export const viteWorkerFactory: WorkerFactory;

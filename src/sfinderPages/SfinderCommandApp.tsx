@@ -2,28 +2,28 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { decoder, type Page } from "tetris-fumen";
 import { SiteHeader } from "../site/SiteHeader";
 import { createBatchWorkerClient } from "../solver/batchWorkerClient";
-import { SolverWorkerClient, viteWorkerFactory } from "../solver/workerClient";
+import type { SizeSolver } from "../solver/pc-worker-runtime.mjs";
+import { createPcWorkerClient, type WorkerClient } from "../solver/pcWorkerClient";
 import { drawSolutionPage } from "../solverPage/canvas";
 import { COMMAND_FIELD_WIDTH, createEmptyCommandField, drawCommandField, type CommandCell, type CommandField } from "./commandCanvas";
 import {
   commandDisplayRows,
-  commandTargetOptions,
-  defaultHumanQualityMode,
-  defaultTargetLines,
+  commandClearOptions,
+  defaultQualityMode,
+  defaultClear,
   fieldFromFumen,
   formatCalculationDuration,
   formatOutcomePercentage,
   groupPerSavePages,
-  isAdaptiveMinimalsCommand,
-  minimumCoverWorkerOptions,
+  commandWorkerOptions,
+  isMinimalsCommand,
   normalizeSfinderQueuePattern,
   normalizeCommandSource,
   PER_SAVE_RESULT_ORDER,
   savesOutcomeGroup,
   type CommandLineGroup,
-  type CommandTargetLines,
-  type PrimaryMode,
-  type HumanQualityMode,
+  type CommandClear,
+  type CommandQualityMode,
 } from "./commandModel";
 import { defaultWantedSave, type SfinderCommandDefinition } from "./commands";
 import { copyText } from "./copyText";
@@ -51,7 +51,7 @@ const COMMAND_PAINT_OPTIONS: readonly { value: CommandCell; label: string }[] = 
 ];
 function commandWorkerKind(commandId: string): string {
   if (commandId === "per_save_minimals") return "per-save-minimals";
-  if (commandId === "congruent_cover") return "congruentcover";
+  if (commandId === "congruent_cover") return "congruent-cover";
   return commandId;
 }
 
@@ -78,7 +78,7 @@ function metricEntries(result: ResultRecord): [string, string][] {
   add("Total", "total");
   add("Failed", "failed");
   add("Minimals", "minimalCount");
-  add("Solutions", "count");
+  add("Solutions", "solutionCount");
   addRatio("PC rate", "pcRate");
   return metrics;
 }
@@ -87,20 +87,29 @@ function backendLabel(value: unknown): string | null {
   return typeof value === "string" && value ? value : null;
 }
 
-function backendSummary(result: Record<string, unknown>): { primary: string | null; requested: string; quality: string | null } {
-  const diagnostics = (result.diagnostics ?? {}) as Record<string, unknown>;
+interface CoverDiagnostics {
+  size?: { requested?: unknown; resolved?: unknown };
+  quality?: { solver?: unknown };
+}
+
+function backendSummary(result: Record<string, unknown>): { size: string | null; requested: string; quality: string | null } {
+  const { size, quality } = (result.diagnostics ?? {}) as CoverDiagnostics;
   return {
-    primary: backendLabel(diagnostics.primaryResolved) ?? backendLabel(diagnostics.cardinalityBackend ?? diagnostics.backend),
-    requested: String(diagnostics.primaryRequested ?? "auto"),
-    quality: backendLabel(diagnostics.qualityBackend),
+    size: backendLabel(size?.resolved),
+    requested: String(size?.requested ?? "auto"),
+    quality: backendLabel(quality?.solver),
   };
+}
+
+function qualityProofLabel(qualityProven: unknown): string {
+  return qualityProven === false ? "not proven" : "proven";
 }
 
 function minimalsMetadata(result: ResultRecord): [string, string][] {
   const metadata: [string, string][] = [];
   const backends = backendSummary(result);
-  if (backends.primary) metadata.push(["Primary", `${backends.primary} · requested ${backends.requested}`]);
-  if (backends.quality) metadata.push(["Quality", `${result.humanQualityExact === false ? "Fast" : "Exact"} · ${backends.quality}`]);
+  if (backends.size) metadata.push(["Size solver", `${backends.size} · requested ${backends.requested}`]);
+  if (backends.quality) metadata.push(["Quality", `${qualityProofLabel(result.qualityProven)} · ${backends.quality}`]);
   return metadata;
 }
 
@@ -182,8 +191,8 @@ function ResultPanel({
         return <div key={piece}>
           <strong>Save {piece}</strong>
           <span>{Number(row.minimalCount ?? 0)} minimals · {saveRate}</span>
-          {backends.primary ? <small>Primary: {backends.primary}</small> : null}
-          {backends.quality ? <small>Quality: {row.humanQualityExact === false ? "Fast" : "Exact"} · {backends.quality}</small> : null}
+          {backends.size ? <small>Size solver: {backends.size}</small> : null}
+          {backends.quality ? <small>Quality: {qualityProofLabel(row.qualityProven)} · {backends.quality}</small> : null}
         </div>;
       })}
     </div> : null}
@@ -221,7 +230,7 @@ function ResultPanel({
 
 export function SfinderCommandApp({ command }: { command: SfinderCommandDefinition }) {
   const [lineGroup, setLineGroup] = useState<CommandLineGroup>("2-4");
-  const [targetLines, setTargetLines] = useState<CommandTargetLines>(4);
+  const [clear, setClear] = useState<CommandClear>(4);
   const [field, setField] = useState<CommandField>(createEmptyCommandField);
   const [paintColor, setPaintColor] = useState<CommandCell>("X");
   const [fumen, setFumen] = useState("");
@@ -229,8 +238,8 @@ export function SfinderCommandApp({ command }: { command: SfinderCommandDefiniti
   const [wantedSave, setWantedSave] = useState(() => defaultWantedSave(command.id));
   const [title, setTitle] = useState("");
   const [useHold, setUseHold] = useState(true);
-  const [primaryMode, setPrimaryMode] = useState<PrimaryMode>("auto");
-  const [humanQualityMode, setHumanQualityMode] = useState<HumanQualityMode>(() => defaultHumanQualityMode(command.id));
+  const [sizeSolver, setSizeSolver] = useState<SizeSolver>("auto");
+  const [quality, setQuality] = useState<CommandQualityMode>(() => defaultQualityMode(command.id));
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [mirror, setMirror] = useState(false);
   const [blueGarbage, setBlueGarbage] = useState(false);
@@ -238,18 +247,18 @@ export function SfinderCommandApp({ command }: { command: SfinderCommandDefiniti
   const [view, setView] = useState<ResultView>({ status: "idle" });
   const [finishedDurationMs, setFinishedDurationMs] = useState<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const workerRef = useRef<SolverWorkerClient | null>(null);
+  const workerRef = useRef<WorkerClient | null>(null);
   const requestAbort = useRef<AbortController | null>(null);
   const drawing = useRef(false);
   const paintValue = useRef<CommandCell | null>("X");
   const displayRows = commandDisplayRows(lineGroup);
   const isBatch = BATCH_COMMANDS.has(command.id);
-  const isAdaptiveMinimals = isAdaptiveMinimalsCommand(command.id);
+  const isMinimals = isMinimalsCommand(command.id);
   const supportsColoredDrawing = COLORED_DRAWING_COMMANDS.has(command.id);
 
   useEffect(() => {
-    setPrimaryMode("auto");
-    setHumanQualityMode(defaultHumanQualityMode(command.id));
+    setSizeSolver("auto");
+    setQuality(defaultQualityMode(command.id));
     setAdvancedOpen(false);
     setPaintColor("X");
   }, [command.id]);
@@ -259,7 +268,7 @@ export function SfinderCommandApp({ command }: { command: SfinderCommandDefiniti
   }, [displayRows, field]);
 
   useEffect(() => {
-    const client = isBatch ? createBatchWorkerClient() : new SolverWorkerClient(viteWorkerFactory);
+    const client = isBatch ? createBatchWorkerClient() : createPcWorkerClient();
     workerRef.current = client;
     return () => {
       requestAbort.current?.abort();
@@ -274,19 +283,19 @@ export function SfinderCommandApp({ command }: { command: SfinderCommandDefiniti
     const controller = new AbortController();
     let active = true;
     setWarmup("loading");
-    void client.request("warmup", { clear: targetLines }, { signal: controller.signal })
+    void client.request("warmup", { clear }, { signal: controller.signal })
       .then(() => { if (active) setWarmup("ready"); })
       .catch((reason) => {
         if (active && !(reason instanceof Error && reason.name === "AbortError")) setWarmup("error");
       });
     return () => { active = false; controller.abort(); };
-  }, [isBatch, targetLines]);
+  }, [isBatch, clear]);
 
   useEffect(() => {
     requestAbort.current?.abort();
     setView({ status: "idle" });
     setFinishedDurationMs(null);
-  }, [command.id, field, fumen, pattern, targetLines, wantedSave, title, useHold, primaryMode, humanQualityMode, mirror, blueGarbage]);
+  }, [command.id, field, fumen, pattern, clear, wantedSave, title, useHold, sizeSolver, quality, mirror, blueGarbage]);
 
   const paintCell = useCallback((event: ReactPointerEvent<HTMLCanvasElement>, value: CommandCell | null) => {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -328,7 +337,7 @@ export function SfinderCommandApp({ command }: { command: SfinderCommandDefiniti
   function changeGroup(group: CommandLineGroup): void {
     requestAbort.current?.abort();
     setLineGroup(group);
-    setTargetLines(defaultTargetLines(group));
+    setClear(defaultClear(group));
     setField(createEmptyCommandField());
     setFumen("");
   }
@@ -343,18 +352,13 @@ export function SfinderCommandApp({ command }: { command: SfinderCommandDefiniti
     setFinishedDurationMs(null);
     const startedAt = performance.now();
     try {
-      const sourceFumen = normalizeCommandSource({ fumen, field, targetLines, displayRows });
+      const sourceFumen = normalizeCommandSource({ fumen, field, clear, displayRows });
       const value = await client.request<ResultRecord>(commandWorkerKind(command.id), {
         sourceFumen,
         pattern: normalizeSfinderQueuePattern(pattern),
-        clear: targetLines,
-        wantedSave,
-        title,
+        clear,
         useHold,
-        ...minimumCoverWorkerOptions(command.id, primaryMode, humanQualityMode),
-        mode: "normal",
-        mirror,
-        blueGarbage,
+        ...commandWorkerOptions(command.id, { wantedSave, title, sizeSolver, quality, mirror, blueGarbage }),
       }, { signal: controller.signal });
       setView({ status: "ready", value });
       setFinishedDurationMs(performance.now() - startedAt);
@@ -395,20 +399,20 @@ export function SfinderCommandApp({ command }: { command: SfinderCommandDefiniti
             <label className="sfinder-target-input"><span>Lines</span><input
               type="number"
               inputMode="numeric"
-              min={commandTargetOptions(lineGroup)[0]}
-              max={commandTargetOptions(lineGroup).at(-1)}
+              min={commandClearOptions(lineGroup)[0]}
+              max={commandClearOptions(lineGroup).at(-1)}
               step={1}
-              value={targetLines}
+              value={clear}
               onChange={(event) => {
-                const lines = Number(event.target.value) as CommandTargetLines;
-                if (commandTargetOptions(lineGroup).includes(lines)) setTargetLines(lines);
+                const lines = Number(event.target.value) as CommandClear;
+                if (commandClearOptions(lineGroup).includes(lines)) setClear(lines);
               }}
             /></label>
             {(command.id === "saves" || command.id === "minimals") ? <label className="sfinder-save-input"><span>Saves</span><input value={wantedSave} placeholder="T || I" spellCheck={false} onChange={(event) => setWantedSave(event.target.value)} /></label> : null}
-            {(command.id === "minimals" || command.id === "per_save_minimals") ? <label className="sfinder-wide-input"><span>Result title</span><input value={title} placeholder="Optional title" onChange={(event) => setTitle(event.target.value)} /></label> : null}
+            {command.id === "per_save_minimals" ? <label className="sfinder-wide-input"><span>Result title</span><input value={title} placeholder="Optional title" onChange={(event) => setTitle(event.target.value)} /></label> : null}
             <div className="sfinder-runtime-options">
               <label className="sfinder-checkbox-input"><input type="checkbox" checked={useHold} onChange={(event) => setUseHold(event.target.checked)} /><span>Use hold</span></label>
-              {isAdaptiveMinimals ? <button
+              {isMinimals ? <button
                 type="button"
                 className="sfinder-advanced-toggle"
                 aria-expanded={advancedOpen}
@@ -416,16 +420,16 @@ export function SfinderCommandApp({ command }: { command: SfinderCommandDefiniti
                 onClick={() => setAdvancedOpen((open) => !open)}
               >Advanced <span aria-hidden="true">▾</span></button> : null}
             </div>
-            {isAdaptiveMinimals && advancedOpen ? <div className="sfinder-advanced-panel" id="sfinder-advanced-settings" aria-label="Advanced minimum-cover settings">
-                <label className="sfinder-option-input"><span>Primary</span><select value={primaryMode} onChange={(event) => setPrimaryMode(event.target.value as PrimaryMode)}>
+            {isMinimals && advancedOpen ? <div className="sfinder-advanced-panel" id="sfinder-advanced-settings" aria-label="Advanced minimum-cover settings">
+                <label className="sfinder-option-input"><span>Size solver</span><select value={sizeSolver} onChange={(event) => setSizeSolver(event.target.value as SizeSolver)}>
                   <option value="auto">Auto</option>
                   <option value="rust">Rust</option>
-                  <option value="ortools">ORTools</option>
+                  <option value="cpsat">CP-SAT</option>
                   <option value="highs">HiGHS</option>
                 </select></label>
-                <label className="sfinder-option-input"><span>Quality</span><select value={humanQualityMode} onChange={(event) => setHumanQualityMode(event.target.value as HumanQualityMode)}>
-                  <option value="Fast">Fast</option>
-                  <option value="True">Exact</option>
+                <label className="sfinder-option-input"><span>Quality</span><select value={quality} onChange={(event) => setQuality(event.target.value as CommandQualityMode)}>
+                  <option value="bounded">Bounded</option>
+                  <option value="optimal">Optimal</option>
                 </select></label>
               </div> : null}
             {(command.id === "cover" || command.id === "congruent_cover") ? <label className="sfinder-checkbox-input"><input type="checkbox" checked={mirror} onChange={(event) => setMirror(event.target.checked)} /><span>Mirror</span></label> : null}

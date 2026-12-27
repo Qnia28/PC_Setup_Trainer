@@ -1,8 +1,7 @@
-import { decoder } from "tetris-fumen";
-import { boardFromFumenPage } from "./board.mjs";
 import { encodePages } from "./fumen.mjs";
-import { decodeAndValidate } from "./pc-input.mjs";
-import { expandPatternCases, expandWorkerPatternCases, queuesForFinder } from "./pattern.mjs";
+import { decodeAndValidate, validateBooleanOption, withPcPattern } from "./pc-input.mjs";
+import { expandPattern, expandPatternCases, normalizeFinderPattern } from "./pattern.mjs";
+import { expandWeightedPrefixes } from "./pattern-prefix-source.mjs";
 import { mapQueuesCached } from "./pc-enumeration-engine.mjs";
 import { PC_ROUTING_PROFILES, shouldUsePatternBackend } from "./pc-routing-policy.mjs";
 import { compareStableKeys } from "./pc-wasm-abi.mjs";
@@ -19,59 +18,67 @@ export function calculatePathFeature({
   emitProgress,
 }) {
   const { board } = decodeAndValidate(sourceFumen, clear);
-  const calculation = calculatePath({
-    sourceFumen,
-    analysisPattern: pattern,
-    solver,
-    useHold,
-    height: clear,
-    board,
-  }, expandWorkerPatternCases);
+  validateBooleanOption("useHold", useHold);
+  const { queues, weight } = withPcPattern(pattern, { board, clear, useHold }, (piecesNeeded, depth) => {
+    const take = piecesNeeded + (useHold ? 1 : 0);
+    return depth > take ? expandWeightedPrefixes(pattern, take) : { queues: expandPattern(pattern), weight: 1 };
+  });
+  const calculation = calculatePathFromQueues({ board, height: clear, queues, solver, useHold });
+  calculation.total *= weight;
+  calculation.coverageCounts = calculation.coverageCounts.map(count => count * weight);
   emitProgress?.('encode');
   return {
-    pathPattern: queuesForFinder(pattern),
-    analysisPattern: pattern,
+    normalizedPattern: normalizeFinderPattern(pattern),
+    pattern,
     total: calculation.total,
     solutionCount: calculation.solutions.length,
     coverageCounts: calculation.coverageCounts,
-    backend: calculation.backend,
+    enumerationBackend: calculation.enumerationBackend,
     fumen: encodePathFumen(calculation),
   };
 }
 
 export function calculatePath({
   sourceFumen,
-  analysisPattern,
+  pattern,
   solver,
   useHold = true,
   height = 4,
   board = null,
+  fourLinePatternMinCases,
+  tallPatternMinCases,
+}, expandCases = expandPatternCases) {
+  validateBooleanOption("useHold", useHold);
+  const initialBoard = board ?? decodeAndValidate(sourceFumen, height).board;
+  const cases = withPcPattern(pattern, { board: initialBoard, clear: height, useHold }, () => expandCases(pattern));
+  const queues = cases.map((entry) => entry.queue);
+  return calculatePathFromQueues({
+    board: initialBoard, height, queues, cases, solver, useHold, fourLinePatternMinCases, tallPatternMinCases,
+  });
+}
+
+function calculatePathFromQueues({
+  board, height, queues, cases, solver, useHold,
   fourLinePatternMinCases = PATH_FOUR_LINE_PATTERN_MIN_CASES,
   tallPatternMinCases = PATH_TALL_PATTERN_MIN_CASES,
-}, expandCases = expandPatternCases) {
-  const initialBoard = board ?? boardFromFumenPage(decoder.decode(sourceFumen)[0], height);
-  const cases = expandCases(analysisPattern);
-  const queues = cases.map((entry) => entry.queue);
+}) {
   const usePattern = shouldUsePatternBackend({
     profile: "path",
     height: solver.height,
-    caseCount: cases.length,
-    available: typeof solver.enumeratePcPath === "function",
+    caseCount: queues.length,
     fourLinePatternMinCases,
     tallPatternMinCases,
   });
-  const packed = usePattern ? solver.enumeratePcPath(initialBoard, queues, useHold) : null;
-  const scalarMethod = typeof solver.enumeratePcGeometry === "function" ? "enumeratePcGeometry" : "enumeratePc";
-  const ordered = packed
-    ? collectCompactPatternPath(packed)
-    : collectScalarPath(mapQueuesCached(queues, (queue) => solver[scalarMethod](initialBoard, queue, useHold)));
+  const ordered = usePattern
+    ? collectCompactPatternPath(solver.enumeratePcPath(board, queues, useHold))
+    : collectScalarPath(mapQueuesCached(queues, (queue) => solver.enumeratePcGeometry(board, queue, useHold)));
 
   return {
-    board: initialBoard,
+    board,
     height,
     cases,
-    total: cases.length,
-    backend: packed ? "pattern" : "scalar",
+    total: queues.length,
+    enumerationBackend: usePattern ? "pattern" : "scalar",
     solutions: ordered.map((entry) => entry.solution),
     coverageCounts: ordered.map((entry) => entry.coverageCount),
   };

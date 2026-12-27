@@ -1,5 +1,5 @@
 import {
-  compareStableKeys, requirePositiveQuality, TETRIS_DISPLAY_ORDER, RUST_PIECE_ORDER, wasmU32,
+  assertQualityProvider, compareStableKeys, requirePositiveQuality, TETRIS_DISPLAY_ORDER, RUST_PIECE_ORDER, wasmU32,
 } from './pc-wasm-abi.mjs';
 
 export function checkCompactQuality(qualities, edgeIndex, u32Qualities, u32Len, key, caseId) {
@@ -27,12 +27,12 @@ export function registerNumericCoverage(coverage, prepared, packed) {
   matrices.set(coverage, prepared);
   packedRows.set(prepared, packed);
   packedRows.set(prepared.rawCases, packed);
-  const desc = Object.getOwnPropertyDescriptor(prepared, 'primaryCases');
-  if (desc && !desc.get && prepared.primaryCases) packedRows.set(prepared.primaryCases, packed);
+  const desc = Object.getOwnPropertyDescriptor(prepared, 'sizeCases');
+  if (desc && !desc.get && prepared.sizeCases) packedRows.set(prepared.sizeCases, packed);
 }
 
 export const numericPrepared = coverage => matrices.get(coverage);
-export const numericPacked = rows => packedRows.get(rows);
+export const numericPacked = rows => packedRows.get(rows) ?? packedRows.get(rows?.rawCases);
 
 // Production CSR callers (Rust enumeration and validated filter tasks) emit unique candidate IDs per row.
 export function createNumericCoverageFromCsr({
@@ -53,7 +53,7 @@ export function createNumericCoverageFromCsr({
 
   const packed = { caseCount, entryCount, offsets, ids, qualities };
   let cachedCases = null;
-  let cachedPrimaryCases = null;
+  let cachedSizeCases = null;
   let caseIndex = null;
 
   const prepared = {
@@ -74,18 +74,18 @@ export function createNumericCoverageFromCsr({
       }
       return cachedCases;
     },
-    get primaryCases() {
-      if (!cachedPrimaryCases) {
-        cachedPrimaryCases = new Array(caseCount);
+    get sizeCases() {
+      if (!cachedSizeCases) {
+        cachedSizeCases = new Array(caseCount);
         for (let ci = 0; ci < caseCount; ci += 1) {
           const start = offsets[ci], end = offsets[ci + 1], len = end - start;
           const row = new Array(len);
           for (let k = 0; k < len; k += 1) row[k] = ids[start + k];
-          cachedPrimaryCases[ci] = row;
+          cachedSizeCases[ci] = row;
         }
-        packedRows.set(cachedPrimaryCases, packed);
+        packedRows.set(cachedSizeCases, packed);
       }
-      return cachedPrimaryCases;
+      return cachedSizeCases;
     },
   };
 
@@ -282,7 +282,8 @@ function compactGroupLayout({ solCounts, rowCases, caseLengths }, keys, cases, o
 }
 
 export function packNumericIdRows(rawCases, { filterEmpty = false } = {}) {
-  if (!filterEmpty && numericPacked(rawCases)) return { ...numericPacked(rawCases), cases: rawCases };
+  const packed = !filterEmpty && numericPacked(rawCases);
+  if (packed) return { ...packed, cases: rawCases };
   const cases = filterEmpty ? rawCases.filter((row) => row?.length) : rawCases;
   let entryCount = 0;
   for (const row of cases) entryCount += row.length;
@@ -321,8 +322,8 @@ export function packNumericQualityRows(rawCases, solutionCount, { filterEmpty = 
   return { cases, caseCount: cases.length, entryCount, offsets, ids, qualities };
 }
 
-export function coverageUniverse(coverage) {
-  if (numericPrepared(coverage)) return numericPrepared(coverage);
+export function coverageUniverse(coverage, prepared = numericPrepared(coverage)) {
+  if (prepared) return prepared;
   const rawCases = [];
   const keySet = new Set();
   for (const [caseId, solutions] of coverage) {
@@ -337,7 +338,8 @@ export function coverageUniverse(coverage) {
 }
 
 export function packCoverageRows(rawCases, keyIndex, qualityFor = null) {
-  if (numericPacked(rawCases)) return { ...numericPacked(rawCases), qualities: qualityFor === null ? null : numericPacked(rawCases).qualities };
+  const packed = numericPacked(rawCases);
+  if (packed) return { ...packed, qualities: qualityFor === null ? null : packed.qualities };
   let entryCount = 0;
   for (const row of rawCases) entryCount += row.row.length;
   const offsets = new Uint32Array(rawCases.length + 1);
@@ -377,16 +379,16 @@ export function computeQualityVectorCsr({ offsets, ids, qualities }, chosen) {
 export function validateCoverWitnessCsr(payload, result) {
   const { keys, count } = payload;
   if (result?.completed !== true || result.count !== count || !Array.isArray(result.keys) ||
-      result.keys.length !== count || new Set(result.keys).size !== count) throw new Error('invalid exact secondary cardinality');
+      result.keys.length !== count || new Set(result.keys).size !== count) throw new Error('invalid cover witness size');
   const index = new Map(keys.map((key, id) => [key, id]));
   const chosen = new Set(result.keys.map(key => {
-    if (!index.has(key)) throw new Error('unknown secondary candidate');
+    if (!index.has(key)) throw new Error('unknown cover candidate');
     return index.get(key);
   }));
   const qualityVector = computeQualityVectorCsr(payload, chosen);
-  if (!qualityVector) throw new Error('secondary witness misses original row');
+  if (!qualityVector) throw new Error('cover witness misses original row');
   if (!Array.isArray(result.qualityVector) || result.qualityVector.length !== qualityVector.length ||
-      qualityVector.some((q, i) => q !== result.qualityVector[i])) throw new Error('secondary original-row weighted quality mismatch');
+      qualityVector.some((q, i) => q !== result.qualityVector[i])) throw new Error('cover original-row weighted quality mismatch');
   return { ...result, keys: [...chosen].sort((a, b) => a - b).map(id => keys[id]), qualityVector };
 }
 
@@ -482,25 +484,44 @@ export function orderMinimalKeysByCoverage(keys, coverage, countForKey) {
   };
 }
 
-// One result shape for every minimum-cover path. Given the primary solve as context,
-// backends, kernel stats and primary states default to it. Kernel stats and primary
-// states that a path never measured stay absent.
-export function buildCoverResult(result, fields, { primary, requestedPrimary, kernelStats: contextKernelStats } = {}) {
-  const {
-    backend = primary?.backend, cardinalityBackend = primary?.backend, qualityBackend, qualityExact = true,
-    primaryRequested = requestedPrimary, primaryResolved = cardinalityBackend,
-    kernelStats = contextKernelStats, primarySearchedStates = primary && (primary.searchedStates ?? 0),
-    ...rest
-  } = fields;
+export function prepareCoverageMatrix(coverage, qualityFor = null) {
+  assertQualityProvider(qualityFor);
+  const prepared = qualityFor === null ? null : numericPrepared(coverage);
+  if (prepared) return prepared;
+  const { rawCases, keys, keyIndex } = coverageUniverse(coverage, null);
+  const cases = new Array(rawCases.length);
+  const sizeCases = new Array(rawCases.length);
+  let entryCount = 0;
+  let maxQuality = 0;
+  for (let caseIndex = 0; caseIndex < rawCases.length; caseIndex += 1) {
+    const raw = rawCases[caseIndex];
+    // `coverage` rows are Sets, so key IDs are already unique. Avoid rebuilding
+    // every row through a Map + sort just to deduplicate it again.
+    const entries = new Array(raw.row.length);
+    const ids = new Array(raw.row.length);
+    let position = 0;
+    for (const key of raw.row) {
+      const id = keyIndex.get(key);
+      const quality = qualityFor === null
+        ? 0
+        : requirePositiveQuality(qualityFor(key, raw.caseId), { key, caseId: raw.caseId });
+      ids[position] = id;
+      entries[position] = [id, quality];
+      position += 1;
+      if (quality > maxQuality) maxQuality = quality;
+    }
+    entryCount += entries.length;
+    cases[caseIndex] = entries;
+    sizeCases[caseIndex] = ids;
+  }
+  return { keys, cases, sizeCases, entryCount, maxQuality };
+}
+
+export function buildCoverResult(result, fields, { size, requestedSizeSolver, kernelStats } = {}) {
   return {
-    ...result,
-    backend, cardinalityBackend, qualityBackend, qualityExact, primaryRequested, primaryResolved,
-    ...(kernelStats === undefined ? {} : {
-      minimumCoverKernelCases: kernelStats.cases,
-      minimumCoverKernelSolutions: kernelStats.solutions,
-      minimumCoverKernelEntries: kernelStats.entries,
-    }),
-    ...(primarySearchedStates === undefined ? {} : { primarySearchedStates }),
-    ...rest,
+    ...result, qualityProven: true,
+    sizeRequested: requestedSizeSolver, sizeResolved: size?.backend, kernelStats,
+    ...(size ? { sizeSearchedStates: size.searchedStates ?? 0 } : {}),
+    ...fields,
   };
 }

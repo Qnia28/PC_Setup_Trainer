@@ -5,8 +5,8 @@ import {
   resultUsedHiGHS,
   shouldRecycleSolverWorkerAfterError,
   shouldRecycleSolverWorkerAfterResult,
-  runWorkerRequest,
-} from "../../../src/solver/worker-runtime.mjs";
+  runPcWorkerRequest,
+} from "../../../src/solver/pc-worker-runtime.mjs";
 
 const COMPLETED_ROW_PER_SAVE = "v115@9gRpDezhRpEeQ4hlg0zhBtR4gli0CeBtQ4glJeAgH";
 
@@ -18,30 +18,30 @@ describe("Solver Worker memory limit", () => {
   });
 
   it("warms the four-line WASM solver and legal-board pack without solving", async () => {
-    await expect(runWorkerRequest({ kind: "warmup", input: { clear: 4 } })).resolves.toMatchObject({
+    await expect(runPcWorkerRequest({ kind: "warmup", input: { clear: 4 } })).resolves.toMatchObject({
       clear: 4,
       ready: true,
     });
   });
 
   it("warms the six-line WASM solver without solving", async () => {
-    await expect(runWorkerRequest({ kind: "warmup", input: { clear: 6 } })).resolves.toMatchObject({
+    await expect(runPcWorkerRequest({ kind: "warmup", input: { clear: 6 } })).resolves.toMatchObject({
       clear: 6,
       ready: true,
     });
   });
 
   it("rejects unsupported heights", async () => {
-    const request = { kind: "warmup", input: { clear: 7 } } as unknown as Parameters<typeof runWorkerRequest>[0];
-    await expect(runWorkerRequest(request)).rejects.toThrow("unsupported height 7");
+    const request = { kind: "warmup", input: { clear: 7 } } as unknown as Parameters<typeof runPcWorkerRequest>[0];
+    await expect(runPcWorkerRequest(request)).rejects.toThrow("unsupported clear height 7");
   });
 
   it("detects global and per-save HiGHS results for post-result recycling", () => {
-    expect(resultUsedHiGHS({ diagnostics: { cardinalityBackend: "highs" } })).toBe(true);
-    expect(resultUsedHiGHS({ diagnostics: { primaryRequested: "auto", primaryResolved: "highs" } })).toBe(true);
-    expect(resultUsedHiGHS({ results: { T: { diagnostics: { cardinalityBackend: "highs" } } } })).toBe(true);
-    expect(resultUsedHiGHS({ results: { T: { diagnostics: { cardinalityBackend: "kernel", primaryRequested: "highs" } } } })).toBe(false);
-    expect(shouldRecycleSolverWorkerAfterResult({ diagnostics: { cardinalityBackend: "highs" } })).toBe(true);
+    expect(resultUsedHiGHS({ diagnostics: { size: { requested: "highs", resolved: "highs" } } })).toBe(true);
+    expect(resultUsedHiGHS({ diagnostics: { size: { requested: "auto", resolved: "highs" } } })).toBe(true);
+    expect(resultUsedHiGHS({ results: { T: { diagnostics: { size: { requested: "auto", resolved: "highs" } } } } })).toBe(true);
+    expect(resultUsedHiGHS({ results: { T: { diagnostics: { size: { requested: "highs", resolved: "kernel" } } } } })).toBe(false);
+    expect(shouldRecycleSolverWorkerAfterResult({ diagnostics: { size: { requested: "auto", resolved: "highs" } } })).toBe(true);
   });
 
   it("keeps retry-safe Workers after ordinary request errors", () => {
@@ -50,30 +50,30 @@ describe("Solver Worker memory limit", () => {
     expect(shouldRecycleSolverWorkerAfterError("chance")).toBe(false);
   });
 
-  it("aggregates per-save results through two exact secondary workers and remains reusable", async () => {
-    const result = await runWorkerRequest({
+  it("aggregates per-save results through two optimal quality workers and remains reusable", async () => {
+    const result = await runPcWorkerRequest({
       kind: "per-save-minimals",
       input: {
         sourceFumen: COMPLETED_ROW_PER_SAVE,
         pattern: "T,*p3",
         clear: 4,
-        primary: "rust",
-        secondary: "quality",
-        secondaryWorkers: 2,
+        sizeSolver: "rust",
+        quality: "optimal",
+        qualityWorkers: 2,
       },
     }) as {
       clear: number;
       total: number;
       pcSuccess: number;
-      results: Record<string, { total: number; pcSuccess: number; humanQualityExact: boolean }>;
+      results: Record<string, { piece: string; total: number; pcSuccess: number; qualityProven: boolean }>;
     };
 
     expect(result).toMatchObject({ clear: 4, total: 210, pcSuccess: 190 });
     expect(Object.keys(result.results).sort()).toEqual(["I", "J", "L", "O", "S", "T", "Z"]);
-    for (const row of Object.values(result.results)) {
-      expect(row).toMatchObject({ total: 210, pcSuccess: 190, humanQualityExact: true });
+    for (const [piece, row] of Object.entries(result.results)) {
+      expect(row).toMatchObject({ piece, total: 210, pcSuccess: 190, qualityProven: true });
     }
-    await expect(runWorkerRequest({ kind: "warmup", input: { clear: 4 } })).resolves.toMatchObject({
+    await expect(runPcWorkerRequest({ kind: "warmup", input: { clear: 4 } })).resolves.toMatchObject({
       clear: 4,
       ready: true,
     });

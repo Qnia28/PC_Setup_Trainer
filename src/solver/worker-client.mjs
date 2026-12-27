@@ -12,7 +12,7 @@ function workerEventError(event, fallback) {
 
 // Upstream Worker protocol v2. QniaPC adds `recycle: true` to a terminal message
 // when the Worker must be replaced before the next request.
-export class SolverWorkerClient {
+export class WorkerClient {
   constructor(factory) {
     this.factory = factory;
     this.nextId = 1;
@@ -163,5 +163,3 @@ export class SolverWorkerClient {
     for (const item of this.queue.splice(0)) this.rejectItem(item, error);
   }
 }
-
-export const viteWorkerFactory = () => new Worker(new URL("./pc.worker.mjs", import.meta.url), { type: "module" });

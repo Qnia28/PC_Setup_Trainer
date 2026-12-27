@@ -1,33 +1,36 @@
 import { coverTargets } from "./batch-cover.mjs";
 import { mirrorOperations, normalizeCoverMode } from "./batch-orders.mjs";
-import { boolMirror, decodedTargets, loadReachabilityByHeight } from "./batch-setup.mjs";
+import { validateMirror, decodedTargets, loadReachabilityByHeight } from "./batch-setup.mjs";
 import {
   bigIntPercent,
   bigIntToNumeric,
   createPatternPrefixSource,
   validateMaxBatchPrefixes,
 } from "./pattern-prefix-source.mjs";
-import { expandPatternCasesInternal, queuesForFinder } from "./pattern.mjs";
-import { validateClearHeight } from "./pc-input.mjs";
+import { expandPatternCasesInternal, normalizeFinderPattern } from "./pattern.mjs";
+import { validateBooleanOption, validateClearHeight } from "./pc-input.mjs";
 
 export async function calculateCover({
   sourceFumen,
   pattern,
   clear = 4,
   mode = "normal",
-  mirror = "no",
+  mirror = false,
   useHold = true,
   outputMode = "variants",
   maxBatchPrefixes = 65536,
 }, ready, encode) {
   if (outputMode === 'count') return calculateCoverCount({ sourceFumen, pattern, clear, mode, mirror, useHold, maxBatchPrefixes }, ready, encode);
+  validateMirror(mirror);
+  validateBooleanOption("useHold", useHold);
   validateClearHeight(clear);
   if (!['variants', 'coverage'].includes(outputMode)) throw new RangeError(`unsupported cover outputMode '${outputMode}'`);
   return calculateTargetCover({ sourceFumen, pattern, clear, mode, mirror, useHold, outputMode }, ready, encode);
 }
 
 export async function calculateTargetCover({ sourceFumen, targets, pattern, clear, mode, mirror, useHold, outputMode }, ready, encode) {
-  const finderPattern = queuesForFinder(pattern);
+  mirror = validateMirror(mirror);
+  const finderPattern = normalizeFinderPattern(pattern);
   const queues = expandPatternCasesInternal(finderPattern);
   targets ??= decodedTargets(sourceFumen, clear);
   const { reachability, reachabilityByHeight } = await loadReachabilityByHeight(targets, clear, "jstris");
@@ -39,16 +42,16 @@ export async function calculateTargetCover({ sourceFumen, targets, pattern, clea
     reachability,
     reachabilityForHeight: (height) => reachabilityByHeight.get(height),
     useHold,
-    mirror: boolMirror(mirror),
+    mirror,
     mode,
     coverageOnly: outputMode === "coverage",
   });
   encode?.();
   return {
-    pathPattern: finderPattern,
-    analysisPattern: pattern,
+    normalizedPattern: finderPattern,
+    pattern,
     mode: result.mode,
-    mirror: boolMirror(mirror),
+    mirror,
     covered: result.covered,
     total: result.total,
     failed: result.failed.length,
@@ -62,13 +65,14 @@ export async function calculateTargetCover({ sourceFumen, targets, pattern, clea
 // covered/failed queue lists and no variants/orders. Target union is evaluated
 // BEFORE multiplying by suffix weights (including duplicate branch weights).
 export async function calculateCoverCount({
-  sourceFumen, pattern, clear = 4, mode = 'normal', mirror = 'no',
+  sourceFumen, pattern, clear = 4, mode = 'normal', mirror = false,
   useHold = true, maxBatchPrefixes = 65536,
 }, ready, encode) {
+  validateMirror(mirror);
+  validateBooleanOption("useHold", useHold);
   validateClearHeight(clear);
   validateMaxBatchPrefixes(maxBatchPrefixes);
   mode = normalizeCoverMode(mode);
-  mirror = boolMirror(mirror);
   const targets = decodedTargets(sourceFumen, clear);
   return calculateTargetCoverCount({ targets, pattern, clear, mode, mirror, useHold, maxBatchPrefixes }, ready, encode);
 }
@@ -77,8 +81,8 @@ export async function calculateTargetCoverCount({ targets, pattern, clear = 4, m
   validateClearHeight(clear);
   validateMaxBatchPrefixes(maxBatchPrefixes);
   mode = normalizeCoverMode(mode);
-  mirror = boolMirror(mirror);
-  const finderPattern = queuesForFinder(pattern);
+  mirror = validateMirror(mirror);
+  const finderPattern = normalizeFinderPattern(pattern);
   const take = targets.reduce((max, t) => Math.max(max, t.operations.length), 0) + (useHold ? 1 : 0);
   const source = createPatternPrefixSource(finderPattern, take);
   const { reachability, reachabilityByHeight } = await loadReachabilityByHeight(targets, clear, 'jstris');
@@ -116,7 +120,7 @@ export async function calculateTargetCoverCount({ targets, pattern, clear = 4, m
   const total = source.total, failed = total - covered;
   encode?.();
   return {
-    outputMode: 'count', pathPattern: finderPattern, analysisPattern: pattern, mode, mirror,
+    outputMode: 'count', normalizedPattern: finderPattern, pattern, mode, mirror,
     total: bigIntToNumeric(total), covered: bigIntToNumeric(covered), failed: bigIntToNumeric(failed),
     totalExact: total.toString(), coveredExact: covered.toString(), failedExact: failed.toString(),
     percent: bigIntPercent(covered, total),

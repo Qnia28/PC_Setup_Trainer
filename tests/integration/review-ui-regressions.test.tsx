@@ -12,9 +12,8 @@ import { createReplayV3Data } from "../../src/replay/qpcr3";
 const mocks = vi.hoisted(() => ({
   solve: vi.fn(), controllers: [] as { destroy: ReturnType<typeof vi.fn> }[],
 }));
-vi.mock("../../src/solver/workerClient", () => ({
-  viteWorkerFactory: vi.fn(),
-  SolverWorkerClient: class { request = mocks.solve; dispose() {} },
+vi.mock("../../src/solver/pcWorkerClient", () => ({
+  createPcWorkerClient: () => ({ request: mocks.solve, dispose() {} }),
 }));
 vi.mock("../../src/solverPage/FumenClipboardInput", () => ({ FumenClipboardInput: () => null }));
 vi.mock("../../src/input/controller", () => ({ InputController: class {

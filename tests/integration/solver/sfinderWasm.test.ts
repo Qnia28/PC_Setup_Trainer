@@ -2,9 +2,9 @@ import { decoder, encoder, Field } from "tetris-fumen";
 import { describe, expect, it } from "vitest";
 import {
   retainedSolverMemoryBytes,
-  runWorkerRequest,
+  runPcWorkerRequest,
   shouldRecycleSolverWorker,
-} from "../../../src/solver/worker-runtime.mjs";
+} from "../../../src/solver/pc-worker-runtime.mjs";
 
 const emptyTwoLineField = encoder.encode([{
   field: Field.create(),
@@ -22,7 +22,7 @@ function fieldWithFilledBottomRows(rows: number): string {
 
 describe("sfinder-wasm live solver integration", () => {
   it("returns one ordinary solution for a concrete solve-one queue", async () => {
-    const result = await runWorkerRequest({
+    const result = await runPcWorkerRequest({
       kind: "solve-one",
       input: {
         sourceFumen: emptyTwoLineField,
@@ -46,7 +46,7 @@ describe("sfinder-wasm live solver integration", () => {
   });
 
   it("uses the single-queue per-save path and returns the saved piece", async () => {
-    const result = await runWorkerRequest({
+    const result = await runPcWorkerRequest({
       kind: "per-save-minimals",
       input: {
         sourceFumen: emptyTwoLineField,
@@ -70,7 +70,7 @@ describe("sfinder-wasm live solver integration", () => {
   });
 
   it("returns every ordinary solution when solve-all is requested", async () => {
-    const result = await runWorkerRequest({
+    const result = await runPcWorkerRequest({
       kind: "solve-all",
       input: {
         sourceFumen: emptyTwoLineField,
@@ -86,7 +86,7 @@ describe("sfinder-wasm live solver integration", () => {
   });
 
   it("groups all concrete-queue solutions by saved piece", async () => {
-    const result = await runWorkerRequest({
+    const result = await runPcWorkerRequest({
       kind: "per-save-all",
       input: {
         sourceFumen: emptyTwoLineField,
@@ -108,7 +108,7 @@ describe("sfinder-wasm live solver integration", () => {
     { clear: 5, filledRows: 3, expectedFumen: "v115@Hhd8JeAgHzgjpd8JeAAPIAT3khE0eDKE" },
     { clear: 6, filledRows: 4, expectedFumen: null },
   ] as const)("solves a fast $clear-line compatibility field", async ({ clear, filledRows, expectedFumen }) => {
-    const result = await runWorkerRequest({
+    const result = await runPcWorkerRequest({
       kind: "solve-one",
       input: {
         sourceFumen: fieldWithFilledBottomRows(filledRows),
@@ -124,7 +124,7 @@ describe("sfinder-wasm live solver integration", () => {
   });
 
   it("accepts wildcard-bang in the optimized broad five-line pipeline", async () => {
-    const chance = await runWorkerRequest({
+    const chance = await runPcWorkerRequest({
       kind: "chance",
       input: {
         sourceFumen: broadFiveLineField,
@@ -136,7 +136,7 @@ describe("sfinder-wasm live solver integration", () => {
 
     expect(chance).toMatchObject({ total: 5040, success: 5004, failed: 36 });
 
-    const minimals = await runWorkerRequest({
+    const minimals = await runPcWorkerRequest({
       kind: "per-save-minimals",
       input: {
         sourceFumen: broadFiveLineField,
@@ -151,7 +151,7 @@ describe("sfinder-wasm live solver integration", () => {
   });
 
   it("preserves save-by-save output in six-line mode", async () => {
-    const result = await runWorkerRequest({
+    const result = await runPcWorkerRequest({
       kind: "per-save-minimals",
       input: {
         sourceFumen: fieldWithFilledBottomRows(4),

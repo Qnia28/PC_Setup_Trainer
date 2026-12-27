@@ -1,6 +1,6 @@
 import { encoder, decoder, Field } from "tetris-fumen";
 import { describe, expect, it, vi } from "vitest";
-import { runWorkerRequest } from "../../../src/solver/worker-runtime.mjs";
+import { runPcWorkerRequest } from "../../../src/solver/pc-worker-runtime.mjs";
 import { runBatchWorkerRequest } from "../../../src/solver/batch-worker-runtime.mjs";
 
 const oneOHole = Field.create();
@@ -39,11 +39,12 @@ function groupedGeometries(result: PerSaveResult): Record<string, string[]> {
 
 describe("Release 3.2.1 patch contracts", () => {
   it.each(["saves", "minimals"] as const)("treats whitespace between piece letters as one %s atom", async (kind) => {
-    const result = await runWorkerRequest({ kind, input: { ...pcInput, wantedSave: " T \t I ", secondary: "quality" } });
+    const quality = kind === "minimals" ? { quality: "optimal" as const } : {};
+    const result = await runPcWorkerRequest({ kind, input: { ...pcInput, wantedSave: " T \t I ", ...quality } });
     if (kind === "saves") expect(result).toMatchObject({ total: 2, success: 2, failed: 0 });
-    else expect(result).toMatchObject({ total: 2, saveSuccess: 2, minimalCount: 1 });
-    const singleOutcome = runWorkerRequest({ kind, input: {
-      ...pcInput, pattern: "O,[I]!", wantedSave: " T \t I ", secondary: "quality",
+    else expect(result).toMatchObject({ total: 2, success: 2, minimalCount: 1 });
+    const singleOutcome = runPcWorkerRequest({ kind, input: {
+      ...pcInput, pattern: "O,[I]!", wantedSave: " T \t I ", ...quality,
     } });
     // Only I remains; the atom TI must not be reinterpreted as its last token I.
     if (kind === "saves") await expect(singleOutcome).resolves.toMatchObject({ total: 1, success: 0 });
@@ -51,7 +52,7 @@ describe("Release 3.2.1 patch contracts", () => {
   });
 
   it("preserves regex whitespace instead of stripping it", async () => {
-    const result = await runWorkerRequest({ kind: "saves", input: { ...pcInput, wantedSave: ["/T I/", "/TI/"] } });
+    const result = await runPcWorkerRequest({ kind: "saves", input: { ...pcInput, wantedSave: ["/T I/", "/TI/"] } });
     expect(result).toMatchObject({ total: 2, wantedSaveResults: [
       { saveExpression: "/T I/", success: 0 },
       { saveExpression: "/TI/", success: 2 },
@@ -59,11 +60,11 @@ describe("Release 3.2.1 patch contracts", () => {
   });
 
   it.each(["T&&", "||T", "T||||I", "()", "(T)I", "(T||)"])("rejects malformed Saves syntax %s", async (wantedSave) => {
-    await expect(runWorkerRequest({ kind: "saves", input: { ...pcInput, wantedSave } })).rejects.toMatchObject({ name: "SyntaxError" });
+    await expect(runPcWorkerRequest({ kind: "saves", input: { ...pcInput, wantedSave } })).rejects.toMatchObject({ name: "SyntaxError" });
   });
 
   it("rejects malformed Minimals syntax through the same public boundary", async () => {
-    await expect(runWorkerRequest({ kind: "minimals", input: { ...pcInput, wantedSave: "T&&" } })).rejects.toMatchObject({ name: "SyntaxError" });
+    await expect(runPcWorkerRequest({ kind: "minimals", input: { ...pcInput, wantedSave: "T&&" } })).rejects.toMatchObject({ name: "SyntaxError" });
   });
 
   it.each(["variants", "coverage", "count"])("covers a colored target across a line clear in %s mode", async (outputMode) => {
@@ -86,7 +87,7 @@ describe("Release 3.2.1 patch contracts", () => {
   });
 
   it.each(["queues", "count"] as const)("returns finite Chance totals for an empty expanded universe (%s)", async (outputMode) => {
-    const result = await runWorkerRequest({ kind: "chance", input: {
+    const result = await runPcWorkerRequest({ kind: "chance", input: {
       ...pcInput, pattern: "[TI]!{T<I,I<T}", outputMode,
     } });
     expect(result).toMatchObject({ total: 0, success: 0, failed: 0, percent: 0 });
@@ -94,22 +95,22 @@ describe("Release 3.2.1 patch contracts", () => {
   });
 
   it("still rejects blank Chance syntax rather than calling it an empty case universe", async () => {
-    await expect(runWorkerRequest({ kind: "chance", input: { ...pcInput, pattern: " " } })).rejects.toThrow("pattern is empty");
+    await expect(runPcWorkerRequest({ kind: "chance", input: { ...pcInput, pattern: " " } })).rejects.toThrow("pattern is empty");
   });
 
   it("selects identical per-save geometries under different locale collation", async () => {
     const request = { kind: "per-save-minimals" as const, input: {
       sourceFumen: "v115@9gRpDezhRpEeQ4hlg0zhBtR4gli0CeBtQ4glJeAgH",
-      pattern: "T,*p3", clear: 4 as const, primary: "rust" as const,
-      secondary: "quality" as const, secondaryWorkers: 0 as const,
+      pattern: "T,*p3", clear: 4 as const, sizeSolver: "rust" as const,
+      quality: "optimal" as const, qualityWorkers: 0 as const,
     } };
-    const reference = await runWorkerRequest(request) as PerSaveResult;
+    const reference = await runPcWorkerRequest(request) as PerSaveResult;
     const locale = vi.spyOn(String.prototype, "localeCompare").mockImplementation(function (this: string, other: string) {
       const left = String(this), right = String(other);
       return left < right ? 1 : left > right ? -1 : 0;
     });
     let changedLocale: PerSaveResult;
-    try { changedLocale = await runWorkerRequest(request) as PerSaveResult; }
+    try { changedLocale = await runPcWorkerRequest(request) as PerSaveResult; }
     finally { locale.mockRestore(); }
     expect(changedLocale.results).toEqual(reference.results);
     expect(groupedGeometries(changedLocale)).toEqual(groupedGeometries(reference));

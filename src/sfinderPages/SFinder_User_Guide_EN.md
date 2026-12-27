@@ -17,7 +17,8 @@ You can draw the field directly or paste a Fumen code or Fumen URL.
 - `5-6L Mode`: 5 or 6 lines
 - These two mode groups belong to the analysis pages. PC Solver instead provides separate 4L, 5L, and 6L buttons.
 - Blocks above the selected target height are not allowed.
-- Chance / Saves / Minimals / Per-save minimals normally analyze the first Fumen page.
+- Chance / Saves / Minimals / Per-save minimals analyze the first Fumen page, including its placed piece.
+- For these four tools, the number of empty cells up to `Lines` must be a positive multiple of four, and each queue needs at least one piece per four empty cells.
 
 ### Queue
 SFinder-style queue patterns are supported.
@@ -41,15 +42,15 @@ When `Use hold` is enabled, the calculation includes normal Hold usage.
 Keeping it enabled is recommended unless you intentionally want a no-Hold calculation.
 
 ### Advanced options
-Open `Advanced` in Minimals or Per-save minimals to choose Primary and Quality. Closing the panel preserves your selection.
+Open `Advanced` in Minimals or Per-save minimals to choose Size solver and Quality. Closing the panel preserves your selection.
 
-- `Primary: Auto` (default) uses Rust for smaller reduced matrices and ORTools for large ones. If ORTools is unsupported by the browser, it uses HiGHS for those large matrices.
-- `Primary: Rust / ORTools / HiGHS` explicitly selects the minimum-cardinality backend. Kernel simplification may already prove the minimum without calling it.
-- ORTools uses two solver workers and requires JSPI, SharedArrayBuffer and cross-origin isolation. Forcing ORTools in an unsupported environment reports an error. Auto only falls back for missing capabilities; loading or calculation errors are reported.
-- `Quality: Fast` uses the secondary `auto` policy: the minimum number of solutions stays exact, while quality optimization uses a matrix-dependent bounded budget. Different Primary backends can select different equally small sets.
-- `Quality: Exact` uses secondary `quality` to prove the quality optimum. When several sets share that optimum, any one of them may be returned. It can take longer and has no fixed completion timeout. Changing an input or leaving the page cancels the calculation.
+- `Size solver: Auto` (default) starts with Rust and hands the same problem to CP-SAT when the proof looks long. If CP-SAT is unsupported by the browser, HiGHS takes over instead.
+- `Size solver: Rust / CP-SAT / HiGHS` explicitly selects the solver that proves the minimum number of solutions. Kernel simplification may already prove the minimum without calling it. `Rust` never hands off, so hard problems can take much longer.
+- CP-SAT (from Google OR-Tools) uses two solver workers and requires JSPI, SharedArrayBuffer and cross-origin isolation. Forcing CP-SAT in an unsupported environment reports an error. Auto only falls back for missing capabilities; loading or calculation errors are reported.
+- `Quality: Bounded` keeps the minimum number of solutions exact, while quality optimization uses a matrix-dependent bounded budget. Different size solvers can select different equally small sets.
+- `Quality: Optimal` proves the quality optimum. When several sets share that optimum, any one of them may be returned. It has no time limit and can take more than 15 minutes on very large patterns. Changing an input or leaving the page cancels the calculation.
 
-ORTools and HiGHS are downloaded only when needed. ORTools releases its dedicated Worker and threads after each proof. QniaPC also recycles its solver Worker after HiGHS use.
+CP-SAT and HiGHS are downloaded only when needed. CP-SAT releases its dedicated Worker and threads after each proof. QniaPC also recycles its solver Worker after HiGHS use.
 
 ---
 
@@ -151,10 +152,9 @@ TT#T>X
 - Queue
 - Lines
 - Optional: `Saves`
-- Optional: Result title
 - Use hold
-- Primary: Auto / Rust / ORTools / HiGHS
-- Quality: Fast / Exact
+- Size solver: Auto / Rust / CP-SAT / HiGHS
+- Quality: Bounded / Optimal
 
 Leave `Saves` empty to find minimals across all PC solutions.
 
@@ -185,7 +185,7 @@ For example, if three selected solutions cover 300, 200, and 120 queues respecti
 Minimals is not simply "pick the solutions with the highest individual coverage."
 It first finds a **globally smallest solution set that covers all successful cases**, then sorts the selected solutions by coverage for easier viewing.
 
-The number of selected solutions is exact in both Quality modes. `Fast` and `Exact` only change how QniaPC chooses between sets that have that same minimum size. Minimals defaults to `Quality: Fast`.
+The number of selected solutions is exact in both Quality modes. `Bounded` and `Optimal` only change how QniaPC chooses between sets that have that same minimum size. Minimals defaults to `Quality: Bounded`.
 
 As with Saves, use a pattern that provides final-bag information when applying a save condition.
 
@@ -202,8 +202,8 @@ As with Saves, use a pattern that provides final-bag information when applying a
 - Lines
 - Optional: Result title
 - Use hold
-- Primary: Auto / Rust / ORTools / HiGHS
-- Quality: Fast / Exact
+- Size solver: Auto / Rust / CP-SAT / HiGHS
+- Quality: Bounded / Optimal
 
 If the current field needs `P` pieces to complete the PC, every input queue must contain exactly **P+1 pieces**.
 
@@ -226,7 +226,7 @@ For one concrete queue, the tool quickly selects a preferred playable solution f
 ### Pattern input
 For a queue-pattern matrix, the tool computes an **exact minimal covering set for each saved piece**.
 
-Per-save minimals defaults to `Quality: Exact`. Small matrices may use the production engine's internal exact shortcut; this is intentional and does not switch the command to the public legacy Minimals path.
+Per-save minimals defaults to `Quality: Optimal`. Small matrices may use the engine's internal exact shortcut; this is intentional.
 
 ### Results
 For Save T / I / L / J / O / S / Z, the page shows:

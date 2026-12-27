@@ -1,9 +1,9 @@
 import { attachWorkerEndpoint, serializeWorkerError } from "../../vendor/sfinder-wasm/upstream/src/worker-bridge.mjs";
 import {
-  runWorkerRequest,
+  runPcWorkerRequest,
   shouldRecycleSolverWorkerAfterError,
   shouldRecycleSolverWorkerAfterResult,
-} from "./worker-runtime.mjs";
+} from "./pc-worker-runtime.mjs";
 
 // Upstream attachRpcWorker plus QniaPC's `recycle` flag on terminal messages.
 const send = await attachWorkerEndpoint(async (request) => {
@@ -12,7 +12,7 @@ const send = await attachWorkerEndpoint(async (request) => {
     ? (phase, detail) => send({ id, type: "progress", phase, ...(detail ? { detail } : {}) })
     : null;
   try {
-    const value = await runWorkerRequest(request, emitProgress);
+    const value = await runPcWorkerRequest(request, emitProgress);
     send({ id, type: "result", value, recycle: shouldRecycleSolverWorkerAfterResult(value) });
   } catch (error) {
     send({ id, type: "error", error: serializeWorkerError(error), recycle: shouldRecycleSolverWorkerAfterError(request.kind) });
