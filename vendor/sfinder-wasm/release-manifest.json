@@ -1,9 +1,9 @@
 {
   "schema": "sfinder-curated-runtime-v1",
-  "taskId": "SFINDER-420-20261227",
-  "version": "4.2.0",
-  "sourceDirectory": "D:/AI/sfinder-wasm/release/4.2.0",
-  "sourceCommit": "f18a74385c9f6f45154e74d8ee1f7530ac6376c8",
+  "taskId": "SFINDER-421-20261228",
+  "version": "4.2.1",
+  "sourceDirectory": "D:/AI/sfinder-wasm/release/4.2.1",
+  "sourceCommit": "e035bfd26c550332fbb1605ffc4b76a097f77eaf",
   "sourceStatus": "",
   "roots": [
     "src/pc-worker-runtime.mjs",
@@ -208,7 +208,7 @@
       "path": "NOTICE",
       "role": "legal",
       "bytes": 896,
-      "sha256": "d1529060adbe1b6524e6e60c0907a7217652567a9cb77f34204a69c1466897e0"
+      "sha256": "613cee230b3c459c6e658e83e0a9ba98beb8dfc8a56d0345ce0a3ba56743e014"
     },
     {
       "path": "THIRD_PARTY_NOTICES.md",
@@ -220,7 +220,7 @@
       "path": "package.json",
       "role": "package-metadata",
       "bytes": 370,
-      "sha256": "aa4ef05cbc77625be7e086cac55fd912249e7f3646520a2a4d8c8847552f87af"
+      "sha256": "1fc8b7c8ae91d880100f55f61209117e290c304772e8e9759fb3d7288f4a1aaf"
     },
     {
       "path": "src/batch-congruent-feature.mjs",
@@ -303,8 +303,8 @@
     {
       "path": "src/cover-matrix.mjs",
       "role": "runtime",
-      "bytes": 18978,
-      "sha256": "43c26a9e454239ebe38d7a872e5716f178c69eb4fe63d0249faa5ce4e4209154"
+      "bytes": 18619,
+      "sha256": "5dd618b453ef49c852022e2b0115784269f22f376dc9f8ccc2d83e110605be6a"
     },
     {
       "path": "src/cover-pipeline.mjs",
@@ -327,8 +327,8 @@
     {
       "path": "src/cover-quality-reduction.mjs",
       "role": "runtime",
-      "bytes": 5974,
-      "sha256": "081dd74286d8aad6889957941f274ccd8da5bac8d6258dcd5d28e714e85c8ece"
+      "bytes": 5966,
+      "sha256": "acb62d31d26164883b205077a2dc05c80b75658bec13b84512382fadd70a9207"
     },
     {
       "path": "src/cover-size-solver.mjs",
@@ -375,8 +375,8 @@
     {
       "path": "src/minimals-feature.mjs",
       "role": "runtime",
-      "bytes": 10075,
-      "sha256": "1230870772e3c9cc7053fb6fb91a4ce43d22f481d8f5cfcf67e840edb4be2e48"
+      "bytes": 10061,
+      "sha256": "39256f513cce9423d2632465b113aba7282d54baa8ad908cfff4d921bece19ba"
     },
     {
       "path": "src/path-feature.mjs",
@@ -399,8 +399,8 @@
     {
       "path": "src/pc-enumeration-engine.mjs",
       "role": "runtime",
-      "bytes": 6716,
-      "sha256": "6e361a90cfa5a2cbafb7c62e32e71ad5e57643c9e0b9f6379693c639e0cc0e3f"
+      "bytes": 6695,
+      "sha256": "cb61e4ffb2e3dd49ffa76fcead2a346786919e120c99afdb2348b77f0cbc7d07"
     },
     {
       "path": "src/pc-input.mjs",
@@ -417,8 +417,8 @@
     {
       "path": "src/pc-solve.mjs",
       "role": "runtime",
-      "bytes": 4410,
-      "sha256": "6177ac3475d536c35cdea8de03db38f42f1f69a3aedfaaae21f26bee2936f2b4"
+      "bytes": 4401,
+      "sha256": "bbcaf52b857403168ce71a1ce0a31bfc22678a4a93f58638aba7cd891bbf1e5e"
     },
     {
       "path": "src/pc-solver-cache.mjs",
@@ -447,8 +447,8 @@
     {
       "path": "src/pc-wasm-enumeration.mjs",
       "role": "runtime",
-      "bytes": 9323,
-      "sha256": "95059d6422547a15ef80bfce59ab1019182dc1c5446077548abff849e3ad02d2"
+      "bytes": 9482,
+      "sha256": "b5b880e7886be9e9e68818b25fafca8543655fe6ad07bded459294c305c48240"
     },
     {
       "path": "src/pc-worker-runtime.mjs",
@@ -459,14 +459,14 @@
     {
       "path": "src/per-save-minimals-core.mjs",
       "role": "runtime",
-      "bytes": 16176,
-      "sha256": "622ced65272e802ccfc8a4f96a18c5d3433e5b7a3f555741e769ecb6a3e7dfcd"
+      "bytes": 16106,
+      "sha256": "fdf9af3fb987797fcd483f930a4eb5a7993e83dda7ebf8ffc438eeaa6834bca6"
     },
     {
       "path": "src/per-save-minimals-feature.mjs",
       "role": "runtime",
-      "bytes": 5296,
-      "sha256": "644390aa96b0f66e07101a019c5630c5e4885b5286f57d2e4ef74018cd554769"
+      "bytes": 5292,
+      "sha256": "a28855d8f497885e714e832c572f6bef23acd62395788a5de21f70a0486ad17c"
     },
     {
       "path": "src/promise-utils.mjs",
@@ -1953,97 +1953,41 @@
     {
       "path": "wasm/pc_wasm.wasm",
       "role": "runtime",
-      "bytes": 720477,
-      "sha256": "b2d97c0f6b38f81415caaa7f35af61b3cfb496a2064d65ad117262e3608c6da7"
+      "bytes": 728673,
+      "sha256": "4c54c564382bd6d3966a6fce8b8e6d673fe04f923dc5f14a7da7bc463cf471e9"
     }
   ],
   "sourceKind": "verified-product-archive",
   "archive": {
-    "directory": "D:/AI/sfinder-wasm/release/4.2.0",
-    "zip": "sfinder-wasm-4.2.0.zip",
-    "sha256": "e71550e6b35ecbe706a3369dd3c7a9fe12ff4641e264982f7b2d9e2c4c8b5e5c",
-    "inventorySha256": "1ed6522847b80c5323fa125993c6907cc8ea670bb0e63df4f4ab0c2322231e38",
-    "releaseNotesSha256": "8fee8604a1bd6566888226d53fb8aa7cb436901a2079de955f90b68a705cab94",
+    "directory": "D:/AI/sfinder-wasm/release/4.2.1",
+    "zip": "sfinder-wasm-4.2.1.zip",
+    "sha256": "de6fc4db3084b214fda600f51ef2265837f7f9bf800d050878b594a50067396d",
+    "inventorySha256": "f1b43d67eb7610c82340285a22beddd07df5bd6f4be3115989cb6677f82a1c67",
+    "releaseNotesSha256": "5a95815791be67c9bdb2e5564c269b1d52139898119a6fd134f22369d5ce429d",
     "verifiedFileCount": 316
   },
   "predecessor": {
-    "version": "4.0.0",
-    "manifestSha256": "c7c29d8797d68a43ab6b0e9685efa85271f05b9091fe5f4f08aa07d39070361b",
-    "sourceCommit": "e6f706ce43de9fefceb1a9278597d9500c9277e4",
-    "files": 279
+    "version": "4.2.0",
+    "manifestSha256": "4e0af3f7eab41a02756d5526b846a4bfb9e6d46e11eef5b7c7d4f9ad2068b4b6",
+    "sourceCommit": "f18a74385c9f6f45154e74d8ee1f7530ac6376c8",
+    "files": 293
   },
   "scopeDelta": {
-    "added": [
-      "src/cover-quality-reduction.mjs",
-      "src/cpsat-quality-reduction.mjs",
-      "src/pc-solver-cache.mjs",
-      "src/vendor/tetris-fumen/index.mjs",
-      "src/vendor/tetris-fumen/lib/action.mjs",
-      "src/vendor/tetris-fumen/lib/buffer.mjs",
-      "src/vendor/tetris-fumen/lib/comments.mjs",
-      "src/vendor/tetris-fumen/lib/decoder.mjs",
-      "src/vendor/tetris-fumen/lib/defines.mjs",
-      "src/vendor/tetris-fumen/lib/encoder.mjs",
-      "src/vendor/tetris-fumen/lib/field.mjs",
-      "src/vendor/tetris-fumen/lib/inner_field.mjs",
-      "src/vendor/tetris-fumen/lib/quiz.mjs",
-      "src/worker-input.mjs"
-    ],
+    "added": [],
     "removed": [],
     "changed": [
       "NOTICE",
-      "THIRD_PARTY_NOTICES.md",
       "package.json",
-      "src/batch-congruent-feature.mjs",
-      "src/batch-cover-feature.mjs",
-      "src/batch-cover-percent-feature.mjs",
-      "src/batch-cover-percent-targets.mjs",
-      "src/batch-cover.mjs",
-      "src/batch-geometry.mjs",
-      "src/batch-orders.mjs",
-      "src/batch-setup.mjs",
-      "src/batch-targets.mjs",
-      "src/batch-wasm-backend.mjs",
-      "src/batch-worker-runtime.mjs",
-      "src/board.mjs",
-      "src/chance-feature.mjs",
       "src/cover-matrix.mjs",
-      "src/cover-pipeline.mjs",
-      "src/cover-policy.mjs",
-      "src/cover-quality-optimal.mjs",
-      "src/cover-size-solver.mjs",
-      "src/cpsat-quality-model.mjs",
-      "src/cpsat-size-solver.mjs",
-      "src/cpsat-size.worker.mjs",
-      "src/fumen.mjs",
-      "src/highs-size-solver.mjs",
+      "src/cover-quality-reduction.mjs",
       "src/minimals-feature.mjs",
-      "src/path-feature.mjs",
-      "src/pattern-prefix-source.mjs",
-      "src/pattern.mjs",
       "src/pc-enumeration-engine.mjs",
-      "src/pc-input.mjs",
-      "src/pc-routing-policy.mjs",
       "src/pc-solve.mjs",
-      "src/pc-wasm-abi.mjs",
-      "src/pc-wasm-backend.mjs",
-      "src/pc-wasm-cover.mjs",
       "src/pc-wasm-enumeration.mjs",
-      "src/pc-worker-runtime.mjs",
       "src/per-save-minimals-core.mjs",
       "src/per-save-minimals-feature.mjs",
-      "src/promise-utils.mjs",
-      "src/quality-scheduler.mjs",
-      "src/quality-solver.worker.mjs",
-      "src/quality-worker-runner.mjs",
-      "src/quality-worker-task.mjs",
-      "src/save-swar.mjs",
-      "src/saves-feature.mjs",
-      "src/saves.mjs",
-      "src/worker-bridge.mjs",
-      "wasm/batch_wasm.wasm",
       "wasm/pc_wasm.wasm"
     ],
-    "unchanged": 227
+    "unchanged": 282
   }
 }

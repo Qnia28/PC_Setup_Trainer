@@ -47,6 +47,7 @@ Open `Advanced` in Minimals or Per-save minimals to choose Size solver and Quali
 - `Size solver: Auto` (default) starts with Rust and hands the same problem to CP-SAT when the proof looks long. If CP-SAT is unsupported by the browser, HiGHS takes over instead.
 - `Size solver: Rust / CP-SAT / HiGHS` explicitly selects the solver that proves the minimum number of solutions. Kernel simplification may already prove the minimum without calling it. `Rust` never hands off, so hard problems can take much longer.
 - CP-SAT (from Google OR-Tools) uses two solver workers and requires JSPI, SharedArrayBuffer and cross-origin isolation. Forcing CP-SAT in an unsupported environment reports an error. Auto only falls back for missing capabilities; loading or calculation errors are reported.
+- Quality rates how easy the selected solutions are to place. A solution is harder if even its easiest placement order leaves more empty cells covered from above, or splits more pieces across an already cleared row. Soft drops, tucks and spins do not count against it.
 - `Quality: Bounded` keeps the minimum number of solutions exact, while quality optimization uses a matrix-dependent bounded budget. Different size solvers can select different equally small sets.
 - `Quality: Optimal` proves the quality optimum. When several sets share that optimum, any one of them may be returned. It has no time limit and can take more than 15 minutes on very large patterns. Changing an input or leaving the page cancels the calculation.
 
@@ -74,7 +75,7 @@ pieces needed = (Target lines × 10 - occupied cells) / 4
 ### One minimal
 If the queue length is exactly the number of pieces required, `One minimal` returns **one preferred solution**.
 
-The solver prefers solutions with more playable placement orders. Ties are resolved deterministically so the same input produces the same preferred solution.
+The solver prefers the solution that is easiest to place: fewer empty cells covered along the way and fewer pieces split across an already cleared row. Equally easy solutions are ranked by the number of playable piece orders. Remaining ties are resolved deterministically so the same input produces the same preferred solution.
 
 Despite the UI label, this is not a minimum-cover calculation. It selects one preferred solution for the concrete queue.
 
@@ -221,7 +222,7 @@ queue length = 7
 ```
 
 ### One exact queue
-For one concrete queue, the tool quickly selects a preferred playable solution for each save piece that is possible.
+For one concrete queue, the tool quickly selects the easiest solution to place for each save piece that is possible.
 
 ### Pattern input
 For a queue-pattern matrix, the tool computes an **exact minimal covering set for each saved piece**.

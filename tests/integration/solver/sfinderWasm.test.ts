@@ -33,13 +33,13 @@ describe("sfinder-wasm live solver integration", () => {
     }) as {
       solutionCount: number;
       solutionKey: string | null;
-      playableOrderCount: number;
+      placementQuality: number;
       fumen: string | null;
     };
 
     expect(result.solutionCount).toBe(1);
     expect(result.solutionKey).toBeTruthy();
-    expect(result.playableOrderCount).toBeGreaterThan(0);
+    expect(result.placementQuality).toBe(4);
     expect(result.fumen).not.toBeNull();
     expect(result.fumen).toBe("v115@vhAAgHRhjpJeAAPIAT3khE0eDKE");
     expect(decoder.decode(result.fumen!).length).toBe(2);
@@ -57,13 +57,13 @@ describe("sfinder-wasm live solver integration", () => {
     }) as {
       pcSuccess: number;
       pageCounts: Record<string, number>;
-      results: Record<string, { minimalCount: number; playableOrderCount: number | null }>;
+      results: Record<string, { minimalCount: number; placementQuality: number | null }>;
       fumen: string;
     };
 
     expect(result.pcSuccess).toBe(1);
     expect(result.pageCounts.I).toBe(1);
-    expect(result.results.I).toMatchObject({ minimalCount: 1, playableOrderCount: 1 });
+    expect(result.results.I).toMatchObject({ minimalCount: 1, placementQuality: 4 });
     expect(decoder.decode(result.fumen).length).toBe(2);
     expect(retainedSolverMemoryBytes()).toBeGreaterThan(0);
     expect(shouldRecycleSolverWorker()).toBe(false);

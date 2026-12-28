@@ -3,10 +3,10 @@
 This directory isolates [`Qnia28/sfinder_wasm`](https://github.com/Qnia28/sfinder_wasm)
 from QniaPC's application code so frequent solver updates remain bounded.
 
-- `upstream/` is the byte-preserved Release 4.2.0 product dependency closure from
-  the checksum-verified `D:\AI\sfinder-wasm\release\4.2.0` archive set
-  (commit `f18a743`), refreshed on 2026-12-27. It replaces the final 4.0.0
-  release (`e6f706c`). The ZIP's complete 316-file inventory was verified
+- `upstream/` is the byte-preserved Release 4.2.1 product dependency closure from
+  the checksum-verified `D:\AI\sfinder-wasm\release\4.2.1` archive set
+  (commit `e035bfd`), refreshed on 2026-12-28. It replaces Release 4.2.0
+  (`f18a743`). The ZIP's complete 316-file inventory was verified
   before selecting the 293-file product/legal/metadata projection.
 - `release-manifest.json` records source commit, entry points, dynamic dependency
   edges, per-file SHA-256 identities, archive and predecessor identities,
@@ -35,7 +35,7 @@ from QniaPC's application code so frequent solver updates remain bounded.
   preserve legal payload and relative paths, remove investigated superseded
   artifacts, then review the narrow `src/solver/` compatibility boundary.
 
-Release 4.2.0 project-owned code is Apache-2.0. LICENSE, NOTICE, third-party
+Release 4.2.1 project-owned code is Apache-2.0. LICENSE, NOTICE, third-party
 licenses and the supplied Eigen and HiGHS sources are retained. Size solver Auto
 starts in Rust and hands off to CP-SAT, or to HiGHS where CP-SAT is unsupported.
 Runtime errors remain errors. Browser JSPI, SharedArrayBuffer and COOP/COEP are required for
@@ -90,3 +90,8 @@ Changes from 4.0.1 to 4.2.0 that QniaPC depends on:
 - After a WASM trap both runtimes discard their instances and recover.
 - Not used by QniaPC: `sizeTimeLimitMs` and the Batch Worker's
   `compactCovered` transfer.
+
+4.2.1 prefers solutions that are easier to place instead of those with the most
+piece orders, so preferred solutions can differ from 4.2.0; the minimum size and
+coverage do not. `playableOrderCount` is renamed `placementQuality` (4 easiest to
+1 hardest). QniaPC does not display it.

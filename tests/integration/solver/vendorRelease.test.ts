@@ -22,7 +22,7 @@ function filesUnder(dir: string): string[] {
 
 describe("Curated SFinder product boundary", () => {
   it("retains only manifest-bound runtime/legal payload and untouched legacy ignore files", () => {
-    expect(manifest.version).toBe("4.2.0");
+    expect(manifest.version).toBe("4.2.1");
     expect(JSON.parse(readFileSync(path.join(upstream, "package.json"), "utf8")).version).toBe(manifest.version);
     expect(filesUnder("").sort()).toEqual([...manifest.files.map((row) => row.path), ...manifest.retainedLegacy].sort());
     for (const row of manifest.files) {
